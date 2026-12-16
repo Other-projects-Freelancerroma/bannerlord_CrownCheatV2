@@ -5,6 +5,7 @@ using HarmonyLib;
 using CrownCheatV2.Logic.Patches.Kingdom;
 using CrownCheatV2.Logic.Patches.Settlements;
 using CrownCheatV2.Logic.Patches.ClanProtection;
+using CrownCheatV2.Logic.Patches.Party;
 
 namespace CrownCheatV2.Core
 {
@@ -57,6 +58,12 @@ namespace CrownCheatV2.Core
 
         private const string ClanPartyProtectionHarmonyId =
             "CrownCheatV2.Clan.PartyProtection";
+
+        private const string ClanVillageProtectionHarmonyId =
+            "CrownCheatV2.Clan.VillageProtection";
+
+        private const string PartyFoodConsumptionHarmonyId =
+            "CrownCheatV2.Party.FoodConsumption";
 
         private static Harmony _harmony;
 
@@ -168,6 +175,22 @@ namespace CrownCheatV2.Core
             private set;
         }
 
+        public static bool IsClanVillageProtectionAvailable
+        {
+            get;
+            private set;
+        }
+
+        // ==========================================
+        // ОТРЯД
+        // ==========================================
+
+        public static bool IsPartyFoodConsumptionAvailable
+        {
+            get;
+            private set;
+        }
+
         public static string StatusMessage
         {
             get;
@@ -205,6 +228,7 @@ namespace CrownCheatV2.Core
                 InstallKingdomPatches();
                 InstallSettlementPatches();
                 InstallClanPatches();
+                InstallPartyPatches();
 
                 StatusMessage = AllPatchesAvailable()
                     ? "Harmony успешно загружен"
@@ -306,7 +330,26 @@ namespace CrownCheatV2.Core
             IsClanPartyProtectionAvailable = InstallGroup(
                 ClanPartyProtectionHarmonyId,
                 ClanPartyProtectionPatch.Install);
+
+            IsClanVillageProtectionAvailable = InstallGroup(
+                ClanVillageProtectionHarmonyId,
+                ClanVillageProtectionPatch.Install);
         }
+
+        // ==========================================
+        // РЕГИСТРАЦИЯ ОТРЯДА
+        // ==========================================
+
+        private static void InstallPartyPatches()
+        {
+            IsPartyFoodConsumptionAvailable = InstallGroup(
+                PartyFoodConsumptionHarmonyId,
+                PartyFoodConsumptionPatch.Install);
+        }
+
+        // ==========================================
+        // ПРОВЕРКА ДОСТУПНОСТИ ВСЕХ ЧИТОВ
+        // ==========================================
 
         private static bool AllPatchesAvailable()
         {
@@ -324,7 +367,9 @@ namespace CrownCheatV2.Core
                    IsSettlementMilitiaAvailable &&
                    IsSettlementConstructionAvailable &&
                    IsSettlementTaxAvailable &&
-                   IsClanPartyProtectionAvailable;
+                   IsClanPartyProtectionAvailable &&
+                   IsClanVillageProtectionAvailable &&
+                   IsPartyFoodConsumptionAvailable;
         }
 
         // ==========================================

@@ -12,6 +12,9 @@ namespace CrownCheatV2.Logic.Patches.ClanProtection
 {
     internal static class ClanPartyProtectionPatch
     {
+        internal const string MainPartyKey =
+            "Party_EnemiesIgnore";
+
         internal const string PartiesKey =
             "Clan_PartiesSafe";
 
@@ -122,13 +125,18 @@ namespace CrownCheatV2.Logic.Patches.ClanProtection
                 return false;
             }
 
+            // Главный отряд.
+            // Отдельная настройка во вкладке "Отряд".
+            // Не вмешиваемся в уже начатое сражение.
+            if (party == MobileParty.MainParty)
+            {
+                return CheatSettings.Get(MainPartyKey) &&
+                       party.MapEvent == null;
+            }
+
             Clan playerClan = Clan.PlayerClan;
 
             if (playerClan == null)
-                return false;
-
-            // Главный отряд будет иметь собственный чит.
-            if (party == MobileParty.MainParty)
                 return false;
 
             // Караваны проверяются отдельно.

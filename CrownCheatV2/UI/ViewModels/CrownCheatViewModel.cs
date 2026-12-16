@@ -80,8 +80,7 @@ namespace CrownCheatV2.UI.ViewModels
                     break;
 
                 case CheatTabId.Party:
-                    Items.Add(
-                        new HeaderVM("Управление отрядом"));
+                    PartyTabVM.Build(Items);
                     break;
 
                 case CheatTabId.Clan:
