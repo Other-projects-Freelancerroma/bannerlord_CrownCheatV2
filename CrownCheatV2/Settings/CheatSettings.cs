@@ -1,0 +1,261 @@
+﻿using System;
+using System.Collections.Generic;
+using System.Globalization;
+using CrownCheatV2.Core;
+
+namespace CrownCheatV2.Settings
+{
+    public static class CheatSettings
+    {
+        private static readonly object SyncRoot = new object();
+
+        private static Dictionary<string, string> _settings =
+            new Dictionary<string, string>(StringComparer.Ordinal);
+
+        private static bool _initialized;
+        private static bool _canSave;
+
+        public static void Initialize()
+        {
+            lock (SyncRoot)
+            {
+                if (_initialized)
+                    return;
+
+                _settings = CreateDefaults();
+
+                try
+                {
+                    bool exists = SettingsStorage.Exists();
+
+                    if (exists)
+                    {
+                        var loadedSettings = SettingsStorage.Load();
+
+                        foreach (var pair in loadedSettings)
+                        {
+                            _settings[pair.Key] = pair.Value;
+                        }
+                    }
+
+                    _canSave = true;
+                    _initialized = true;
+
+                    if (!exists)
+                    {
+                        SaveInternal();
+                    }
+
+                    CheatLogger.Info("Настройки загружены.");
+                }
+                catch (Exception ex)
+                {
+                    _initialized = true;
+                    _canSave = false;
+
+                    CheatLogger.Error(
+                        "Не удалось загрузить настройки.",
+                        ex);
+                }
+            }
+        }
+
+        private static Dictionary<string, string> CreateDefaults()
+        {
+            return new Dictionary<string, string>(
+                StringComparer.Ordinal)
+            {
+                // ==========================
+                // ПЕРСОНАЖ
+                // ==========================
+
+                { "Player_NoAging", "false" },
+                { "Player_TargetAge", "20" },
+
+                // ==========================
+                // КУЗНЕЧНОЕ ДЕЛО
+                // ==========================
+
+                { "Smithing_InfiniteStamina", "false" },
+                { "Smithing_NoMaterialCost", "false" },
+
+                // ==========================
+                // БИТВА: ПЕРСОНАЖ
+                // ==========================
+
+                { "Player_Invulnerable", "false" },
+                { "Player_MountInvulnerable", "false" },
+                { "Player_OneHitKill", "false" },
+                { "Player_CrushThrough", "false" },
+                { "Player_Cleave", "false" },
+                { "Player_InfiniteAmmo", "false" },
+                { "Player_LootKilledEnemies", "false" },
+                { "Player_StealthMode", "false" },
+
+                // ==========================
+                // БИТВА: ОТРЯД
+                // ==========================
+
+                { "Party_Invulnerable", "false" },
+                { "Party_OneHitKill", "false" },
+                { "Party_NoDeath", "false" },
+                { "Party_InfiniteAmmo", "false" },
+                { "Party_InfiniteShipAmmo", "false" },
+
+                // ==========================
+                // ОТРЯД
+                // ==========================
+
+                { "Party_NoFoodConsumption", "false" },
+                { "Party_EnemiesIgnore", "false" },
+                { "Party_InstantSiegeEngines", "false" },
+                { "Party_NoEscapeLosses", "false" },
+                { "Party_AllRecruitSlots", "false" },
+
+                // ==========================
+                // КЛАН
+                // ==========================
+
+                { "Clan_CaravansSafe", "false" },
+                { "Clan_PartiesSafe", "false" },
+                { "Clan_VillagesSafe", "false" },
+
+                // ==========================
+                // ПОСЕЛЕНИЯ КЛАНА
+                // ==========================
+
+                { "Clan_ConstructionSlider", "0" },
+                { "Clan_ExtraTownFood", "0" },
+                { "Clan_ExtraTownLoyalty", "0" },
+                { "Clan_ExtraTownSecurity", "0" },
+                { "Clan_ExtraTownProsperity", "0" },
+                { "Clan_ExtraTownMilitia", "0" },
+                { "Clan_SettlementTaxMultiplier", "0" },
+
+                // ==========================
+                // КОРОЛЕВСТВО
+                // ==========================
+
+                { "Kingdom_InfiniteInfluence", "false" },
+                { "Kingdom_AbsoluteSupport", "false" },
+                { "Kingdom_DailyInfluence", "0" },
+
+                // ==========================
+                // ОКРУЖЕНИЕ
+                // ==========================
+
+                { "Global_AlwaysPersuade", "false" },
+                { "Global_NoRelationLoss", "false" },
+                { "Global_NoCrime", "false" }
+            };
+        }
+
+        public static bool Get(string key)
+        {
+            Initialize();
+
+            lock (SyncRoot)
+            {
+                return _settings.TryGetValue(
+                           key,
+                           out string value) &&
+                       bool.TryParse(
+                           value,
+                           out bool result) &&
+                       result;
+            }
+        }
+
+        public static void Set(string key, bool value)
+        {
+            SetValue(
+                key,
+                value ? "true" : "false");
+        }
+
+        public static int GetInt(
+            string key,
+            int defaultValue = 0)
+        {
+            Initialize();
+
+            lock (SyncRoot)
+            {
+                if (_settings.TryGetValue(
+                        key,
+                        out string value) &&
+                    int.TryParse(
+                        value,
+                        NumberStyles.Integer,
+                        CultureInfo.InvariantCulture,
+                        out int result))
+                {
+                    return result;
+                }
+
+                return defaultValue;
+            }
+        }
+
+        public static void SetInt(string key, int value)
+        {
+            SetValue(
+                key,
+                value.ToString(
+                    CultureInfo.InvariantCulture));
+        }
+
+        private static void SetValue(
+            string key,
+            string value)
+        {
+            Initialize();
+
+            lock (SyncRoot)
+            {
+                if (_settings.TryGetValue(
+                        key,
+                        out string oldValue) &&
+                    oldValue == value)
+                {
+                    return;
+                }
+
+                _settings[key] = value;
+
+                SaveInternal();
+
+                CheatLogger.Info(
+                    "Настройка изменена: " +
+                    key + " = " + value);
+            }
+        }
+
+        public static void SaveSettings()
+        {
+            Initialize();
+
+            lock (SyncRoot)
+            {
+                SaveInternal();
+            }
+        }
+
+        private static void SaveInternal()
+        {
+            if (!_canSave)
+                return;
+
+            try
+            {
+                SettingsStorage.Save(_settings);
+            }
+            catch (Exception ex)
+            {
+                CheatLogger.Error(
+                    "Не удалось сохранить настройки.",
+                    ex);
+            }
+        }
+    }
+}

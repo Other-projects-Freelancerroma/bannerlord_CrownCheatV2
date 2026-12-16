@@ -1,0 +1,367 @@
+﻿using System;
+using System.Reflection;
+using System.Runtime.CompilerServices;
+using HarmonyLib;
+using CrownCheatV2.Logic.Patches.Kingdom;
+using CrownCheatV2.Logic.Patches.Settlements;
+
+namespace CrownCheatV2.Core
+{
+    internal static class PatchManager
+    {
+        private const string HarmonyId =
+            "CrownCheatV2.Core";
+
+        private const string FreeVotingHarmonyId =
+            "CrownCheatV2.Kingdom.FreeVoting";
+
+        private const string FreeProposalHarmonyId =
+            "CrownCheatV2.Kingdom.FreeProposals";
+
+        private const string AbsoluteSupportHarmonyId =
+            "CrownCheatV2.Kingdom.AbsoluteSupport";
+
+        private const string KingdomActionCostsHarmonyId =
+            "CrownCheatV2.Kingdom.ActionCosts";
+
+        private const string ArmyInfluenceHarmonyId =
+            "CrownCheatV2.Kingdom.ArmyInfluence";
+
+        private const string KingdomAffordabilityHarmonyId =
+            "CrownCheatV2.Kingdom.Affordability";
+
+        private const string DailyInfluenceHarmonyId =
+            "CrownCheatV2.Kingdom.DailyInfluence";
+
+        private const string SettlementFoodHarmonyId =
+            "CrownCheatV2.Settlements.Food";
+
+        private const string SettlementLoyaltyHarmonyId =
+            "CrownCheatV2.Settlements.Loyalty";
+
+        private const string SettlementSecurityHarmonyId =
+            "CrownCheatV2.Settlements.Security";
+
+        private const string SettlementProsperityHarmonyId =
+            "CrownCheatV2.Settlements.Prosperity";
+
+        private const string SettlementMilitiaHarmonyId =
+            "CrownCheatV2.Settlements.Militia";
+
+        private static Harmony _harmony;
+
+        public static bool IsInitialized
+        {
+            get;
+            private set;
+        }
+
+        // ==========================================
+        // КОРОЛЕВСТВО
+        // ==========================================
+
+        public static bool IsFreeVotingAvailable
+        {
+            get;
+            private set;
+        }
+
+        public static bool IsFreeProposalAvailable
+        {
+            get;
+            private set;
+        }
+
+        public static bool IsAbsoluteSupportAvailable
+        {
+            get;
+            private set;
+        }
+
+        public static bool IsKingdomActionCostsAvailable
+        {
+            get;
+            private set;
+        }
+
+        public static bool IsArmyInfluenceAvailable
+        {
+            get;
+            private set;
+        }
+
+        public static bool IsKingdomAffordabilityAvailable
+        {
+            get;
+            private set;
+        }
+
+        public static bool IsDailyInfluenceAvailable
+        {
+            get;
+            private set;
+        }
+
+        // ==========================================
+        // ПОСЕЛЕНИЯ
+        // ==========================================
+
+        public static bool IsSettlementFoodAvailable
+        {
+            get;
+            private set;
+        }
+
+        public static bool IsSettlementLoyaltyAvailable
+        {
+            get;
+            private set;
+        }
+
+        public static bool IsSettlementSecurityAvailable
+        {
+            get;
+            private set;
+        }
+
+        public static bool IsSettlementProsperityAvailable
+        {
+            get;
+            private set;
+        }
+
+        public static bool IsSettlementMilitiaAvailable
+        {
+            get;
+            private set;
+        }
+
+        public static string StatusMessage
+        {
+            get;
+            private set;
+        } = "Harmony не инициализирован";
+
+        // ==========================================
+        // ИНИЦИАЛИЗАЦИЯ
+        // ==========================================
+
+        public static bool Initialize()
+        {
+            if (IsInitialized)
+                return true;
+
+            try
+            {
+                _harmony = new Harmony(HarmonyId);
+
+                if (!RunCompatibilityTest())
+                {
+                    StatusMessage =
+                        "Ошибка проверки совместимости Harmony";
+
+                    CheatLogger.Error(StatusMessage);
+
+                    return false;
+                }
+
+                IsInitialized = true;
+
+                CheatLogger.Info(
+                    "Harmony compatibility test passed.");
+
+                InstallKingdomPatches();
+                InstallSettlementPatches();
+
+                StatusMessage = AllPatchesAvailable()
+                    ? "Harmony успешно загружен"
+                    : "Harmony загружен, некоторые читы недоступны";
+
+                CheatLogger.Info(StatusMessage);
+
+                return true;
+            }
+            catch (Exception exception)
+            {
+                StatusMessage =
+                    "Ошибка инициализации Harmony";
+
+                CheatLogger.Error(
+                    StatusMessage,
+                    exception);
+
+                return false;
+            }
+        }
+
+        private static void InstallKingdomPatches()
+        {
+            IsFreeVotingAvailable = InstallGroup(
+                FreeVotingHarmonyId,
+                FreeVotingPatch.Install);
+
+            IsFreeProposalAvailable = InstallGroup(
+                FreeProposalHarmonyId,
+                FreeProposalPatch.Install);
+
+            IsAbsoluteSupportAvailable = InstallGroup(
+                AbsoluteSupportHarmonyId,
+                AbsoluteSupportPatch.Install);
+
+            IsKingdomActionCostsAvailable = InstallGroup(
+                KingdomActionCostsHarmonyId,
+                KingdomActionCostsPatch.Install);
+
+            IsArmyInfluenceAvailable = InstallGroup(
+                ArmyInfluenceHarmonyId,
+                ArmyInfluencePatch.Install);
+
+            IsKingdomAffordabilityAvailable = InstallGroup(
+                KingdomAffordabilityHarmonyId,
+                KingdomAffordabilityPatch.Install);
+
+            IsDailyInfluenceAvailable = InstallGroup(
+                DailyInfluenceHarmonyId,
+                DailyInfluencePatch.Install);
+        }
+
+        private static void InstallSettlementPatches()
+        {
+            IsSettlementFoodAvailable = InstallGroup(
+                SettlementFoodHarmonyId,
+                SettlementGrowthPatch.InstallFood);
+
+            IsSettlementLoyaltyAvailable = InstallGroup(
+                SettlementLoyaltyHarmonyId,
+                SettlementGrowthPatch.InstallLoyalty);
+
+            IsSettlementSecurityAvailable = InstallGroup(
+                SettlementSecurityHarmonyId,
+                SettlementGrowthPatch.InstallSecurity);
+
+            IsSettlementProsperityAvailable = InstallGroup(
+                SettlementProsperityHarmonyId,
+                SettlementGrowthPatch.InstallProsperity);
+
+            IsSettlementMilitiaAvailable = InstallGroup(
+                SettlementMilitiaHarmonyId,
+                SettlementGrowthPatch.InstallMilitia);
+        }
+
+        private static bool AllPatchesAvailable()
+        {
+            return IsFreeVotingAvailable &&
+                   IsFreeProposalAvailable &&
+                   IsAbsoluteSupportAvailable &&
+                   IsKingdomActionCostsAvailable &&
+                   IsArmyInfluenceAvailable &&
+                   IsKingdomAffordabilityAvailable &&
+                   IsDailyInfluenceAvailable &&
+                   IsSettlementFoodAvailable &&
+                   IsSettlementLoyaltyAvailable &&
+                   IsSettlementSecurityAvailable &&
+                   IsSettlementProsperityAvailable &&
+                   IsSettlementMilitiaAvailable;
+        }
+
+        // ==========================================
+        // РЕГИСТРАЦИЯ ГРУПП HARMONY
+        // ==========================================
+
+        private static bool InstallGroup(
+            string harmonyId,
+            Action<Harmony> installer)
+        {
+            Harmony harmony = null;
+
+            try
+            {
+                harmony = new Harmony(harmonyId);
+
+                installer(harmony);
+
+                CheatLogger.Info(
+                    "Patch group installed: " +
+                    harmonyId);
+
+                return true;
+            }
+            catch (Exception exception)
+            {
+                CheatLogger.Error(
+                    "Patch group failed: " +
+                    harmonyId,
+                    exception);
+
+                if (harmony != null)
+                {
+                    try
+                    {
+                        harmony.UnpatchAll(harmonyId);
+
+                        CheatLogger.Info(
+                            "Patch group rolled back: " +
+                            harmonyId);
+                    }
+                    catch (Exception rollbackException)
+                    {
+                        CheatLogger.Error(
+                            "Patch rollback failed: " +
+                            harmonyId,
+                            rollbackException);
+                    }
+                }
+
+                return false;
+            }
+        }
+
+        // ==========================================
+        // ПРОВЕРКА СОВМЕСТИМОСТИ
+        // ==========================================
+
+        private static bool RunCompatibilityTest()
+        {
+            MethodInfo original = AccessTools.DeclaredMethod(
+                typeof(PatchManager),
+                nameof(TestMethod));
+
+            MethodInfo prefix = AccessTools.DeclaredMethod(
+                typeof(PatchManager),
+                nameof(TestPrefix));
+
+            if (original == null || prefix == null)
+                return false;
+
+            try
+            {
+                _harmony.Patch(
+                    original,
+                    prefix: new HarmonyMethod(prefix));
+
+                return TestMethod();
+            }
+            finally
+            {
+                _harmony.Unpatch(
+                    original,
+                    HarmonyPatchType.All,
+                    HarmonyId);
+            }
+        }
+
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        private static bool TestMethod()
+        {
+            return false;
+        }
+
+        private static bool TestPrefix(
+            ref bool __result)
+        {
+            __result = true;
+
+            return false;
+        }
+    }
+}
