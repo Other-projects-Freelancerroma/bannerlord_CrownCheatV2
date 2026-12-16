@@ -120,6 +120,7 @@
   <ItemGroup>
     <Compile Include="Core\CheatLogger.cs" />
     <Compile Include="Core\PatchManager.cs" />
+    <Compile Include="Logic\Patches\ClanProtection\ClanPartyProtectionPatch.cs" />
     <Compile Include="Logic\Patches\Kingdom\AbsoluteSupportPatch.cs" />
     <Compile Include="Logic\Patches\Kingdom\ArmyInfluencePatch.cs" />
     <Compile Include="Logic\Patches\Kingdom\DailyInfluencePatch.cs" />
@@ -127,6 +128,7 @@
     <Compile Include="Logic\Patches\Kingdom\FreeVotingPatch.cs" />
     <Compile Include="Logic\Patches\Kingdom\KingdomActionCostsPatch.cs" />
     <Compile Include="Logic\Patches\Kingdom\KingdomAffordabilityPatch.cs" />
+    <Compile Include="Logic\Patches\Settlements\SettlementEconomyPatch.cs" />
     <Compile Include="Logic\Patches\Settlements\SettlementGrowthPatch.cs" />
     <Compile Include="MySubModule.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />

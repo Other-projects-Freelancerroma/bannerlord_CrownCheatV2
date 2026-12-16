@@ -4,6 +4,7 @@ using System.Runtime.CompilerServices;
 using HarmonyLib;
 using CrownCheatV2.Logic.Patches.Kingdom;
 using CrownCheatV2.Logic.Patches.Settlements;
+using CrownCheatV2.Logic.Patches.ClanProtection;
 
 namespace CrownCheatV2.Core
 {
@@ -47,6 +48,15 @@ namespace CrownCheatV2.Core
 
         private const string SettlementMilitiaHarmonyId =
             "CrownCheatV2.Settlements.Militia";
+
+        private const string SettlementConstructionHarmonyId =
+            "CrownCheatV2.Settlements.Construction";
+
+        private const string SettlementTaxHarmonyId =
+            "CrownCheatV2.Settlements.Tax";
+
+        private const string ClanPartyProtectionHarmonyId =
+            "CrownCheatV2.Clan.PartyProtection";
 
         private static Harmony _harmony;
 
@@ -136,6 +146,28 @@ namespace CrownCheatV2.Core
             private set;
         }
 
+        public static bool IsSettlementConstructionAvailable
+        {
+            get;
+            private set;
+        }
+
+        public static bool IsSettlementTaxAvailable
+        {
+            get;
+            private set;
+        }
+
+        // ==========================================
+        // КЛАН
+        // ==========================================
+
+        public static bool IsClanPartyProtectionAvailable
+        {
+            get;
+            private set;
+        }
+
         public static string StatusMessage
         {
             get;
@@ -172,6 +204,7 @@ namespace CrownCheatV2.Core
 
                 InstallKingdomPatches();
                 InstallSettlementPatches();
+                InstallClanPatches();
 
                 StatusMessage = AllPatchesAvailable()
                     ? "Harmony успешно загружен"
@@ -193,6 +226,10 @@ namespace CrownCheatV2.Core
                 return false;
             }
         }
+
+        // ==========================================
+        // РЕГИСТРАЦИЯ КОРОЛЕВСТВА
+        // ==========================================
 
         private static void InstallKingdomPatches()
         {
@@ -225,6 +262,10 @@ namespace CrownCheatV2.Core
                 DailyInfluencePatch.Install);
         }
 
+        // ==========================================
+        // РЕГИСТРАЦИЯ ПОСЕЛЕНИЙ
+        // ==========================================
+
         private static void InstallSettlementPatches()
         {
             IsSettlementFoodAvailable = InstallGroup(
@@ -246,6 +287,25 @@ namespace CrownCheatV2.Core
             IsSettlementMilitiaAvailable = InstallGroup(
                 SettlementMilitiaHarmonyId,
                 SettlementGrowthPatch.InstallMilitia);
+
+            IsSettlementConstructionAvailable = InstallGroup(
+                SettlementConstructionHarmonyId,
+                SettlementEconomyPatch.InstallConstruction);
+
+            IsSettlementTaxAvailable = InstallGroup(
+                SettlementTaxHarmonyId,
+                SettlementEconomyPatch.InstallTax);
+        }
+
+        // ==========================================
+        // РЕГИСТРАЦИЯ КЛАНА
+        // ==========================================
+
+        private static void InstallClanPatches()
+        {
+            IsClanPartyProtectionAvailable = InstallGroup(
+                ClanPartyProtectionHarmonyId,
+                ClanPartyProtectionPatch.Install);
         }
 
         private static bool AllPatchesAvailable()
@@ -261,7 +321,10 @@ namespace CrownCheatV2.Core
                    IsSettlementLoyaltyAvailable &&
                    IsSettlementSecurityAvailable &&
                    IsSettlementProsperityAvailable &&
-                   IsSettlementMilitiaAvailable;
+                   IsSettlementMilitiaAvailable &&
+                   IsSettlementConstructionAvailable &&
+                   IsSettlementTaxAvailable &&
+                   IsClanPartyProtectionAvailable;
         }
 
         // ==========================================
