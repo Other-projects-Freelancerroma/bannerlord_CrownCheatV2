@@ -4,6 +4,7 @@ using System.Runtime.CompilerServices;
 
 using HarmonyLib;
 
+using CrownCheatV2.Logic.Patches.Player;
 using CrownCheatV2.Logic.Patches.Kingdom;
 using CrownCheatV2.Logic.Patches.Settlements;
 using CrownCheatV2.Logic.Patches.ClanProtection;
@@ -16,6 +17,9 @@ namespace CrownCheatV2.Core
     {
         private const string HarmonyId =
             "CrownCheatV2.Core";
+
+        private const string PlayerIllnessHarmonyId =
+            "CrownCheatV2.Player.Illness";
 
         private const string FreeVotingHarmonyId =
             "CrownCheatV2.Kingdom.FreeVoting";
@@ -116,6 +120,12 @@ namespace CrownCheatV2.Core
             get;
             private set;
         }
+
+        // ==========================================
+        // ПЕРСОНАЖ
+        // ==========================================
+
+        public static bool IsPlayerIllnessAvailable { get; private set; }
 
         // ==========================================
         // КОРОЛЕВСТВО
@@ -232,6 +242,7 @@ namespace CrownCheatV2.Core
                 CheatLogger.Info(
                     "Harmony compatibility test passed.");
 
+                InstallPlayerPatches();
                 InstallKingdomPatches();
                 InstallSettlementPatches();
                 InstallClanPatches();
@@ -286,6 +297,17 @@ namespace CrownCheatV2.Core
 
             CheatLogger.Info(
                 "Deferred battle initialization completed.");
+        }
+
+        // ==========================================
+        // РЕГИСТРАЦИЯ ПЕРСОНАЖА
+        // ==========================================
+
+        private static void InstallPlayerPatches()
+        {
+            IsPlayerIllnessAvailable = InstallGroup(
+                PlayerIllnessHarmonyId,
+                PlayerIllnessPatch.Install);
         }
 
         // ==========================================
@@ -449,7 +471,8 @@ namespace CrownCheatV2.Core
 
         private static bool AllCampaignPatchesAvailable()
         {
-            return IsFreeVotingAvailable &&
+            return IsPlayerIllnessAvailable &&
+                   IsFreeVotingAvailable &&
                    IsFreeProposalAvailable &&
                    IsAbsoluteSupportAvailable &&
                    IsKingdomActionCostsAvailable &&

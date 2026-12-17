@@ -71,6 +71,7 @@ namespace CrownCheatV2.Settings
 
                 { "Player_NoAging", "false" },
                 { "Player_TargetAge", "20" },
+                { "Player_NoFatalIllness", "false" },
 
                 // ==========================
                 // КУЗНЕЧНОЕ ДЕЛО

@@ -67,6 +67,16 @@ namespace CrownCheatV2
 
             if (campaignStarter != null)
             {
+                // Возраст главного героя.
+
+                campaignStarter.AddBehavior(
+                    new PlayerAgeBehavior());
+
+                CheatLogger.Info(
+                    "PlayerAgeBehavior зарегистрирован.");
+
+                // Личные трофеи.
+
                 campaignStarter.AddBehavior(
                     new BattleLootBehavior());
 

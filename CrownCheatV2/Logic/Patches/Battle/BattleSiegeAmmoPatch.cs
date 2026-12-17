@@ -66,11 +66,24 @@ namespace CrownCheatV2.Logic.Patches.Battle
 
             Mission mission = Mission.Current;
 
-            if (mission == null ||
-                mission.IsMissionEnding)
+            if (mission == null)
+                return false;
+
+            // Продолжаем защищать боеприпасы
+            // после определения победителя,
+            // пока игрок находится на поле боя.
+
+            if (mission.CurrentState !=
+                Mission.State.Continuing)
             {
                 return false;
             }
+
+            // Не вмешиваемся непосредственно
+            // в процедуру завершения миссии.
+
+            if (mission.MissionIsEnding)
+                return false;
 
             MobileParty mainParty = MobileParty.MainParty;
 

@@ -96,17 +96,32 @@ namespace CrownCheatV2.Logic.Patches.Battle
             }
 
             if (mission == null ||
-                mission != Mission.Current ||
-                mission.MissionEnded)
+                mission != Mission.Current)
             {
                 return false;
             }
+
+            // Не проверяем MissionEnded.
+            //
+            // Этот флаг устанавливается уже после
+            // определения результата сражения,
+            // даже если игрок ещё находится
+            // на поле боя.
+            //
+            // Пополняем боеприпасы до момента
+            // фактического завершения миссии.
 
             if (mission.CurrentState !=
                 Mission.State.Continuing)
             {
                 return false;
             }
+
+            // Не изменяем экипировку во время
+            // непосредственной обработки завершения.
+
+            if (mission.MissionIsEnding)
+                return false;
 
             return mission.Mode == MissionMode.Battle ||
                    mission.Mode == MissionMode.Stealth;
