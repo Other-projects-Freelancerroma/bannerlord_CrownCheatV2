@@ -129,7 +129,10 @@
     <Compile Include="Logic\Patches\Kingdom\FreeVotingPatch.cs" />
     <Compile Include="Logic\Patches\Kingdom\KingdomActionCostsPatch.cs" />
     <Compile Include="Logic\Patches\Kingdom\KingdomAffordabilityPatch.cs" />
+    <Compile Include="Logic\Patches\Party\PartyEscapeAvailabilityPatch.cs" />
+    <Compile Include="Logic\Patches\Party\PartyEscapeLossesPatch.cs" />
     <Compile Include="Logic\Patches\Party\PartyFoodConsumptionPatch.cs" />
+    <Compile Include="Logic\Patches\Party\PartyRecruitmentPatch.cs" />
     <Compile Include="Logic\Patches\Party\PartySiegeConstructionPatch.cs" />
     <Compile Include="Logic\Patches\Settlements\SettlementEconomyPatch.cs" />
     <Compile Include="Logic\Patches\Settlements\SettlementGrowthPatch.cs" />

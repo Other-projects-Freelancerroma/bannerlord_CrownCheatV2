@@ -1,5 +1,4 @@
 ﻿using CrownCheatV2.Core;
-using CrownCheatV2.Logic.Patches.ClanProtection;
 using CrownCheatV2.Logic.Patches.Party;
 using CrownCheatV2.UI.Components;
 using TaleWorlds.Library;
@@ -18,23 +17,13 @@ namespace CrownCheatV2.UI.Tabs
             items.Add(
                 new HeaderVM("Безопасность отряда"));
 
-            if (PatchManager.IsClanPartyProtectionAvailable)
-            {
-                items.Add(
-                    new OptionVM(
-                        "Враги игнорируют",
-                        "Вражеские отряды, армии и бандиты " +
-                        "не выбирают ваш отряд целью нападения " +
-                        "на суше и на море. " +
-                        "Вы по-прежнему можете нападать сами.",
-                        ClanPartyProtectionPatch.MainPartyKey));
-            }
-            else
-            {
-                items.Add(
-                    new HeaderVM(
-                        "Защита главного отряда недоступна"));
-            }
+            AddOption(
+                items,
+                PatchManager.IsClanPartyProtectionAvailable,
+                "Враги игнорируют отряд",
+                "Вражеские отряды, армии, флоты и бандиты " +
+                "не выбирают ваш отряд целью новых нападений.",
+                "Party_EnemiesIgnore");
 
             // ======================================
             // СНАБЖЕНИЕ ОТРЯДА
@@ -43,23 +32,13 @@ namespace CrownCheatV2.UI.Tabs
             items.Add(
                 new HeaderVM("Снабжение отряда"));
 
-            if (PatchManager.IsPartyFoodConsumptionAvailable)
-            {
-                items.Add(
-                    new OptionVM(
-                        "Бесконечное продовольствие",
-                        "Отключает расход продовольствия " +
-                        "главного отряда и защищает от голода. " +
-                        "Запасы не расходуются на суше, " +
-                        "на море и при снабжении армии.",
-                        PartyFoodConsumptionPatch.SettingKey));
-            }
-            else
-            {
-                items.Add(
-                    new HeaderVM(
-                        "Бесконечное продовольствие недоступно"));
-            }
+            AddOption(
+                items,
+                PatchManager.IsPartyFoodConsumptionAvailable,
+                "Без расхода продовольствия",
+                "Бойцы вашего отряда не расходуют " +
+                "продовольствие и не страдают от голода.",
+                "Party_NoFoodConsumption");
 
             // ======================================
             // ОСАДЫ
@@ -68,22 +47,71 @@ namespace CrownCheatV2.UI.Tabs
             items.Add(
                 new HeaderVM("Осады"));
 
-            if (PatchManager.IsPartySiegeConstructionAvailable)
-            {
-                items.Add(
-                    new OptionVM(
-                        "Моментальное строительство",
-                        "Мгновенная подготовка осадного лагеря " +
-                        "и строительство осадных орудий " +
-                        "на стороне игрока.",
-                        PartySiegeConstructionPatch.SettingKey));
-            }
-            else
+            AddOption(
+                items,
+                PatchManager.IsPartySiegeConstructionAvailable,
+                "Мгновенное строительство осадных орудий",
+                "Ускоряет строительство осадных орудий " +
+                "с участием отряда главного героя.",
+                "Party_InstantSiegeEngines");
+
+            AddOption(
+                items,
+                PatchManager.IsPartyEscapeLossesAvailable,
+                "Без потерь при отступлении и осадах",
+                "Предотвращает потери бойцов при побеге " +
+                "и прорыве через осаду, потерю и повреждение " +
+                "кораблей при побеге, а также гибель и ранение " +
+                "бойцов при осадной бомбардировке на карте. " +
+                "Снимает ограничения побега по численности " +
+                "бойцов и кораблей. " +
+                "Не влияет на обычные битвы и автобитвы.",
+                PartyEscapeLossesPatch.SettingKey);
+
+            // ======================================
+            // НАБОР ВОЙСК
+            // ======================================
+
+            items.Add(
+                new HeaderVM("Набор войск"));
+
+            AddOption(
+                items,
+                PatchManager.IsPartyRecruitmentAvailable,
+                "Все ячейки найма доступны",
+                "Позволяет нанимать бойцов во всех доступных " +
+                "ячейках городов и деревень независимо " +
+                "от отношений с влиятельными персонажами. " +
+                "Стоимость и пополнение рекрутов " +
+                "остаются ванильными.",
+                PartyRecruitmentPatch.SettingKey);
+        }
+
+        // ==========================================
+        // ДОБАВЛЕНИЕ ГАЛОЧКИ
+        // ==========================================
+
+        private static void AddOption(
+            MBBindingList<ItemVM> items,
+            bool available,
+            string name,
+            string description,
+            string settingKey)
+        {
+            if (!available)
             {
                 items.Add(
                     new HeaderVM(
-                        "Моментальное строительство недоступно"));
+                        name + " — недоступно"));
+
+                return;
             }
+
+            items.Add(
+                new OptionVM(
+                    name,
+                    description,
+                    settingKey));
         }
     }
 }

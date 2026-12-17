@@ -68,6 +68,12 @@ namespace CrownCheatV2.Core
         private const string PartySiegeConstructionHarmonyId =
             "CrownCheatV2.Party.SiegeConstruction";
 
+        private const string PartyEscapeLossesHarmonyId =
+            "CrownCheatV2.Party.EscapeLosses";
+
+        private const string PartyRecruitmentHarmonyId =
+            "CrownCheatV2.Party.Recruitment";
+
         private static Harmony _harmony;
 
         public static bool IsInitialized { get; private set; }
@@ -123,6 +129,10 @@ namespace CrownCheatV2.Core
         public static bool IsPartyFoodConsumptionAvailable { get; private set; }
 
         public static bool IsPartySiegeConstructionAvailable { get; private set; }
+
+        public static bool IsPartyEscapeLossesAvailable { get; private set; }
+
+        public static bool IsPartyRecruitmentAvailable { get; private set; }
 
         public static string StatusMessage { get; private set; } =
             "Harmony не инициализирован";
@@ -279,6 +289,14 @@ namespace CrownCheatV2.Core
             IsPartySiegeConstructionAvailable = InstallGroup(
                 PartySiegeConstructionHarmonyId,
                 PartySiegeConstructionPatch.Install);
+
+            IsPartyEscapeLossesAvailable = InstallGroup(
+                PartyEscapeLossesHarmonyId,
+                PartyEscapeLossesPatch.Install);
+
+            IsPartyRecruitmentAvailable = InstallGroup(
+                PartyRecruitmentHarmonyId,
+                PartyRecruitmentPatch.Install);
         }
 
         // ==========================================
@@ -304,7 +322,9 @@ namespace CrownCheatV2.Core
                    IsClanPartyProtectionAvailable &&
                    IsClanVillageProtectionAvailable &&
                    IsPartyFoodConsumptionAvailable &&
-                   IsPartySiegeConstructionAvailable;
+                   IsPartySiegeConstructionAvailable &&
+                   IsPartyEscapeLossesAvailable &&
+                   IsPartyRecruitmentAvailable;
         }
 
         // ==========================================
