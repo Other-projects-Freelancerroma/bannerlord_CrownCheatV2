@@ -51,12 +51,31 @@ namespace CrownCheatV2
             Game game,
             IGameStarter gameStarterObject)
         {
-            base.OnGameStart(game, gameStarterObject);
+            base.OnGameStart(
+                game,
+                gameStarterObject);
 
             if (!(game.GameType is Campaign))
                 return;
 
-            CheatLogger.Info("Кампания загружена.");
+            // ======================================
+            // РЕГИСТРАЦИЯ ОБРАБОТЧИКОВ КАМПАНИИ
+            // ======================================
+
+            CampaignGameStarter campaignStarter =
+                gameStarterObject as CampaignGameStarter;
+
+            if (campaignStarter != null)
+            {
+                campaignStarter.AddBehavior(
+                    new BattleLootBehavior());
+
+                CheatLogger.Info(
+                    "BattleLootBehavior зарегистрирован.");
+            }
+
+            CheatLogger.Info(
+                "Кампания загружена.");
 
             if (PatchManager.IsInitialized)
             {
@@ -82,25 +101,39 @@ namespace CrownCheatV2
         public override void OnMissionBehaviorInitialize(
             Mission mission)
         {
-            base.OnMissionBehaviorInitialize(mission);
+            base.OnMissionBehaviorInitialize(
+                mission);
 
-            if (Campaign.Current == null ||
+            if (mission == null ||
+                Campaign.Current == null ||
                 GameNetwork.IsSessionActive)
             {
                 return;
             }
 
-            if (!PatchManager
-                .IsBattleInvulnerabilityAvailable)
-            {
-                return;
-            }
+            // ======================================
+            // ЗАЩИТА ОТРЯДА
+            // ======================================
 
-            if (mission.GetMissionBehavior
-                <BattlePartyProtectionBehavior>() == null)
+            if (PatchManager
+                    .IsBattleInvulnerabilityAvailable &&
+                mission.GetMissionBehavior
+                    <BattlePartyProtectionBehavior>() == null)
             {
                 mission.AddMissionBehavior(
                     new BattlePartyProtectionBehavior());
+            }
+
+            // ======================================
+            // ЛИЧНЫЕ ТРОФЕИ
+            // ======================================
+
+            if (BattleLootBehavior.IsAvailable &&
+                mission.GetMissionBehavior
+                    <BattleLootMissionBehavior>() == null)
+            {
+                mission.AddMissionBehavior(
+                    new BattleLootMissionBehavior());
             }
         }
 
@@ -108,7 +141,8 @@ namespace CrownCheatV2
         // ОБНОВЛЕНИЕ ПРИЛОЖЕНИЯ
         // ==========================================
 
-        protected override void OnApplicationTick(float dt)
+        protected override void OnApplicationTick(
+            float dt)
         {
             base.OnApplicationTick(dt);
 

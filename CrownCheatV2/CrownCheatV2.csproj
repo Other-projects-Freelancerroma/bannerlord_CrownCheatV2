@@ -120,6 +120,8 @@
   <ItemGroup>
     <Compile Include="Core\CheatLogger.cs" />
     <Compile Include="Core\PatchManager.cs" />
+    <Compile Include="Logic\Behaviors\BattleLootBehavior.cs" />
+    <Compile Include="Logic\Behaviors\BattleLootMissionBehavior.cs" />
     <Compile Include="Logic\Behaviors\BattlePartyProtectionBehavior.cs" />
     <Compile Include="Logic\Patches\Battle\BattleBlockPenetrationPatch.cs" />
     <Compile Include="Logic\Patches\Battle\BattleCleavePatch.cs" />

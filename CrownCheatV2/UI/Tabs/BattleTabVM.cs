@@ -1,6 +1,8 @@
 ﻿using CrownCheatV2.Core;
+using CrownCheatV2.Logic.Behaviors;
 using CrownCheatV2.Logic.Patches.Battle;
 using CrownCheatV2.UI.Components;
+
 using TaleWorlds.Library;
 
 namespace CrownCheatV2.UI.Tabs
@@ -174,6 +176,33 @@ namespace CrownCheatV2.UI.Tabs
                 items.Add(
                     new HeaderVM(
                         "Бесконечные боеприпасы недоступны"));
+            }
+
+            // ======================================
+            // ТРОФЕИ
+            // ======================================
+
+            items.Add(
+                new HeaderVM("Трофеи"));
+
+            if (BattleLootBehavior.IsAvailable)
+            {
+                items.Add(
+                    new OptionVM(
+                        "Полный сбор личных трофеев",
+                        "После победы главный герой получает " +
+                        "оружие, доспехи, щиты, боеприпасы, " +
+                        "скакунов и конскую броню противников, " +
+                        "убитых лично им. Не распространяется " +
+                        "на оглушённых, пленных и противников, " +
+                        "убитых союзниками. Не влияет на автобитвы.",
+                        BattleLootBehavior.SettingKey));
+            }
+            else
+            {
+                items.Add(
+                    new HeaderVM(
+                        "Личные трофеи недоступны"));
             }
         }
     }
