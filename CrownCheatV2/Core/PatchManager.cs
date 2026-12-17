@@ -1,7 +1,9 @@
 ﻿using System;
 using System.Reflection;
 using System.Runtime.CompilerServices;
+
 using HarmonyLib;
+
 using CrownCheatV2.Logic.Patches.Kingdom;
 using CrownCheatV2.Logic.Patches.Settlements;
 using CrownCheatV2.Logic.Patches.ClanProtection;
@@ -93,6 +95,9 @@ namespace CrownCheatV2.Core
         private const string BattleInfiniteAmmoHarmonyId =
             "CrownCheatV2.Battle.InfiniteAmmo";
 
+        private const string BattleStealthHarmonyId =
+            "CrownCheatV2.Battle.Stealth";
+
         private static Harmony _harmony;
 
         public static bool IsInitialized { get; private set; }
@@ -174,6 +179,8 @@ namespace CrownCheatV2.Core
         public static bool IsBattleCleaveAvailable { get; private set; }
 
         public static bool IsBattleInfiniteAmmoAvailable { get; private set; }
+
+        public static bool IsBattleStealthAvailable { get; private set; }
 
         // ==========================================
         // СОСТОЯНИЕ HARMONY
@@ -403,6 +410,10 @@ namespace CrownCheatV2.Core
             IsBattleInfiniteAmmoAvailable = InstallGroup(
                 BattleInfiniteAmmoHarmonyId,
                 BattleInfiniteAmmoPatch.Install);
+
+            IsBattleStealthAvailable = InstallGroup(
+                BattleStealthHarmonyId,
+                BattleStealthPatch.Install);
         }
 
         // ==========================================
@@ -444,7 +455,8 @@ namespace CrownCheatV2.Core
                    IsBattleOneHitKillAvailable &&
                    IsBattleBlockPenetrationAvailable &&
                    IsBattleCleaveAvailable &&
-                   IsBattleInfiniteAmmoAvailable;
+                   IsBattleInfiniteAmmoAvailable &&
+                   IsBattleStealthAvailable;
         }
 
         // ==========================================
