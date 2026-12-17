@@ -86,6 +86,9 @@ namespace CrownCheatV2.Core
         private const string BattleInvulnerabilityHarmonyId =
             "CrownCheatV2.Battle.Invulnerability";
 
+        private const string BattleNoDeathHarmonyId =
+            "CrownCheatV2.Battle.NoDeath";
+
         private const string BattleOneHitKillHarmonyId =
             "CrownCheatV2.Battle.OneHitKill";
 
@@ -97,6 +100,9 @@ namespace CrownCheatV2.Core
 
         private const string BattleInfiniteAmmoHarmonyId =
             "CrownCheatV2.Battle.InfiniteAmmo";
+
+        private const string BattleSiegeAmmoHarmonyId =
+            "CrownCheatV2.Battle.SiegeAmmo";
 
         private const string BattleStealthHarmonyId =
             "CrownCheatV2.Battle.Stealth";
@@ -177,6 +183,8 @@ namespace CrownCheatV2.Core
 
         public static bool IsBattleInvulnerabilityAvailable { get; private set; }
 
+        public static bool IsBattleNoDeathAvailable { get; private set; }
+
         public static bool IsBattleOneHitKillAvailable { get; private set; }
 
         public static bool IsBattleBlockPenetrationAvailable { get; private set; }
@@ -184,6 +192,8 @@ namespace CrownCheatV2.Core
         public static bool IsBattleCleaveAvailable { get; private set; }
 
         public static bool IsBattleInfiniteAmmoAvailable { get; private set; }
+
+        public static bool IsBattleSiegeAmmoAvailable { get; private set; }
 
         public static bool IsBattleStealthAvailable { get; private set; }
 
@@ -404,6 +414,10 @@ namespace CrownCheatV2.Core
                 BattleInvulnerabilityHarmonyId,
                 BattleInvulnerabilityPatch.Install);
 
+            IsBattleNoDeathAvailable = InstallGroup(
+                BattleNoDeathHarmonyId,
+                BattleNoDeathPatch.Install);
+
             IsBattleOneHitKillAvailable = InstallGroup(
                 BattleOneHitKillHarmonyId,
                 BattleOneHitKillPatch.Install);
@@ -419,6 +433,10 @@ namespace CrownCheatV2.Core
             IsBattleInfiniteAmmoAvailable = InstallGroup(
                 BattleInfiniteAmmoHarmonyId,
                 BattleInfiniteAmmoPatch.Install);
+
+            IsBattleSiegeAmmoAvailable = InstallGroup(
+                BattleSiegeAmmoHarmonyId,
+                BattleSiegeAmmoPatch.Install);
 
             IsBattleStealthAvailable = InstallGroup(
                 BattleStealthHarmonyId,
@@ -462,10 +480,12 @@ namespace CrownCheatV2.Core
         private static bool AllBattlePatchesAvailable()
         {
             return IsBattleInvulnerabilityAvailable &&
+                   IsBattleNoDeathAvailable &&
                    IsBattleOneHitKillAvailable &&
                    IsBattleBlockPenetrationAvailable &&
                    IsBattleCleaveAvailable &&
                    IsBattleInfiniteAmmoAvailable &&
+                   IsBattleSiegeAmmoAvailable &&
                    IsBattleStealthAvailable;
         }
 

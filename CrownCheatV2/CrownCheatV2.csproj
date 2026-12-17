@@ -128,7 +128,9 @@
     <Compile Include="Logic\Patches\Battle\BattleCleavePatch.cs" />
     <Compile Include="Logic\Patches\Battle\BattleInfiniteAmmoPatch.cs" />
     <Compile Include="Logic\Patches\Battle\BattleInvulnerabilityPatch.cs" />
+    <Compile Include="Logic\Patches\Battle\BattleNoDeathPatch.cs" />
     <Compile Include="Logic\Patches\Battle\BattleOneHitKillPatch.cs" />
+    <Compile Include="Logic\Patches\Battle\BattleSiegeAmmoPatch.cs" />
     <Compile Include="Logic\Patches\Battle\BattleStealthPatch.cs" />
     <Compile Include="Logic\Patches\ClanProtection\ClanPartyProtectionPatch.cs" />
     <Compile Include="Logic\Patches\ClanProtection\ClanVillageProtectionPatch.cs" />
