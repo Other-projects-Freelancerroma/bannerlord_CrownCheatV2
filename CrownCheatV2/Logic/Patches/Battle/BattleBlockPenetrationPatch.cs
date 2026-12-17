@@ -15,6 +15,9 @@ namespace CrownCheatV2.Logic.Patches.Battle
         public const string SettingKey =
             "Player_CrushThrough";
 
+        private static AccessTools.StructFieldRef<
+            AttackCollisionData, bool> _backShieldFlag;
+
         // ==========================================
         // РЕГИСТРАЦИЯ
         // ==========================================
@@ -24,6 +27,10 @@ namespace CrownCheatV2.Logic.Patches.Battle
             MethodInfo defendMethod = RequireMethod(
                 typeof(MissionCombatMechanicsHelper),
                 "GetDefendCollisionResults");
+
+            MethodInfo meleeMethod = RequireMethod(
+                typeof(Mission),
+                "MeleeHitCallback");
 
             MethodInfo missileMethod = RequireMethod(
                 typeof(Mission),
@@ -41,15 +48,55 @@ namespace CrownCheatV2.Logic.Patches.Battle
                     "MissileHitCallback local variables mismatch.");
             }
 
+            // Проверяем существование поля щита на спине.
+
+            FieldInfo backShieldField = AccessTools.DeclaredField(
+                typeof(AttackCollisionData),
+                "_collidedWithShieldOnBack");
+
+            if (backShieldField == null ||
+                backShieldField.FieldType != typeof(bool) ||
+                backShieldField.IsStatic ||
+                backShieldField.IsInitOnly)
+            {
+                throw new InvalidOperationException(
+                    "Back shield field mismatch.");
+            }
+
+            // Создаём типизированный доступ к полю структуры.
+            // Reflection при каждом попадании не используется.
+
+            _backShieldFlag =
+                AccessTools.StructFieldRefAccess<
+                    AttackCollisionData, bool>(
+                        backShieldField);
+
+            // Штатное пробитие активного блока.
+
             harmony.Patch(
                 defendMethod,
                 postfix: GetPatch(
                     nameof(DefendCollisionPostfix)));
 
+            // Попадание оружием в щит на спине.
+
+            harmony.Patch(
+                meleeMethod,
+                prefix: GetPatch(
+                    nameof(BackShieldPrefix)),
+                finalizer: GetPatch(
+                    nameof(BackShieldFinalizer)));
+
+            // Стрелковое и метательное оружие.
+
             harmony.Patch(
                 missileMethod,
+                prefix: GetPatch(
+                    nameof(BackShieldPrefix)),
                 transpiler: GetPatch(
-                    nameof(MissileHitTranspiler)));
+                    nameof(MissileHitTranspiler)),
+                finalizer: GetPatch(
+                    nameof(BackShieldFinalizer)));
         }
 
         // ==========================================
@@ -129,17 +176,11 @@ namespace CrownCheatV2.Logic.Patches.Battle
                 return;
             }
 
-            // Не вмешиваемся в удары ногой,
-            // щитом и атаки без оружия.
-
             if (isAlternativeAttack ||
                 attackerWeaponSlotIndex < 0)
             {
                 return;
             }
-
-            // Обрабатываем только блокирование
-            // и парирование оружия.
 
             if (collisionResult !=
                     CombatCollisionResult.Blocked &&
@@ -152,13 +193,60 @@ namespace CrownCheatV2.Logic.Patches.Battle
             }
 
             // Используем штатное пробитие блока.
-            // Расчёт урона остаётся ванильным.
 
             crushedThrough = true;
 
             chamber = false;
 
             attackerStunPeriod = 0f;
+        }
+
+        // ==========================================
+        // ПРОВЕРКА ОРУЖИЯ БЛИЖНЕГО БОЯ
+        // ==========================================
+
+        private static bool IsPersonalMeleeWeapon(
+            Agent attacker,
+            int weaponSlot)
+        {
+            if (attacker == null)
+                return false;
+
+            if (weaponSlot < 0 ||
+                weaponSlot >=
+                    (int)EquipmentIndex.NumAllWeaponSlots)
+            {
+                return false;
+            }
+
+            MissionWeapon weapon =
+                attacker.Equipment[weaponSlot];
+
+            if (weapon.IsEmpty)
+                return false;
+
+            WeaponComponentData usage =
+                weapon.CurrentUsageItem;
+
+            if (usage == null)
+                return false;
+
+            switch (usage.WeaponClass)
+            {
+                case WeaponClass.Undefined:
+                case WeaponClass.SmallShield:
+                case WeaponClass.LargeShield:
+                case WeaponClass.Banner:
+                case WeaponClass.Boulder:
+                case WeaponClass.BallistaBoulder:
+                case WeaponClass.BallistaStone:
+
+                    return false;
+
+                default:
+
+                    return true;
+            }
         }
 
         // ==========================================
@@ -178,8 +266,7 @@ namespace CrownCheatV2.Logic.Patches.Battle
             if (missile.ShooterAgent != attacker)
                 return false;
 
-            // Исключаем снаряды осадных
-            // и корабельных орудий.
+            // Исключаем осадные и корабельные орудия.
 
             if (missile.MissionObjectToIgnore != null)
                 return false;
@@ -213,8 +300,170 @@ namespace CrownCheatV2.Logic.Patches.Battle
             }
         }
 
+        private static bool IsPersonalMissile(
+            Agent attacker,
+            int missileIndex)
+        {
+            Mission mission = Mission.Current;
+
+            if (mission == null ||
+                missileIndex < 0)
+            {
+                return false;
+            }
+
+            foreach (Mission.Missile missile
+                     in mission.MissilesList)
+            {
+                if (missile == null ||
+                    missile.Index != missileIndex)
+                {
+                    continue;
+                }
+
+                return IsPersonalMissile(
+                    missile,
+                    attacker);
+            }
+
+            return false;
+        }
+
         // ==========================================
-        // ПРОБИТИЕ ЩИТА СНАРЯДОМ
+        // ПРОБИТИЕ ЩИТА НА СПИНЕ
+        // ==========================================
+
+        private static void BackShieldPrefix(
+            Mission __instance,
+            Agent attacker,
+            Agent victim,
+            ref AttackCollisionData collisionData,
+            out bool __state)
+        {
+            __state = false;
+
+            // Быстрая проверка.
+            // Обычные попадания не изменяем.
+
+            if (!collisionData.CollidedWithShieldOnBack)
+                return;
+
+            if (__instance == null ||
+                __instance != Mission.Current)
+            {
+                return;
+            }
+
+            if (!CanPenetrate(attacker, victim))
+                return;
+
+            if (!collisionData.IsColliderAgent)
+                return;
+
+            // Активные щиты и блоки обрабатываются
+            // существующими патчами.
+
+            if (collisionData.AttackBlockedWithShield ||
+                collisionData.MissileBlockedWithWeapon)
+            {
+                return;
+            }
+
+            // Не вмешиваемся в падения, столкновения
+            // с лошадьми, удары ногами и щитами.
+
+            if (collisionData.IsFallDamage ||
+                collisionData.IsHorseCharge ||
+                collisionData.IsAlternativeAttack)
+            {
+                return;
+            }
+
+            CombatCollisionResult collisionResult =
+                collisionData.CollisionResult;
+
+            if (collisionResult ==
+                    CombatCollisionResult.Blocked ||
+                collisionResult ==
+                    CombatCollisionResult.Parried ||
+                collisionResult ==
+                    CombatCollisionResult.ChamberBlocked ||
+                collisionResult ==
+                    CombatCollisionResult.HitWorld)
+            {
+                return;
+            }
+
+            int weaponIndex =
+                collisionData
+                    .AffectorWeaponSlotOrMissileIndex;
+
+            if (collisionData.IsMissile)
+            {
+                if (!IsPersonalMissile(
+                    attacker,
+                    weaponIndex))
+                {
+                    return;
+                }
+            }
+            else
+            {
+                if (collisionResult !=
+                    CombatCollisionResult.StrikeAgent)
+                {
+                    return;
+                }
+
+                if (!IsPersonalMeleeWeapon(
+                    attacker,
+                    weaponIndex))
+                {
+                    return;
+                }
+            }
+
+            // Временно исключаем защиту щита на спине.
+            //
+            // Игра самостоятельно рассчитает:
+            // - базовый урон;
+            // - защиту брони;
+            // - бонусы оружия;
+            // - перки;
+            // - скрытую атаку;
+            // - реакцию противника.
+            //
+            // Ванхит и рассечение смогут обработать
+            // это попадание как обычный удар.
+
+            _backShieldFlag(ref collisionData) = false;
+
+            __state = true;
+        }
+
+        // ==========================================
+        // ВОССТАНОВЛЕНИЕ ПРИЗНАКА СТОЛКНОВЕНИЯ
+        // ==========================================
+
+        private static void BackShieldFinalizer(
+            ref AttackCollisionData collisionData,
+            bool __state)
+        {
+            if (!__state)
+                return;
+
+            // Восстанавливаем только исходный флаг.
+            //
+            // Рассчитанный урон, здоровье противника
+            // и остальные результаты не изменяем.
+            //
+            // Finalizer выполняется также при исключении.
+
+            _backShieldFlag(ref collisionData) = true;
+        }
+
+        // ==========================================
+        // ПРОБИТИЕ АКТИВНОГО ЩИТА СНАРЯДОМ
         // ==========================================
 
         private static bool ResolveShieldPenetration(
@@ -235,7 +484,7 @@ namespace CrownCheatV2.Logic.Patches.Battle
             // Урон щиту уже рассчитан оригинальным
             // игровым методом.
             //
-            // Разрешаем лишь дальнейший полёт.
+            // Разрешаем дальнейший полёт снаряда.
 
             return true;
         }
@@ -346,8 +595,8 @@ namespace CrownCheatV2.Logic.Patches.Battle
                 }
             }
 
-            // Если после обновления игры IL изменится,
-            // этот патч не должен устанавливаться.
+            // Защита от изменений IL после
+            // обновления игры.
 
             if (shieldMatches != 1 ||
                 weaponMatches != 1 ||
@@ -358,9 +607,6 @@ namespace CrownCheatV2.Logic.Patches.Battle
                     "Shield matches: " + shieldMatches +
                     ", weapon matches: " + weaponMatches);
             }
-
-            // Сначала изменяем более поздний участок,
-            // чтобы не сместить индекс первого.
 
             InsertPenetrationCall(
                 codes,
@@ -384,13 +630,6 @@ namespace CrownCheatV2.Logic.Patches.Battle
             int index,
             MethodInfo replacement)
         {
-            // Оригинальное значение уже находится
-            // на стеке.
-            //
-            // Local 1: missile.
-            // Argument 10: attacker.
-            // Argument 11: victim.
-
             codes.InsertRange(
                 index + 1,
                 new[]

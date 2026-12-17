@@ -80,6 +80,9 @@ namespace CrownCheatV2.Core
         private const string PartyAutoBattleHarmonyId =
             "CrownCheatV2.Party.AutoBattle";
 
+        private const string PartyHideoutHarmonyId =
+            "CrownCheatV2.Party.Hideout";
+
         private const string BattleInvulnerabilityHarmonyId =
             "CrownCheatV2.Battle.Invulnerability";
 
@@ -165,6 +168,8 @@ namespace CrownCheatV2.Core
         public static bool IsPartyRecruitmentAvailable { get; private set; }
 
         public static bool IsPartyAutoBattleAvailable { get; private set; }
+
+        public static bool IsPartyHideoutAvailable { get; private set; }
 
         // ==========================================
         // БИТВА
@@ -383,6 +388,10 @@ namespace CrownCheatV2.Core
             IsPartyAutoBattleAvailable = InstallGroup(
                 PartyAutoBattleHarmonyId,
                 PartyAutoBattlePatch.Install);
+
+            IsPartyHideoutAvailable = InstallGroup(
+                PartyHideoutHarmonyId,
+                PartyHideoutPatch.Install);
         }
 
         // ==========================================
@@ -442,7 +451,8 @@ namespace CrownCheatV2.Core
                    IsPartySiegeConstructionAvailable &&
                    IsPartyEscapeLossesAvailable &&
                    IsPartyRecruitmentAvailable &&
-                   IsPartyAutoBattleAvailable;
+                   IsPartyAutoBattleAvailable &&
+                   IsPartyHideoutAvailable;
         }
 
         // ==========================================

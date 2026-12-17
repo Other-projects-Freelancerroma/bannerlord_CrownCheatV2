@@ -142,6 +142,7 @@
     <Compile Include="Logic\Patches\Party\PartyEscapeAvailabilityPatch.cs" />
     <Compile Include="Logic\Patches\Party\PartyEscapeLossesPatch.cs" />
     <Compile Include="Logic\Patches\Party\PartyFoodConsumptionPatch.cs" />
+    <Compile Include="Logic\Patches\Party\PartyHideoutPatch.cs" />
     <Compile Include="Logic\Patches\Party\PartyRecruitmentPatch.cs" />
     <Compile Include="Logic\Patches\Party\PartySiegeConstructionPatch.cs" />
     <Compile Include="Logic\Patches\Settlements\SettlementEconomyPatch.cs" />

@@ -112,6 +112,7 @@ namespace CrownCheatV2.Settings
                 { "Party_NoEscapeLosses", "false" },
                 { "Party_AllRecruitSlots", "false" },
                 { "Party_AlwaysWinAutoBattle", "false" },
+                { "Party_GuaranteedHideoutClear", "false" },
 
                 // ==========================
                 // КЛАН
@@ -193,9 +194,9 @@ namespace CrownCheatV2.Settings
                 {
                     return result;
                 }
-
-                return defaultValue;
             }
+
+            return defaultValue;
         }
 
         public static void SetInt(string key, int value)
