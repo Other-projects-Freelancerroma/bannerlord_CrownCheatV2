@@ -81,6 +81,12 @@ namespace CrownCheatV2.Core
         private const string BattleInvulnerabilityHarmonyId =
             "CrownCheatV2.Battle.Invulnerability";
 
+        private const string BattleOneHitKillHarmonyId =
+            "CrownCheatV2.Battle.OneHitKill";
+
+        private const string BattleBlockPenetrationHarmonyId =
+            "CrownCheatV2.Battle.BlockPenetration";
+
         private static Harmony _harmony;
 
         public static bool IsInitialized { get; private set; }
@@ -154,6 +160,10 @@ namespace CrownCheatV2.Core
         // ==========================================
 
         public static bool IsBattleInvulnerabilityAvailable { get; private set; }
+
+        public static bool IsBattleOneHitKillAvailable { get; private set; }
+
+        public static bool IsBattleBlockPenetrationAvailable { get; private set; }
 
         // ==========================================
         // СОСТОЯНИЕ HARMONY
@@ -367,6 +377,14 @@ namespace CrownCheatV2.Core
             IsBattleInvulnerabilityAvailable = InstallGroup(
                 BattleInvulnerabilityHarmonyId,
                 BattleInvulnerabilityPatch.Install);
+
+            IsBattleOneHitKillAvailable = InstallGroup(
+                BattleOneHitKillHarmonyId,
+                BattleOneHitKillPatch.Install);
+
+            IsBattleBlockPenetrationAvailable = InstallGroup(
+                BattleBlockPenetrationHarmonyId,
+                BattleBlockPenetrationPatch.Install);
         }
 
         // ==========================================
@@ -404,7 +422,9 @@ namespace CrownCheatV2.Core
 
         private static bool AllBattlePatchesAvailable()
         {
-            return IsBattleInvulnerabilityAvailable;
+            return IsBattleInvulnerabilityAvailable &&
+                   IsBattleOneHitKillAvailable &&
+                   IsBattleBlockPenetrationAvailable;
         }
 
         // ==========================================

@@ -121,7 +121,9 @@
     <Compile Include="Core\CheatLogger.cs" />
     <Compile Include="Core\PatchManager.cs" />
     <Compile Include="Logic\Behaviors\BattlePartyProtectionBehavior.cs" />
+    <Compile Include="Logic\Patches\Battle\BattleBlockPenetrationPatch.cs" />
     <Compile Include="Logic\Patches\Battle\BattleInvulnerabilityPatch.cs" />
+    <Compile Include="Logic\Patches\Battle\BattleOneHitKillPatch.cs" />
     <Compile Include="Logic\Patches\ClanProtection\ClanPartyProtectionPatch.cs" />
     <Compile Include="Logic\Patches\ClanProtection\ClanVillageProtectionPatch.cs" />
     <Compile Include="Logic\Patches\Kingdom\AbsoluteSupportPatch.cs" />
