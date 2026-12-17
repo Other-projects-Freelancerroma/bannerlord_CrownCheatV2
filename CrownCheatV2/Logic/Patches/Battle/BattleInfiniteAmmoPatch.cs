@@ -1,8 +1,12 @@
 ﻿using System;
 using System.Reflection;
+using System.Runtime.CompilerServices;
+
 using HarmonyLib;
+
 using CrownCheatV2.Settings;
 using CrownCheatV2.Logic.Behaviors;
+
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.Core;
 using TaleWorlds.MountAndBlade;
@@ -17,17 +21,30 @@ namespace CrownCheatV2.Logic.Patches.Battle
         public const string PartyKey =
             "Party_InfiniteAmmo";
 
-        // Защита от повторного вызова нашего
-        // патча при восстановлении боеприпасов.
+        private const float RefreshInterval = 0.2f;
 
         [ThreadStatic]
         private static bool _restoringAmount;
+
+        private static readonly
+            ConditionalWeakTable<Mission, RefreshState>
+            MissionStates =
+                new ConditionalWeakTable<Mission, RefreshState>();
+
+        private sealed class RefreshState
+        {
+            public float Timer;
+
+            public bool PlayerEnabled;
+
+            public bool PartyEnabled;
+        }
 
         private struct AmmoState
         {
             public bool ShouldRestore;
 
-            public short PreviousAmount;
+            public short MaximumAmount;
 
             public ItemObject Item;
         }
@@ -44,20 +61,65 @@ namespace CrownCheatV2.Logic.Patches.Battle
                 typeof(EquipmentIndex),
                 typeof(short));
 
+            MethodInfo missionTick = RequireMethod(
+                typeof(Mission),
+                "OnTick",
+                typeof(float),
+                typeof(float),
+                typeof(bool),
+                typeof(bool));
+
             harmony.Patch(
                 amountChange,
                 prefix: GetPatch(
                     nameof(WeaponAmountPrefix)),
                 postfix: GetPatch(
                     nameof(WeaponAmountPostfix)));
+
+            harmony.Patch(
+                missionTick,
+                prefix: GetPatch(
+                    nameof(MissionTickPrefix)));
         }
 
         // ==========================================
-        // ПРОВЕРКА ВЛАДЕЛЬЦА БОЕПРИПАСОВ
+        // ПРОВЕРКА МИССИИ
+        // ==========================================
+
+        private static bool IsSupportedMission(
+            Mission mission)
+        {
+            if (Campaign.Current == null ||
+                GameNetwork.IsSessionActive)
+            {
+                return false;
+            }
+
+            if (mission == null ||
+                mission != Mission.Current ||
+                mission.MissionEnded)
+            {
+                return false;
+            }
+
+            if (mission.CurrentState !=
+                Mission.State.Continuing)
+            {
+                return false;
+            }
+
+            return mission.Mode == MissionMode.Battle ||
+                   mission.Mode == MissionMode.Stealth;
+        }
+
+        // ==========================================
+        // ПРОВЕРКА ПРИНАДЛЕЖНОСТИ АГЕНТА
         // ==========================================
 
         private static bool HasInfiniteAmmo(
-            Agent agent)
+            Agent agent,
+            bool playerEnabled,
+            bool partyEnabled)
         {
             if (agent == null ||
                 !agent.IsHuman ||
@@ -66,65 +128,59 @@ namespace CrownCheatV2.Logic.Patches.Battle
                 return false;
             }
 
-            if (Campaign.Current == null ||
-                GameNetwork.IsSessionActive)
-            {
+            if (agent.Mission != Mission.Current)
                 return false;
-            }
 
-            Mission mission = Mission.Current;
-
-            if (mission == null ||
-                agent.Mission != mission)
-            {
-                return false;
-            }
-
-            // Не вмешиваемся в первоначальное
-            // распределение боеприпасов.
-
-            if (mission.Mode != MissionMode.Battle &&
-                mission.Mode != MissionMode.Stealth)
-            {
-                return false;
-            }
-
-            // ======================================
-            // ГЛАВНЫЙ ГЕРОЙ
-            // ======================================
+            // Главный герой имеет отдельную настройку.
 
             if (BattlePartyProtectionBehavior
                 .IsPlayerHero(agent))
             {
-                return CheatSettings.Get(PlayerKey);
+                return playerEnabled;
             }
 
-            // ======================================
-            // ЛИЧНЫЙ ОТРЯД
-            // ======================================
+            // Только бойцы собственного отряда.
 
-            if (!CheatSettings.Get(PartyKey))
+            return partyEnabled &&
+                   BattlePartyProtectionBehavior
+                       .IsPartyMember(agent);
+        }
+
+        private static bool HasInfiniteAmmo(Agent agent)
+        {
+            if (agent == null ||
+                !IsSupportedMission(agent.Mission))
+            {
                 return false;
+            }
 
-            return BattlePartyProtectionBehavior
-                .IsPartyMember(agent);
+            bool playerEnabled =
+                CheatSettings.Get(PlayerKey);
+
+            bool partyEnabled =
+                CheatSettings.Get(PartyKey);
+
+            return HasInfiniteAmmo(
+                agent,
+                playerEnabled,
+                partyEnabled);
         }
 
         // ==========================================
-        // ПРОВЕРКА СЛОТА
+        // ПРОВЕРКА СЛОТА ОРУЖИЯ
         // ==========================================
 
         private static bool IsWeaponSlot(
             EquipmentIndex slotIndex)
         {
             return slotIndex >=
-                       EquipmentIndex.WeaponItemBeginSlot &&
+                   EquipmentIndex.WeaponItemBeginSlot &&
                    slotIndex <
-                       EquipmentIndex.NumAllWeaponSlots;
+                   EquipmentIndex.NumAllWeaponSlots;
         }
 
         // ==========================================
-        // ТИПЫ ЛИЧНЫХ БОЕПРИПАСОВ
+        // ПОДДЕРЖИВАЕМЫЕ БОЕПРИПАСЫ
         // ==========================================
 
         private static bool IsSupportedAmmo(
@@ -148,8 +204,173 @@ namespace CrownCheatV2.Logic.Patches.Battle
             }
         }
 
+        private static bool IsSupportedConsumable(
+            MissionWeapon weapon)
+        {
+            if (weapon.IsEmpty ||
+                !weapon.IsAnyConsumable())
+            {
+                return false;
+            }
+
+            // Проверяем все режимы использования.
+            // Это необходимо для оружия, которое
+            // можно одновременно метать и использовать
+            // в ближнем бою.
+
+            for (int i = 0; i < weapon.WeaponsCount; i++)
+            {
+                WeaponComponentData usage =
+                    weapon.GetWeaponComponentDataForUsage(i);
+
+                if (usage == null ||
+                    !usage.IsConsumable)
+                {
+                    continue;
+                }
+
+                if (IsSupportedAmmo(usage.WeaponClass))
+                    return true;
+            }
+
+            return false;
+        }
+
         // ==========================================
-        // ПРОВЕРКА РАСХОДУЕМОГО ОРУЖИЯ
+        // БЕЗОПАСНОЕ УСТАНОВЛЕНИЕ КОЛИЧЕСТВА
+        // ==========================================
+
+        private static void RestoreAmount(
+            Agent agent,
+            EquipmentIndex slotIndex,
+            short amount)
+        {
+            if (_restoringAmount)
+                return;
+
+            try
+            {
+                _restoringAmount = true;
+
+                agent.SetWeaponAmountInSlot(
+                    slotIndex,
+                    amount,
+                    false);
+            }
+            finally
+            {
+                _restoringAmount = false;
+            }
+        }
+
+        // ==========================================
+        // ПОЛНОЕ ПОПОЛНЕНИЕ БОЕПРИПАСОВ
+        // ==========================================
+
+        private static void RefillAgentAmmo(Agent agent)
+        {
+            if (agent == null ||
+                agent.Equipment == null)
+            {
+                return;
+            }
+
+            for (
+                EquipmentIndex slot =
+                    EquipmentIndex.WeaponItemBeginSlot;
+
+                slot < EquipmentIndex.NumAllWeaponSlots;
+
+                slot++)
+            {
+                MissionWeapon weapon =
+                    agent.Equipment[slot];
+
+                if (!IsSupportedConsumable(weapon))
+                    continue;
+
+                short maximumAmount =
+                    weapon.ModifiedMaxAmount;
+
+                if (maximumAmount <= 0 ||
+                    weapon.Amount >= maximumAmount)
+                {
+                    continue;
+                }
+
+                RestoreAmount(
+                    agent,
+                    slot,
+                    maximumAmount);
+            }
+        }
+
+        // ==========================================
+        // ПОПОЛНЕНИЕ ПРИ ВКЛЮЧЕНИИ ЧИТА
+        // И ПЕРИОДИЧЕСКАЯ ПРОВЕРКА
+        // ==========================================
+
+        private static void MissionTickPrefix(
+            Mission __instance,
+            float dt)
+        {
+            if (!IsSupportedMission(__instance))
+                return;
+
+            bool playerEnabled =
+                CheatSettings.Get(PlayerKey);
+
+            bool partyEnabled =
+                CheatSettings.Get(PartyKey);
+
+            RefreshState state =
+                MissionStates.GetValue(
+                    __instance,
+                    mission => new RefreshState());
+
+            bool activated =
+                (playerEnabled && !state.PlayerEnabled) ||
+                (partyEnabled && !state.PartyEnabled);
+
+            state.PlayerEnabled = playerEnabled;
+
+            state.PartyEnabled = partyEnabled;
+
+            if (!playerEnabled && !partyEnabled)
+            {
+                state.Timer = 0f;
+
+                return;
+            }
+
+            state.Timer += dt;
+
+            // При включении не ждём истечения таймера.
+
+            if (!activated &&
+                state.Timer < RefreshInterval)
+            {
+                return;
+            }
+
+            state.Timer = 0f;
+
+            foreach (Agent agent in __instance.Agents)
+            {
+                if (!HasInfiniteAmmo(
+                        agent,
+                        playerEnabled,
+                        partyEnabled))
+                {
+                    continue;
+                }
+
+                RefillAgentAmmo(agent);
+            }
+        }
+
+        // ==========================================
+        // ПРОВЕРКА РАСХОДА БОЕПРИПАСОВ
         // ==========================================
 
         private static bool CanRestoreSlot(
@@ -164,13 +385,8 @@ namespace CrownCheatV2.Logic.Patches.Battle
                 weapon.CurrentUsageItem;
 
             if (usage == null ||
-                !usage.IsConsumable)
-            {
-                return false;
-            }
-
-            if (!IsSupportedAmmo(
-                usage.WeaponClass))
+                !usage.IsConsumable ||
+                !IsSupportedAmmo(usage.WeaponClass))
             {
                 return false;
             }
@@ -181,9 +397,7 @@ namespace CrownCheatV2.Logic.Patches.Battle
             if (!IsWeaponSlot(wieldedIndex))
                 return false;
 
-            // ======================================
-            // СТРЕЛЫ, БОЛТЫ И ДРУГИЕ БОЕПРИПАСЫ
-            // ======================================
+            // Стрелы и арбалетные болты.
 
             if (usage.IsAmmo)
             {
@@ -202,28 +416,18 @@ namespace CrownCheatV2.Logic.Patches.Battle
                     return false;
                 }
 
-                // Проверяем, что расходуемые
-                // боеприпасы соответствуют оружию,
-                // которое используется сейчас.
-
                 return wieldedUsage.AmmoClass ==
                        usage.WeaponClass;
             }
 
-            // ======================================
-            // МЕТАТЕЛЬНОЕ ОРУЖИЕ
-            // ======================================
-
-            // Дротики, гарпуны, метательные топоры,
-            // ножи и камни восстанавливаем только
-            // в слоте используемого оружия.
+            // Метательное оружие.
 
             return usage.IsRangedWeapon &&
                    wieldedIndex == slotIndex;
         }
 
         // ==========================================
-        // СОХРАНЕНИЕ КОЛИЧЕСТВА ДО РАСХОДА
+        // ПЕРЕД ВАНИЛЬНЫМ СПИСАНИЕМ
         // ==========================================
 
         private static void WeaponAmountPrefix(
@@ -234,55 +438,48 @@ namespace CrownCheatV2.Logic.Patches.Battle
         {
             __state = default(AmmoState);
 
-            if (_restoringAmount)
+            if (_restoringAmount ||
+                !HasInfiniteAmmo(__instance) ||
+                !IsWeaponSlot(slotIndex) ||
+                __instance.Equipment == null)
+            {
                 return;
-
-            if (!HasInfiniteAmmo(__instance))
-                return;
-
-            if (!IsWeaponSlot(slotIndex))
-                return;
-
-            if (__instance.Equipment == null)
-                return;
+            }
 
             MissionWeapon weapon =
                 __instance.Equipment[slotIndex];
 
             if (!CanRestoreSlot(
-                __instance,
-                slotIndex,
-                weapon))
+                    __instance,
+                    slotIndex,
+                    weapon))
             {
                 return;
             }
 
-            if (weapon.Amount <= 0 ||
-                amount < 0)
-            {
+            if (weapon.Amount <= 0 || amount < 0)
                 return;
-            }
 
-            // Обрабатываем обычное расходование
-            // одной единицы боеприпасов.
-            //
-            // Массовое изменение количества
-            // предметов оставляем игре.
+            // Реальный расход одной единицы.
 
             if (weapon.Amount != amount + 1)
                 return;
 
+            short maximumAmount =
+                weapon.ModifiedMaxAmount;
+
+            if (maximumAmount <= amount)
+                return;
+
             __state.ShouldRestore = true;
 
-            __state.PreviousAmount =
-                weapon.Amount;
+            __state.MaximumAmount = maximumAmount;
 
-            __state.Item =
-                weapon.Item;
+            __state.Item = weapon.Item;
         }
 
         // ==========================================
-        // ВОССТАНОВЛЕНИЕ БОЕПРИПАСОВ
+        // ПОСЛЕ ВАНИЛЬНОГО СПИСАНИЯ
         // ==========================================
 
         private static void WeaponAmountPostfix(
@@ -291,23 +488,19 @@ namespace CrownCheatV2.Logic.Patches.Battle
             short amount,
             AmmoState __state)
         {
-            if (!__state.ShouldRestore)
+            if (!__state.ShouldRestore ||
+                _restoringAmount ||
+                !HasInfiniteAmmo(__instance) ||
+                __instance.Equipment == null)
+            {
                 return;
-
-            if (_restoringAmount)
-                return;
-
-            if (!HasInfiniteAmmo(__instance))
-                return;
-
-            if (__instance.Equipment == null)
-                return;
+            }
 
             MissionWeapon weapon =
                 __instance.Equipment[slotIndex];
 
-            // Не создаём новые предметы
-            // и не восстанавливаем пустые слоты.
+            // Не восстанавливаем выброшенное
+            // или заменённое оружие.
 
             if (weapon.IsEmpty ||
                 weapon.Item != __state.Item)
@@ -315,39 +508,20 @@ namespace CrownCheatV2.Logic.Patches.Battle
                 return;
             }
 
-            // Проверяем, что исходный метод
-            // действительно уменьшил количество.
-
-            if (weapon.Amount != amount)
-                return;
-
-            if (weapon.Amount >=
-                __state.PreviousAmount)
+            if (weapon.Amount != amount ||
+                weapon.Amount >= __state.MaximumAmount)
             {
                 return;
             }
 
-            try
-            {
-                _restoringAmount = true;
-
-                // Штатный метод движка.
-                // Не изменяет количество заряженных
-                // снарядов внутри лука или арбалета.
-
-                __instance.SetWeaponAmountInSlot(
-                    slotIndex,
-                    __state.PreviousAmount,
-                    false);
-            }
-            finally
-            {
-                _restoringAmount = false;
-            }
+            RestoreAmount(
+                __instance,
+                slotIndex,
+                __state.MaximumAmount);
         }
 
         // ==========================================
-        // СЛУЖЕБНЫЕ МЕТОДЫ
+        // ПОИСК ИГРОВЫХ МЕТОДОВ
         // ==========================================
 
         private static MethodInfo RequireMethod(
@@ -382,8 +556,7 @@ namespace CrownCheatV2.Logic.Patches.Battle
             if (method == null)
             {
                 throw new MissingMethodException(
-                    typeof(BattleInfiniteAmmoPatch)
-                        .FullName,
+                    typeof(BattleInfiniteAmmoPatch).FullName,
                     name);
             }
 
