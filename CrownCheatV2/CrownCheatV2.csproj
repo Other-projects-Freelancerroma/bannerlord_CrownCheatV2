@@ -122,6 +122,7 @@
     <Compile Include="Core\PatchManager.cs" />
     <Compile Include="Logic\Behaviors\BattlePartyProtectionBehavior.cs" />
     <Compile Include="Logic\Patches\Battle\BattleBlockPenetrationPatch.cs" />
+    <Compile Include="Logic\Patches\Battle\BattleCleavePatch.cs" />
     <Compile Include="Logic\Patches\Battle\BattleInvulnerabilityPatch.cs" />
     <Compile Include="Logic\Patches\Battle\BattleOneHitKillPatch.cs" />
     <Compile Include="Logic\Patches\ClanProtection\ClanPartyProtectionPatch.cs" />
