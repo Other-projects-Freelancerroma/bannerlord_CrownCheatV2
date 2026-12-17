@@ -74,42 +74,77 @@ namespace CrownCheatV2.UI.ViewModels
 
             switch (tab.Id)
             {
+                // ==================================
+                // ПЕРСОНАЖ
+                // ==================================
+
                 case CheatTabId.Player:
                     Items.Add(
                         new HeaderVM("Развитие персонажа"));
                     break;
 
+                // ==================================
+                // ОТРЯД
+                // ==================================
+
                 case CheatTabId.Party:
                     PartyTabVM.Build(Items);
                     break;
+
+                // ==================================
+                // КЛАН
+                // ==================================
 
                 case CheatTabId.Clan:
                     ClanTabVM.Build(Items);
                     break;
 
+                // ==================================
+                // КОРОЛЕВСТВО
+                // ==================================
+
                 case CheatTabId.Kingdom:
                     KingdomTabVM.Build(Items);
                     break;
+
+                // ==================================
+                // ПОСЕЛЕНИЕ
+                // ==================================
 
                 case CheatTabId.Settlement:
                     Items.Add(
                         new HeaderVM("Управление поселением"));
                     break;
 
+                // ==================================
+                // ОКРУЖЕНИЕ
+                // ==================================
+
                 case CheatTabId.World:
                     Items.Add(
                         new HeaderVM("Взаимодействия"));
                     break;
 
+                // ==================================
+                // БИТВА
+                // ==================================
+
                 case CheatTabId.Battle:
-                    Items.Add(
-                        new HeaderVM("Боевые читы"));
+                    BattleTabVM.Build(Items);
                     break;
+
+                // ==================================
+                // ФЛОТ
+                // ==================================
 
                 case CheatTabId.Naval:
                     Items.Add(
                         new HeaderVM("Морские механики"));
                     break;
+
+                // ==================================
+                // НАСТРОЙКИ
+                // ==================================
 
                 case CheatTabId.Settings:
                     Items.Add(

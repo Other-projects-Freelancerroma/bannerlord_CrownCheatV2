@@ -6,6 +6,7 @@ using CrownCheatV2.Logic.Patches.Kingdom;
 using CrownCheatV2.Logic.Patches.Settlements;
 using CrownCheatV2.Logic.Patches.ClanProtection;
 using CrownCheatV2.Logic.Patches.Party;
+using CrownCheatV2.Logic.Patches.Battle;
 
 namespace CrownCheatV2.Core
 {
@@ -77,9 +78,18 @@ namespace CrownCheatV2.Core
         private const string PartyAutoBattleHarmonyId =
             "CrownCheatV2.Party.AutoBattle";
 
+        private const string BattleInvulnerabilityHarmonyId =
+            "CrownCheatV2.Battle.Invulnerability";
+
         private static Harmony _harmony;
 
         public static bool IsInitialized { get; private set; }
+
+        public static bool BattleInitializationAttempted
+        {
+            get;
+            private set;
+        }
 
         // ==========================================
         // КОРОЛЕВСТВО
@@ -139,11 +149,21 @@ namespace CrownCheatV2.Core
 
         public static bool IsPartyAutoBattleAvailable { get; private set; }
 
+        // ==========================================
+        // БИТВА
+        // ==========================================
+
+        public static bool IsBattleInvulnerabilityAvailable { get; private set; }
+
+        // ==========================================
+        // СОСТОЯНИЕ HARMONY
+        // ==========================================
+
         public static string StatusMessage { get; private set; } =
             "Harmony не инициализирован";
 
         // ==========================================
-        // ИНИЦИАЛИЗАЦИЯ
+        // ОСНОВНАЯ ИНИЦИАЛИЗАЦИЯ
         // ==========================================
 
         public static bool Initialize()
@@ -175,11 +195,13 @@ namespace CrownCheatV2.Core
                 InstallClanPatches();
                 InstallPartyPatches();
 
-                StatusMessage = AllPatchesAvailable()
-                    ? "Harmony успешно загружен"
-                    : "Harmony загружен, некоторые читы недоступны";
+                // Боевые патчи здесь не регистрируем.
+                // Ждём первого выхода на глобальную карту.
 
-                CheatLogger.Info(StatusMessage);
+                CheatLogger.Info(
+                    "Battle patches deferred until campaign map.");
+
+                UpdateStatusMessage();
 
                 return true;
             }
@@ -194,6 +216,34 @@ namespace CrownCheatV2.Core
 
                 return false;
             }
+        }
+
+        // ==========================================
+        // ОТЛОЖЕННАЯ ИНИЦИАЛИЗАЦИЯ БИТВЫ
+        // ==========================================
+
+        public static void InitializeBattlePatches()
+        {
+            if (!IsInitialized)
+                return;
+
+            if (BattleInitializationAttempted)
+                return;
+
+            // Запрещаем повторную регистрацию патчей,
+            // даже если при установке возникнет ошибка.
+
+            BattleInitializationAttempted = true;
+
+            CheatLogger.Info(
+                "Deferred battle initialization started.");
+
+            InstallBattlePatches();
+
+            UpdateStatusMessage();
+
+            CheatLogger.Info(
+                "Deferred battle initialization completed.");
         }
 
         // ==========================================
@@ -309,10 +359,21 @@ namespace CrownCheatV2.Core
         }
 
         // ==========================================
-        // ПРОВЕРКА ДОСТУПНОСТИ ВСЕХ ЧИТОВ
+        // РЕГИСТРАЦИЯ БИТВЫ
         // ==========================================
 
-        private static bool AllPatchesAvailable()
+        private static void InstallBattlePatches()
+        {
+            IsBattleInvulnerabilityAvailable = InstallGroup(
+                BattleInvulnerabilityHarmonyId,
+                BattleInvulnerabilityPatch.Install);
+        }
+
+        // ==========================================
+        // ПРОВЕРКА КАМПАНИЙНЫХ ЧИТОВ
+        // ==========================================
+
+        private static bool AllCampaignPatchesAvailable()
         {
             return IsFreeVotingAvailable &&
                    IsFreeProposalAvailable &&
@@ -335,6 +396,44 @@ namespace CrownCheatV2.Core
                    IsPartyEscapeLossesAvailable &&
                    IsPartyRecruitmentAvailable &&
                    IsPartyAutoBattleAvailable;
+        }
+
+        // ==========================================
+        // ПРОВЕРКА БОЕВЫХ ЧИТОВ
+        // ==========================================
+
+        private static bool AllBattlePatchesAvailable()
+        {
+            return IsBattleInvulnerabilityAvailable;
+        }
+
+        // ==========================================
+        // ОБНОВЛЕНИЕ СОСТОЯНИЯ HARMONY
+        // ==========================================
+
+        private static void UpdateStatusMessage()
+        {
+            bool campaignAvailable =
+                AllCampaignPatchesAvailable();
+
+            if (!BattleInitializationAttempted)
+            {
+                StatusMessage = campaignAvailable
+                    ? "Harmony загружен, боевые читы ожидают инициализации"
+                    : "Harmony загружен, некоторые читы недоступны";
+            }
+            else
+            {
+                bool battleAvailable =
+                    AllBattlePatchesAvailable();
+
+                StatusMessage =
+                    campaignAvailable && battleAvailable
+                        ? "Harmony успешно загружен"
+                        : "Harmony загружен, некоторые читы недоступны";
+            }
+
+            CheatLogger.Info(StatusMessage);
         }
 
         // ==========================================

@@ -1,6 +1,7 @@
 ﻿using CrownCheatV2.Core;
 using CrownCheatV2.Settings;
 using CrownCheatV2.UI;
+using CrownCheatV2.Logic.Behaviors;
 
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.Core;
@@ -15,6 +16,10 @@ namespace CrownCheatV2
 {
     public class MySubModule : MBSubModuleBase
     {
+        // ==========================================
+        // ЗАГРУЗКА МОДУЛЯ
+        // ==========================================
+
         protected override void OnSubModuleLoad()
         {
             base.OnSubModuleLoad();
@@ -37,6 +42,10 @@ namespace CrownCheatV2
                     PatchManager.StatusMessage);
             }
         }
+
+        // ==========================================
+        // ЗАПУСК КАМПАНИИ
+        // ==========================================
 
         protected override void OnGameStart(
             Game game,
@@ -66,6 +75,39 @@ namespace CrownCheatV2
             }
         }
 
+        // ==========================================
+        // ИНИЦИАЛИЗАЦИЯ МИССИИ
+        // ==========================================
+
+        public override void OnMissionBehaviorInitialize(
+            Mission mission)
+        {
+            base.OnMissionBehaviorInitialize(mission);
+
+            if (Campaign.Current == null ||
+                GameNetwork.IsSessionActive)
+            {
+                return;
+            }
+
+            if (!PatchManager
+                .IsBattleInvulnerabilityAvailable)
+            {
+                return;
+            }
+
+            if (mission.GetMissionBehavior
+                <BattlePartyProtectionBehavior>() == null)
+            {
+                mission.AddMissionBehavior(
+                    new BattlePartyProtectionBehavior());
+            }
+        }
+
+        // ==========================================
+        // ОБНОВЛЕНИЕ ПРИЛОЖЕНИЯ
+        // ==========================================
+
         protected override void OnApplicationTick(float dt)
         {
             base.OnApplicationTick(dt);
@@ -80,12 +122,31 @@ namespace CrownCheatV2
                 return;
             }
 
+            // ======================================
+            // ОТЛОЖЕННАЯ ИНИЦИАЛИЗАЦИЯ БИТВЫ
+            // ======================================
+
+            if (PatchManager.IsInitialized &&
+                !PatchManager.BattleInitializationAttempted &&
+                ScreenManager.TopScreen is MapScreen)
+            {
+                CheatLogger.Info(
+                    "Campaign map reached. Loading battle patches.");
+
+                PatchManager.InitializeBattlePatches();
+            }
+
+            // ======================================
+            // ОТКРЫТИЕ И ЗАКРЫТИЕ МЕНЮ
+            // ======================================
+
             if (!Input.IsKeyPressed(InputKey.F11))
                 return;
 
             if (CrownCheatUI.IsOpen)
             {
                 CrownCheatUI.Close();
+
                 return;
             }
 

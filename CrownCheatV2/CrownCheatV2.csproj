@@ -120,6 +120,8 @@
   <ItemGroup>
     <Compile Include="Core\CheatLogger.cs" />
     <Compile Include="Core\PatchManager.cs" />
+    <Compile Include="Logic\Behaviors\BattlePartyProtectionBehavior.cs" />
+    <Compile Include="Logic\Patches\Battle\BattleInvulnerabilityPatch.cs" />
     <Compile Include="Logic\Patches\ClanProtection\ClanPartyProtectionPatch.cs" />
     <Compile Include="Logic\Patches\ClanProtection\ClanVillageProtectionPatch.cs" />
     <Compile Include="Logic\Patches\Kingdom\AbsoluteSupportPatch.cs" />
@@ -147,6 +149,7 @@
     <Compile Include="UI\Components\SliderVM.cs" />
     <Compile Include="UI\CrownCheatGlobalLayer.cs" />
     <Compile Include="UI\CrownCheatUI.cs" />
+    <Compile Include="UI\Tabs\BattleTabVM.cs" />
     <Compile Include="UI\Tabs\KingdomTabVM.cs" />
     <Compile Include="UI\Tabs\ClanTabVM.cs" />
     <Compile Include="UI\Tabs\PartyTabVM.cs" />
@@ -155,7 +158,6 @@
   </ItemGroup>
   <ItemGroup>
     <Folder Include="Logic\Actions\" />
-    <Folder Include="Logic\Behaviors\" />
     <Folder Include="Logic\Models\" />
   </ItemGroup>
   <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />
