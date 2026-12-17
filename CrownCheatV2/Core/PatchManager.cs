@@ -74,6 +74,9 @@ namespace CrownCheatV2.Core
         private const string PartyRecruitmentHarmonyId =
             "CrownCheatV2.Party.Recruitment";
 
+        private const string PartyAutoBattleHarmonyId =
+            "CrownCheatV2.Party.AutoBattle";
+
         private static Harmony _harmony;
 
         public static bool IsInitialized { get; private set; }
@@ -133,6 +136,8 @@ namespace CrownCheatV2.Core
         public static bool IsPartyEscapeLossesAvailable { get; private set; }
 
         public static bool IsPartyRecruitmentAvailable { get; private set; }
+
+        public static bool IsPartyAutoBattleAvailable { get; private set; }
 
         public static string StatusMessage { get; private set; } =
             "Harmony не инициализирован";
@@ -297,6 +302,10 @@ namespace CrownCheatV2.Core
             IsPartyRecruitmentAvailable = InstallGroup(
                 PartyRecruitmentHarmonyId,
                 PartyRecruitmentPatch.Install);
+
+            IsPartyAutoBattleAvailable = InstallGroup(
+                PartyAutoBattleHarmonyId,
+                PartyAutoBattlePatch.Install);
         }
 
         // ==========================================
@@ -324,7 +333,8 @@ namespace CrownCheatV2.Core
                    IsPartyFoodConsumptionAvailable &&
                    IsPartySiegeConstructionAvailable &&
                    IsPartyEscapeLossesAvailable &&
-                   IsPartyRecruitmentAvailable;
+                   IsPartyRecruitmentAvailable &&
+                   IsPartyAutoBattleAvailable;
         }
 
         // ==========================================

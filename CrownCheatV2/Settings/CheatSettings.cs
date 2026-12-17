@@ -111,6 +111,7 @@ namespace CrownCheatV2.Settings
                 { "Party_InstantSiegeEngines", "false" },
                 { "Party_NoEscapeLosses", "false" },
                 { "Party_AllRecruitSlots", "false" },
+                { "Party_AlwaysWinAutoBattle", "false" },
 
                 // ==========================
                 // КЛАН
