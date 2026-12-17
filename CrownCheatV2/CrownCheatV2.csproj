@@ -130,6 +130,7 @@
     <Compile Include="Logic\Patches\Kingdom\KingdomActionCostsPatch.cs" />
     <Compile Include="Logic\Patches\Kingdom\KingdomAffordabilityPatch.cs" />
     <Compile Include="Logic\Patches\Party\PartyFoodConsumptionPatch.cs" />
+    <Compile Include="Logic\Patches\Party\PartySiegeConstructionPatch.cs" />
     <Compile Include="Logic\Patches\Settlements\SettlementEconomyPatch.cs" />
     <Compile Include="Logic\Patches\Settlements\SettlementGrowthPatch.cs" />
     <Compile Include="MySubModule.cs" />

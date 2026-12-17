@@ -60,6 +60,30 @@ namespace CrownCheatV2.UI.Tabs
                     new HeaderVM(
                         "Бесконечное продовольствие недоступно"));
             }
+
+            // ======================================
+            // ОСАДЫ
+            // ======================================
+
+            items.Add(
+                new HeaderVM("Осады"));
+
+            if (PatchManager.IsPartySiegeConstructionAvailable)
+            {
+                items.Add(
+                    new OptionVM(
+                        "Моментальное строительство",
+                        "Мгновенная подготовка осадного лагеря " +
+                        "и строительство осадных орудий " +
+                        "на стороне игрока.",
+                        PartySiegeConstructionPatch.SettingKey));
+            }
+            else
+            {
+                items.Add(
+                    new HeaderVM(
+                        "Моментальное строительство недоступно"));
+            }
         }
     }
 }

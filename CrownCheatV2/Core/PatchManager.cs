@@ -65,137 +65,67 @@ namespace CrownCheatV2.Core
         private const string PartyFoodConsumptionHarmonyId =
             "CrownCheatV2.Party.FoodConsumption";
 
+        private const string PartySiegeConstructionHarmonyId =
+            "CrownCheatV2.Party.SiegeConstruction";
+
         private static Harmony _harmony;
 
-        public static bool IsInitialized
-        {
-            get;
-            private set;
-        }
+        public static bool IsInitialized { get; private set; }
 
         // ==========================================
         // КОРОЛЕВСТВО
         // ==========================================
 
-        public static bool IsFreeVotingAvailable
-        {
-            get;
-            private set;
-        }
+        public static bool IsFreeVotingAvailable { get; private set; }
 
-        public static bool IsFreeProposalAvailable
-        {
-            get;
-            private set;
-        }
+        public static bool IsFreeProposalAvailable { get; private set; }
 
-        public static bool IsAbsoluteSupportAvailable
-        {
-            get;
-            private set;
-        }
+        public static bool IsAbsoluteSupportAvailable { get; private set; }
 
-        public static bool IsKingdomActionCostsAvailable
-        {
-            get;
-            private set;
-        }
+        public static bool IsKingdomActionCostsAvailable { get; private set; }
 
-        public static bool IsArmyInfluenceAvailable
-        {
-            get;
-            private set;
-        }
+        public static bool IsArmyInfluenceAvailable { get; private set; }
 
-        public static bool IsKingdomAffordabilityAvailable
-        {
-            get;
-            private set;
-        }
+        public static bool IsKingdomAffordabilityAvailable { get; private set; }
 
-        public static bool IsDailyInfluenceAvailable
-        {
-            get;
-            private set;
-        }
+        public static bool IsDailyInfluenceAvailable { get; private set; }
 
         // ==========================================
         // ПОСЕЛЕНИЯ
         // ==========================================
 
-        public static bool IsSettlementFoodAvailable
-        {
-            get;
-            private set;
-        }
+        public static bool IsSettlementFoodAvailable { get; private set; }
 
-        public static bool IsSettlementLoyaltyAvailable
-        {
-            get;
-            private set;
-        }
+        public static bool IsSettlementLoyaltyAvailable { get; private set; }
 
-        public static bool IsSettlementSecurityAvailable
-        {
-            get;
-            private set;
-        }
+        public static bool IsSettlementSecurityAvailable { get; private set; }
 
-        public static bool IsSettlementProsperityAvailable
-        {
-            get;
-            private set;
-        }
+        public static bool IsSettlementProsperityAvailable { get; private set; }
 
-        public static bool IsSettlementMilitiaAvailable
-        {
-            get;
-            private set;
-        }
+        public static bool IsSettlementMilitiaAvailable { get; private set; }
 
-        public static bool IsSettlementConstructionAvailable
-        {
-            get;
-            private set;
-        }
+        public static bool IsSettlementConstructionAvailable { get; private set; }
 
-        public static bool IsSettlementTaxAvailable
-        {
-            get;
-            private set;
-        }
+        public static bool IsSettlementTaxAvailable { get; private set; }
 
         // ==========================================
         // КЛАН
         // ==========================================
 
-        public static bool IsClanPartyProtectionAvailable
-        {
-            get;
-            private set;
-        }
+        public static bool IsClanPartyProtectionAvailable { get; private set; }
 
-        public static bool IsClanVillageProtectionAvailable
-        {
-            get;
-            private set;
-        }
+        public static bool IsClanVillageProtectionAvailable { get; private set; }
 
         // ==========================================
         // ОТРЯД
         // ==========================================
 
-        public static bool IsPartyFoodConsumptionAvailable
-        {
-            get;
-            private set;
-        }
+        public static bool IsPartyFoodConsumptionAvailable { get; private set; }
 
-        public static string StatusMessage
-        {
-            get;
-            private set;
-        } = "Harmony не инициализирован";
+        public static bool IsPartySiegeConstructionAvailable { get; private set; }
+
+        public static string StatusMessage { get; private set; } =
+            "Harmony не инициализирован";
 
         // ==========================================
         // ИНИЦИАЛИЗАЦИЯ
@@ -345,6 +275,10 @@ namespace CrownCheatV2.Core
             IsPartyFoodConsumptionAvailable = InstallGroup(
                 PartyFoodConsumptionHarmonyId,
                 PartyFoodConsumptionPatch.Install);
+
+            IsPartySiegeConstructionAvailable = InstallGroup(
+                PartySiegeConstructionHarmonyId,
+                PartySiegeConstructionPatch.Install);
         }
 
         // ==========================================
@@ -369,7 +303,8 @@ namespace CrownCheatV2.Core
                    IsSettlementTaxAvailable &&
                    IsClanPartyProtectionAvailable &&
                    IsClanVillageProtectionAvailable &&
-                   IsPartyFoodConsumptionAvailable;
+                   IsPartyFoodConsumptionAvailable &&
+                   IsPartySiegeConstructionAvailable;
         }
 
         // ==========================================
