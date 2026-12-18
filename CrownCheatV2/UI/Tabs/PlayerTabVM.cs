@@ -58,6 +58,50 @@ namespace CrownCheatV2.UI.Tabs
 
             items.Add(
                 new PairedPerksVM());
+
+            // ======================================
+            // КУЗНЕЧНОЕ ДЕЛО
+            // ======================================
+
+            items.Add(
+                new HeaderVM("Кузнечное дело"));
+
+            if (PatchManager.IsSmithingStaminaAvailable)
+            {
+                items.Add(
+                    new OptionVM(
+                        "Бесконечная выносливость",
+                        "Главный герой может ковать, переплавлять "
+                        + "оружие и очищать материалы без расхода "
+                        + "выносливости.",
+                        "Smithing_InfiniteStamina"));
+            }
+            else
+            {
+                items.Add(
+                    new HeaderVM(
+                        "Бесконечная выносливость недоступна"));
+            }
+
+            if (PatchManager.IsSmithingMaterialsAvailable)
+            {
+                items.Add(
+                    new OptionVM(
+                        "Ковка без расхода материалов",
+                        "Главный герой может создавать оружие "
+                        + "и выполнять кузнечные заказы без "
+                        + "расхода материалов.",
+                        "Smithing_NoMaterialCost"));
+            }
+            else
+            {
+                items.Add(
+                    new HeaderVM(
+                        "Ковка без расхода материалов недоступна"));
+            }
+
+            items.Add(
+                new SmithingUnlockVM());
         }
     }
 }

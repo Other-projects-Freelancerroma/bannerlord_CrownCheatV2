@@ -134,6 +134,7 @@
     <Compile Include="Logic\Actions\PartyWoundAction.cs" />
     <Compile Include="Logic\Actions\SkillExperienceAction.cs" />
     <Compile Include="Logic\Actions\SkillPerkResetAction.cs" />
+    <Compile Include="Logic\Actions\SmithingUnlockAction.cs" />
     <Compile Include="Logic\Behaviors\BattleLootBehavior.cs" />
     <Compile Include="Logic\Behaviors\BattleLootMissionBehavior.cs" />
     <Compile Include="Logic\Behaviors\BattlePartyProtectionBehavior.cs" />
@@ -165,6 +166,8 @@
     <Compile Include="Logic\Patches\Player\PlayerIllnessPatch.cs" />
     <Compile Include="Logic\Patches\Settlements\SettlementEconomyPatch.cs" />
     <Compile Include="Logic\Patches\Settlements\SettlementGrowthPatch.cs" />
+    <Compile Include="Logic\Patches\Smithing\SmithingMaterialsPatch.cs" />
+    <Compile Include="Logic\Patches\Smithing\SmithingStaminaPatch.cs" />
     <Compile Include="MySubModule.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />
     <Compile Include="Settings\CheatSettings.cs" />
@@ -182,6 +185,7 @@
     <Compile Include="UI\Components\SkillExperienceVM.cs" />
     <Compile Include="UI\Components\SkillPerkResetVM.cs" />
     <Compile Include="UI\Components\SliderVM.cs" />
+    <Compile Include="UI\Components\SmithingUnlockVM.cs" />
     <Compile Include="UI\CrownCheatGlobalLayer.cs" />
     <Compile Include="UI\CrownCheatUI.cs" />
     <Compile Include="UI\Patches\DropdownInitializationPatch.cs" />

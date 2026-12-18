@@ -5,6 +5,7 @@ using System.Runtime.CompilerServices;
 using HarmonyLib;
 
 using CrownCheatV2.Logic.Patches.Player;
+using CrownCheatV2.Logic.Patches.Smithing;
 using CrownCheatV2.Logic.Patches.Kingdom;
 using CrownCheatV2.Logic.Patches.Settlements;
 using CrownCheatV2.Logic.Patches.ClanProtection;
@@ -21,6 +22,12 @@ namespace CrownCheatV2.Core
 
         private const string PlayerIllnessHarmonyId =
             "CrownCheatV2.Player.Illness";
+
+        private const string SmithingStaminaHarmonyId =
+            "CrownCheatV2.Smithing.Stamina";
+
+        private const string SmithingMaterialsHarmonyId =
+            "CrownCheatV2.Smithing.Materials";
 
         private const string FreeVotingHarmonyId =
             "CrownCheatV2.Kingdom.FreeVoting";
@@ -127,6 +134,10 @@ namespace CrownCheatV2.Core
         // ==========================================
 
         public static bool IsPlayerIllnessAvailable { get; private set; }
+
+        public static bool IsSmithingStaminaAvailable { get; private set; }
+
+        public static bool IsSmithingMaterialsAvailable { get; private set; }
 
         // ==========================================
         // КОРОЛЕВСТВО
@@ -313,6 +324,14 @@ namespace CrownCheatV2.Core
             IsPlayerIllnessAvailable = InstallGroup(
                 PlayerIllnessHarmonyId,
                 PlayerIllnessPatch.Install);
+
+            IsSmithingStaminaAvailable = InstallGroup(
+                SmithingStaminaHarmonyId,
+                SmithingStaminaPatch.Install);
+
+            IsSmithingMaterialsAvailable = InstallGroup(
+                SmithingMaterialsHarmonyId,
+                SmithingMaterialsPatch.Install);
         }
 
         // ==========================================
@@ -477,6 +496,8 @@ namespace CrownCheatV2.Core
         private static bool AllCampaignPatchesAvailable()
         {
             return IsPlayerIllnessAvailable &&
+                   IsSmithingStaminaAvailable &&
+                   IsSmithingMaterialsAvailable &&
                    IsFreeVotingAvailable &&
                    IsFreeProposalAvailable &&
                    IsAbsoluteSupportAvailable &&
