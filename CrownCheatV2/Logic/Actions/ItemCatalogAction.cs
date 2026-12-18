@@ -71,12 +71,104 @@ namespace CrownCheatV2.Logic.Actions
         }
 
         // ==========================================
+        // ДОПУСТИМЫЕ МОДИФИКАТОРЫ ПРЕДМЕТА
+        // ==========================================
+
+        internal static IEnumerable<ItemModifier>
+            GetModifiers(ItemObject item)
+        {
+            ItemModifierGroup group =
+                item?.ItemComponent?.ItemModifierGroup;
+
+            if (group == null)
+                yield break;
+
+            // Специальная группа стартовой
+            // экипировки спутников не используется
+            // в обычном каталоге качества.
+
+            if (group.StringId == "companion")
+                yield break;
+
+            foreach (ItemModifier modifier
+                     in group.ItemModifiers)
+            {
+                if (modifier != null)
+                    yield return modifier;
+            }
+        }
+
+        // ==========================================
+        // ДОСТУПНЫЕ УРОВНИ КАЧЕСТВА
+        // ==========================================
+
+        internal static HashSet<ItemQuality>
+            GetAvailableQualities(
+                IEnumerable<ItemObject> items)
+        {
+            var result = new HashSet<ItemQuality>();
+
+            foreach (ItemObject item in items)
+            {
+                if (item == null)
+                    continue;
+
+                result.Add(ItemQuality.Common);
+
+                foreach (ItemModifier modifier
+                         in GetModifiers(item))
+                {
+                    result.Add(modifier.ItemQuality);
+                }
+            }
+
+            return result;
+        }
+
+        // ==========================================
+        // СОЗДАНИЕ ВЕРСИЙ ПРЕДМЕТА
+        // ==========================================
+
+        private static IEnumerable<EquipmentElement>
+            GetItemVariants(
+                ItemObject item,
+                ItemQuality? quality)
+        {
+            if (item == null)
+                yield break;
+
+            // null означает все варианты качества.
+            // Common включает обычный предмет.
+
+            if (!quality.HasValue ||
+                quality.Value == ItemQuality.Common)
+            {
+                yield return new EquipmentElement(item);
+            }
+
+            foreach (ItemModifier modifier
+                     in GetModifiers(item).Distinct())
+            {
+                if (quality.HasValue &&
+                    modifier.ItemQuality != quality.Value)
+                {
+                    continue;
+                }
+
+                yield return new EquipmentElement(
+                    item,
+                    modifier);
+            }
+        }
+
+        // ==========================================
         // ОТКРЫТИЕ КАТАЛОГА
         // ==========================================
 
         internal static void Open(
             IEnumerable<ItemObject> items,
-            int count)
+            int count,
+            ItemQuality? quality)
         {
             if (Campaign.Current == null ||
                 Hero.MainHero == null ||
@@ -131,18 +223,35 @@ namespace CrownCheatV2.Logic.Actions
 
                 ItemRoster roster = new ItemRoster();
 
+                int variantCount = 0;
+
                 foreach (ItemObject item in selectedItems)
                 {
-                    roster.AddToCounts(
-                        item,
-                        count);
+                    foreach (EquipmentElement element
+                             in GetItemVariants(item, quality))
+                    {
+                        roster.AddToCounts(
+                            element,
+                            count);
+
+                        variantCount++;
+                    }
+                }
+
+                if (variantCount == 0)
+                {
+                    ShowMessage(
+                        "Предметы выбранного качества " +
+                        "не найдены.");
+
+                    return;
                 }
 
                 InformationManager.HideTooltip();
 
                 CrownCheatUI.Close();
 
-                // Открываем штатный игровой инвентарь
+                // Штатный игровой инвентарь
                 // в режиме получения предметов.
 
                 InventoryScreenHelper.OpenScreenAsReceiveItems(
@@ -151,9 +260,13 @@ namespace CrownCheatV2.Logic.Actions
                     null);
 
                 CheatLogger.Info(
-                    "Item catalog opened. Types: " +
-                    selectedItems.Count +
-                    ", count per type: " + count);
+                    "Item catalog opened. Variants: " +
+                    variantCount +
+                    ", count per variant: " + count +
+                    ", quality: " +
+                    (quality.HasValue
+                        ? quality.Value.ToString()
+                        : "All"));
             }
             catch (Exception exception)
             {

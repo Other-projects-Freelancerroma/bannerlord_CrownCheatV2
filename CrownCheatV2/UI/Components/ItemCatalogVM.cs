@@ -30,6 +30,26 @@ namespace CrownCheatV2.UI.Components
         }
     }
 
+    // ==========================================
+    // ВАРИАНТ КАЧЕСТВА
+    // ==========================================
+
+    public sealed class CatalogQualityOptionVM : ViewModel
+    {
+        [DataSourceProperty]
+        public string Name { get; }
+
+        internal ItemQuality? Quality { get; }
+
+        internal CatalogQualityOptionVM(
+            string name,
+            ItemQuality? quality)
+        {
+            Name = name;
+            Quality = quality;
+        }
+    }
+
     public sealed class ItemCatalogVM : ItemVM
     {
         private readonly List<ItemObject> _items;
@@ -38,8 +58,10 @@ namespace CrownCheatV2.UI.Components
         private int _typeIndex = -1;
         private int _tierIndex;
         private int _cultureIndex;
+        private int _qualityIndex = -1;
 
         private bool _refreshingTypes;
+        private bool _refreshingQualities;
 
         private string _countText = "10";
 
@@ -58,6 +80,9 @@ namespace CrownCheatV2.UI.Components
 
             CultureOptions =
                 new MBBindingList<CatalogOptionVM>();
+
+            QualityOptions =
+                new MBBindingList<CatalogQualityOptionVM>();
 
             BuildCategories();
             BuildTiers();
@@ -93,6 +118,11 @@ namespace CrownCheatV2.UI.Components
             CultureOptions
         { get; }
 
+        [DataSourceProperty]
+        public MBBindingList<CatalogQualityOptionVM>
+            QualityOptions
+        { get; }
+
         // ==========================================
         // КАТЕГОРИЯ
         // ==========================================
@@ -114,6 +144,7 @@ namespace CrownCheatV2.UI.Components
                 _categoryIndex = value;
 
                 RefreshTypes();
+                RefreshQualities();
 
                 OnPropertyChanged(
                     nameof(SelectedCategoryIndex));
@@ -153,6 +184,8 @@ namespace CrownCheatV2.UI.Components
 
                 _typeIndex = value;
 
+                RefreshQualities();
+
                 OnPropertyChanged(
                     nameof(SelectedTypeIndex));
 
@@ -189,6 +222,8 @@ namespace CrownCheatV2.UI.Components
                 }
 
                 _tierIndex = value;
+
+                RefreshQualities();
 
                 OnPropertyChanged(
                     nameof(SelectedTierIndex));
@@ -227,6 +262,8 @@ namespace CrownCheatV2.UI.Components
 
                 _cultureIndex = value;
 
+                RefreshQualities();
+
                 OnPropertyChanged(
                     nameof(SelectedCultureIndex));
 
@@ -243,6 +280,60 @@ namespace CrownCheatV2.UI.Components
         public float CultureDropdownHeight =>
             DropdownLayout.GetHeight(
                 CultureOptions.Count);
+
+        // ==========================================
+        // КАЧЕСТВО
+        // ==========================================
+
+        [DataSourceProperty]
+        public int SelectedQualityIndex
+        {
+            get => _qualityIndex;
+
+            set
+            {
+                if (_refreshingQualities ||
+                    !CanSelectQuality ||
+                    value < 0 ||
+                    value >= QualityOptions.Count ||
+                    value == _qualityIndex)
+                {
+                    return;
+                }
+
+                _qualityIndex = value;
+
+                OnPropertyChanged(
+                    nameof(SelectedQualityIndex));
+
+                OnPropertyChanged(
+                    nameof(SelectedQualityName));
+            }
+        }
+
+        [DataSourceProperty]
+        public string SelectedQualityName
+        {
+            get
+            {
+                if (_qualityIndex < 0 ||
+                    _qualityIndex >= QualityOptions.Count)
+                {
+                    return "Недоступно";
+                }
+
+                return QualityOptions[_qualityIndex].Name;
+            }
+        }
+
+        [DataSourceProperty]
+        public bool CanSelectQuality =>
+            QualityOptions.Count > 1;
+
+        [DataSourceProperty]
+        public float QualityDropdownHeight =>
+            DropdownLayout.GetHeight(
+                QualityOptions.Count);
 
         // ==========================================
         // КОЛИЧЕСТВО
@@ -344,7 +435,9 @@ namespace CrownCheatV2.UI.Components
                     ItemType.Pistol,
                     ItemType.Musket),
 
-                Weapon("Луки", WeaponClass.Bow),
+                Weapon(
+                    "Луки",
+                    WeaponClass.Bow),
 
                 Weapon(
                     "Арбалеты",
@@ -387,15 +480,21 @@ namespace CrownCheatV2.UI.Components
                     ItemType.SlingStones,
                     ItemType.Bullets),
 
-                Type("Стрелы", ItemType.Arrows),
+                Type(
+                    "Стрелы",
+                    ItemType.Arrows),
 
-                Type("Болты", ItemType.Bolts),
+                Type(
+                    "Болты",
+                    ItemType.Bolts),
 
                 Type(
                     "Камни для пращи",
                     ItemType.SlingStones),
 
-                Type("Пули", ItemType.Bullets));
+                Type(
+                    "Пули",
+                    ItemType.Bullets));
 
             // --------------------------------------
             // ЩИТЫ
@@ -537,10 +636,6 @@ namespace CrownCheatV2.UI.Components
             // ПРОЧЕЕ
             // --------------------------------------
 
-            // Исключаем категорию "Все предметы".
-            // Остальные категории используем для поиска
-            // предметов, которые никуда не попали.
-
             CatalogOptionVM[] existingGroups =
                 CategoryOptions.Skip(1).ToArray();
 
@@ -550,7 +645,9 @@ namespace CrownCheatV2.UI.Components
                 item => !existingGroups.Any(
                     group => group.Matches(item)),
 
-                Type("Книги", ItemType.Book));
+                Type(
+                    "Книги",
+                    ItemType.Book));
         }
 
         // ==========================================
@@ -562,9 +659,6 @@ namespace CrownCheatV2.UI.Components
             Func<ItemObject, bool> baseFilter,
             params CatalogOptionVM[] types)
         {
-            // Учитываем основной тип предмета
-            // и все его возможные режимы применения.
-
             Func<ItemObject, bool> filter =
                 item =>
                     baseFilter(item) ||
@@ -703,6 +797,245 @@ namespace CrownCheatV2.UI.Components
         }
 
         // ==========================================
+        // ПРЕДМЕТЫ ПО ВЫБРАННЫМ ФИЛЬТРАМ
+        // ==========================================
+
+        private List<ItemObject> GetFilteredItems()
+        {
+            if (_categoryIndex < 0 ||
+                _typeIndex < 0 ||
+                _tierIndex < 0 ||
+                _cultureIndex < 0 ||
+                _categoryIndex >= CategoryOptions.Count ||
+                _typeIndex >= TypeOptions.Count ||
+                _tierIndex >= TierOptions.Count ||
+                _cultureIndex >= CultureOptions.Count)
+            {
+                return new List<ItemObject>();
+            }
+
+            CatalogOptionVM category =
+                CategoryOptions[_categoryIndex];
+
+            CatalogOptionVM type =
+                TypeOptions[_typeIndex];
+
+            CatalogOptionVM tier =
+                TierOptions[_tierIndex];
+
+            CatalogOptionVM culture =
+                CultureOptions[_cultureIndex];
+
+            return _items
+                .Where(item =>
+                    category.Matches(item) &&
+                    type.Matches(item) &&
+                    tier.Matches(item) &&
+                    culture.Matches(item))
+                .ToList();
+        }
+
+        // ==========================================
+        // ОБНОВЛЕНИЕ ДОСТУПНЫХ КАЧЕСТВ
+        // ==========================================
+
+        private void RefreshQualities()
+        {
+            if (_refreshingQualities)
+                return;
+
+            ItemQuality? previousQuality =
+                ItemQuality.Common;
+
+            if (_qualityIndex >= 0 &&
+                _qualityIndex < QualityOptions.Count)
+            {
+                previousQuality =
+                    QualityOptions[_qualityIndex].Quality;
+            }
+
+            HashSet<ItemQuality> available =
+                ItemCatalogAction.GetAvailableQualities(
+                    GetFilteredItems());
+
+            var newOptions =
+                new List<CatalogQualityOptionVM>();
+
+            bool hasModifiers =
+                available.Any(
+                    quality => quality != ItemQuality.Common);
+
+            if (!hasModifiers)
+            {
+                newOptions.Add(
+                    new CatalogQualityOptionVM(
+                        "Недоступно",
+                        ItemQuality.Common));
+            }
+            else
+            {
+                newOptions.Add(
+                    new CatalogQualityOptionVM(
+                        "Все варианты",
+                        null));
+
+                newOptions.Add(
+                    new CatalogQualityOptionVM(
+                        "Обычное",
+                        ItemQuality.Common));
+
+                AddQualityOption(
+                    newOptions,
+                    available,
+                    ItemQuality.Poor,
+                    "Низкое");
+
+                AddQualityOption(
+                    newOptions,
+                    available,
+                    ItemQuality.Inferior,
+                    "Посредственное");
+
+                AddQualityOption(
+                    newOptions,
+                    available,
+                    ItemQuality.Fine,
+                    "Хорошее");
+
+                AddQualityOption(
+                    newOptions,
+                    available,
+                    ItemQuality.Masterwork,
+                    "Превосходное");
+
+                AddQualityOption(
+                    newOptions,
+                    available,
+                    ItemQuality.Legendary,
+                    "Легендарное");
+            }
+
+            // Не перестраиваем список, если набор
+            // доступных вариантов не изменился.
+
+            bool sameOptions =
+                QualityOptions.Count == newOptions.Count;
+
+            if (sameOptions)
+            {
+                for (int i = 0;
+                     i < QualityOptions.Count;
+                     i++)
+                {
+                    if (QualityOptions[i].Name !=
+                            newOptions[i].Name ||
+                        QualityOptions[i].Quality !=
+                            newOptions[i].Quality)
+                    {
+                        sameOptions = false;
+                        break;
+                    }
+                }
+            }
+
+            if (sameOptions)
+                return;
+
+            _refreshingQualities = true;
+
+            try
+            {
+                _qualityIndex = -1;
+
+                OnPropertyChanged(
+                    nameof(SelectedQualityIndex));
+
+                QualityOptions.Clear();
+
+                foreach (CatalogQualityOptionVM option
+                         in newOptions)
+                {
+                    QualityOptions.Add(option);
+                }
+
+                // Сохраняем предыдущий выбор,
+                // если он всё ещё доступен.
+
+                _qualityIndex = -1;
+
+                for (int i = 0;
+                     i < QualityOptions.Count;
+                     i++)
+                {
+                    if (QualityOptions[i].Quality ==
+                        previousQuality)
+                    {
+                        _qualityIndex = i;
+                        break;
+                    }
+                }
+
+                // Иначе выбираем обычное качество.
+
+                if (_qualityIndex < 0)
+                {
+                    for (int i = 0;
+                         i < QualityOptions.Count;
+                         i++)
+                    {
+                        if (QualityOptions[i].Quality ==
+                            ItemQuality.Common)
+                        {
+                            _qualityIndex = i;
+                            break;
+                        }
+                    }
+                }
+
+                if (_qualityIndex < 0 &&
+                    QualityOptions.Count > 0)
+                {
+                    _qualityIndex = 0;
+                }
+            }
+            finally
+            {
+                _refreshingQualities = false;
+            }
+
+            OnPropertyChanged(
+                nameof(SelectedQualityIndex));
+
+            OnPropertyChanged(
+                nameof(SelectedQualityName));
+
+            OnPropertyChanged(
+                nameof(QualityDropdownHeight));
+
+            OnPropertyChanged(
+                nameof(CanSelectQuality));
+        }
+
+        // ==========================================
+        // ДОБАВЛЕНИЕ КАЧЕСТВА В СПИСОК
+        // ==========================================
+
+        private static void AddQualityOption(
+            List<CatalogQualityOptionVM> options,
+            HashSet<ItemQuality> available,
+            ItemQuality quality,
+            string name)
+        {
+            if (!available.Contains(quality))
+                return;
+
+            options.Add(
+                new CatalogQualityOptionVM(
+                    name,
+                    quality));
+        }
+
+        // ==========================================
         // ФИЛЬТРЫ ПО ИГРОВЫМ ТИПАМ
         // ==========================================
 
@@ -786,39 +1119,24 @@ namespace CrownCheatV2.UI.Components
                 return;
             }
 
-            if (_categoryIndex < 0 ||
-                _typeIndex < 0 ||
-                _categoryIndex >= CategoryOptions.Count ||
-                _typeIndex >= TypeOptions.Count ||
-                _tierIndex >= TierOptions.Count ||
-                _cultureIndex >= CultureOptions.Count)
+            List<ItemObject> filteredItems =
+                GetFilteredItems();
+
+            ItemQuality? quality =
+                ItemQuality.Common;
+
+            if (CanSelectQuality &&
+                _qualityIndex >= 0 &&
+                _qualityIndex < QualityOptions.Count)
             {
-                return;
+                quality =
+                    QualityOptions[_qualityIndex].Quality;
             }
-
-            CatalogOptionVM category =
-                CategoryOptions[_categoryIndex];
-
-            CatalogOptionVM type =
-                TypeOptions[_typeIndex];
-
-            CatalogOptionVM tier =
-                TierOptions[_tierIndex];
-
-            CatalogOptionVM culture =
-                CultureOptions[_cultureIndex];
-
-            var filteredItems = _items
-                .Where(item =>
-                    category.Matches(item) &&
-                    type.Matches(item) &&
-                    tier.Matches(item) &&
-                    culture.Matches(item))
-                .ToList();
 
             ItemCatalogAction.Open(
                 filteredItems,
-                count);
+                count,
+                quality);
         }
     }
 }

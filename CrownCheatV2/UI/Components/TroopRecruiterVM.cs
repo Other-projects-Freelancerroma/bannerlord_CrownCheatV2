@@ -1,4 +1,7 @@
-﻿using CrownCheatV2.Logic.Actions;
+﻿using System;
+
+using CrownCheatV2.Core;
+using CrownCheatV2.Logic.Actions;
 
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.Library;
@@ -7,206 +10,359 @@ namespace CrownCheatV2.UI.Components
 {
     public sealed class TroopRecruiterVM : ItemVM
     {
+        private int _selectedCategoryIndex = -1;
         private int _selectedCultureIndex = -1;
-        private int _selectedTroopIndex = -1;
 
-        private bool _refreshingTroops;
-        private string _countText = "1";
+        private bool _refreshingOrigins;
+
+        private string _countText =
+            TroopRecruitAction.DefaultCount.ToString();
 
         public TroopRecruiterVM()
         {
-            CultureOptions = new MBBindingList<RecruitCultureVM>();
-            TroopOptions = new MBBindingList<RecruitTroopVM>();
+            CategoryOptions =
+                new MBBindingList<RecruitCategoryVM>();
 
-            foreach (CultureObject culture
-                     in TroopRecruitAction.GetCultures())
+            CultureOptions =
+                new MBBindingList<RecruitCultureVM>();
+
+            try
             {
-                CultureOptions.Add(
-                    new RecruitCultureVM(culture));
-            }
-
-            CultureObject preferred = Campaign.Current != null
-                ? Hero.MainHero?.Culture
-                : null;
-
-            int selected = CultureOptions.Count > 0 ? 0 : -1;
-
-            for (int i = 0; i < CultureOptions.Count; i++)
-            {
-                if (CultureOptions[i].Culture == preferred)
+                foreach (RecruitCategory category
+                         in TroopRecruitAction.GetCategories())
                 {
-                    selected = i;
-                    break;
+                    CategoryOptions.Add(
+                        new RecruitCategoryVM(category));
+                }
+
+                if (CategoryOptions.Count > 0)
+                {
+                    SelectedCategoryIndex = 0;
                 }
             }
-
-            SelectedCultureIndex = selected;
+            catch (Exception exception)
+            {
+                CheatLogger.Error(
+                    "Failed to build troop recruitment catalog.",
+                    exception);
+            }
         }
+
+        // ==========================================
+        // ЭЛЕМЕНТЫ ИНТЕРФЕЙСА
+        // ==========================================
 
         [DataSourceProperty]
         public override bool IsTroopRecruiter => true;
 
         [DataSourceProperty]
-        public MBBindingList<RecruitCultureVM> CultureOptions { get; }
+        public MBBindingList<RecruitCategoryVM>
+            CategoryOptions
+        { get; }
 
         [DataSourceProperty]
-        public MBBindingList<RecruitTroopVM> TroopOptions { get; }
+        public MBBindingList<RecruitCultureVM>
+            CultureOptions
+        { get; }
+
+        [DataSourceProperty]
+        public float CategoryDropdownHeight =>
+            DropdownLayout.GetHeight(
+                CategoryOptions.Count);
 
         [DataSourceProperty]
         public float CultureDropdownHeight =>
-            DropdownLayout.GetHeight(CultureOptions.Count);
+            DropdownLayout.GetHeight(
+                CultureOptions.Count);
+
+        // ==========================================
+        // КАТЕГОРИЯ
+        // ==========================================
 
         [DataSourceProperty]
-        public float TroopDropdownHeight =>
-            DropdownLayout.GetHeight(TroopOptions.Count);
+        public int SelectedCategoryIndex
+        {
+            get => _selectedCategoryIndex;
+
+            set
+            {
+                if (value < 0 ||
+                    value >= CategoryOptions.Count ||
+                    value == _selectedCategoryIndex)
+                {
+                    return;
+                }
+
+                _selectedCategoryIndex = value;
+
+                RefreshOrigins();
+
+                OnPropertyChanged(
+                    nameof(SelectedCategoryIndex));
+
+                OnPropertyChanged(
+                    nameof(SelectedCategoryName));
+
+                OnPropertyChanged(
+                    nameof(OriginLabel));
+            }
+        }
+
+        [DataSourceProperty]
+        public string SelectedCategoryName =>
+            _selectedCategoryIndex >= 0 &&
+            _selectedCategoryIndex < CategoryOptions.Count
+                ? CategoryOptions[
+                    _selectedCategoryIndex].Name
+                : "Нет категорий";
+
+        // ==========================================
+        // ПРИНАДЛЕЖНОСТЬ
+        // ==========================================
+
+        [DataSourceProperty]
+        public string OriginLabel
+        {
+            get
+            {
+                if (_selectedCategoryIndex < 0 ||
+                    _selectedCategoryIndex >=
+                        CategoryOptions.Count)
+                {
+                    return "Принадлежность";
+                }
+
+                return CategoryOptions[
+                        _selectedCategoryIndex]
+                    .Category.OriginLabel;
+            }
+        }
+
+        [DataSourceProperty]
+        public bool CanSelectOrigin =>
+            CultureOptions.Count > 1;
 
         [DataSourceProperty]
         public int SelectedCultureIndex
         {
             get => _selectedCultureIndex;
+
             set
             {
-                if (value < 0 || value >= CultureOptions.Count)
+                if (_refreshingOrigins ||
+                    value < 0 ||
+                    value >= CultureOptions.Count ||
+                    value == _selectedCultureIndex)
+                {
                     return;
-
-                if (_selectedCultureIndex == value)
-                    return;
+                }
 
                 _selectedCultureIndex = value;
 
-                RefreshTroops();
+                OnPropertyChanged(
+                    nameof(SelectedCultureIndex));
 
-                OnPropertyChanged(nameof(SelectedCultureIndex));
-                OnPropertyChanged(nameof(SelectedCultureName));
-            }
-        }
-
-        [DataSourceProperty]
-        public int SelectedTroopIndex
-        {
-            get => _selectedTroopIndex;
-            set
-            {
-                if (_refreshingTroops)
-                    return;
-
-                if (value < 0 || value >= TroopOptions.Count)
-                    return;
-
-                if (_selectedTroopIndex == value)
-                    return;
-
-                _selectedTroopIndex = value;
-
-                OnPropertyChanged(nameof(SelectedTroopIndex));
-                OnPropertyChanged(nameof(SelectedTroopName));
+                OnPropertyChanged(
+                    nameof(SelectedCultureName));
             }
         }
 
         [DataSourceProperty]
         public string SelectedCultureName =>
-            _selectedCultureIndex >= 0
-            && _selectedCultureIndex < CultureOptions.Count
-                ? CultureOptions[_selectedCultureIndex].Name
-                : "Нет культур";
+            _selectedCultureIndex >= 0 &&
+            _selectedCultureIndex < CultureOptions.Count
+                ? CultureOptions[
+                    _selectedCultureIndex].Name
+                : "Нет вариантов";
 
-        [DataSourceProperty]
-        public string SelectedTroopName =>
-            _selectedTroopIndex >= 0
-            && _selectedTroopIndex < TroopOptions.Count
-                ? TroopOptions[_selectedTroopIndex].Name
-                : "Нет бойцов";
+        // ==========================================
+        // КОЛИЧЕСТВО
+        // ==========================================
 
         [DataSourceProperty]
         public string CountText
         {
             get => _countText;
+
             set
             {
                 if (_countText == value)
                     return;
 
                 _countText = value;
-                OnPropertyChanged(nameof(CountText));
+
+                OnPropertyChanged(
+                    nameof(CountText));
             }
         }
 
-        private void RefreshTroops()
+        // ==========================================
+        // ОБНОВЛЕНИЕ ПРИНАДЛЕЖНОСТИ
+        // ==========================================
+
+        private void RefreshOrigins()
         {
-            _refreshingTroops = true;
+            _refreshingOrigins = true;
 
             try
             {
-                _selectedTroopIndex = -1;
+                _selectedCultureIndex = -1;
 
-                OnPropertyChanged(nameof(SelectedTroopIndex));
+                OnPropertyChanged(
+                    nameof(SelectedCultureIndex));
 
-                TroopOptions.Clear();
+                CultureOptions.Clear();
 
-                CultureObject culture =
-                    CultureOptions[_selectedCultureIndex].Culture;
-
-                foreach (CharacterObject troop
-                         in TroopRecruitAction.GetTroops(culture))
+                if (_selectedCategoryIndex >= 0 &&
+                    _selectedCategoryIndex <
+                        CategoryOptions.Count)
                 {
-                    TroopOptions.Add(
-                        new RecruitTroopVM(troop));
+                    RecruitCategory category =
+                        CategoryOptions[
+                            _selectedCategoryIndex]
+                        .Category;
+
+                    foreach (RecruitOrigin origin
+                             in category.Origins)
+                    {
+                        CultureOptions.Add(
+                            new RecruitCultureVM(origin));
+                    }
                 }
 
-                _selectedTroopIndex =
-                    TroopOptions.Count > 0 ? 0 : -1;
+                _selectedCultureIndex =
+                    CultureOptions.Count > 0
+                        ? 0
+                        : -1;
+
+                // Для обычных войск по умолчанию
+                // выбираем культуру главного героя.
+
+                if (_selectedCategoryIndex >= 0 &&
+                    _selectedCategoryIndex <
+                        CategoryOptions.Count &&
+                    CategoryOptions[
+                        _selectedCategoryIndex]
+                        .Category.Name ==
+                            "Войска государств")
+                {
+                    CultureObject preferred =
+                        Hero.MainHero?.Culture;
+
+                    if (preferred != null)
+                    {
+                        for (int i = 0;
+                             i < CultureOptions.Count;
+                             i++)
+                        {
+                            if (CultureOptions[i].Culture
+                                == preferred)
+                            {
+                                _selectedCultureIndex = i;
+                                break;
+                            }
+                        }
+                    }
+                }
             }
             finally
             {
-                _refreshingTroops = false;
+                _refreshingOrigins = false;
             }
 
-            OnPropertyChanged(nameof(SelectedTroopIndex));
-            OnPropertyChanged(nameof(SelectedTroopName));
-            OnPropertyChanged(nameof(TroopDropdownHeight));
+            OnPropertyChanged(
+                nameof(SelectedCultureIndex));
+
+            OnPropertyChanged(
+                nameof(SelectedCultureName));
+
+            OnPropertyChanged(
+                nameof(CultureDropdownHeight));
+
+            OnPropertyChanged(
+                nameof(CanSelectOrigin));
         }
 
-        public void ExecuteAddTroops()
-        {
-            CharacterObject troop = null;
+        // ==========================================
+        // ОТКРЫТИЕ КАТАЛОГА ВОЙСК
+        // ==========================================
 
-            if (_selectedTroopIndex >= 0
-                && _selectedTroopIndex < TroopOptions.Count)
+        public void ExecuteOpenTroopCatalog()
+        {
+            if (_selectedCultureIndex < 0 ||
+                _selectedCultureIndex >=
+                    CultureOptions.Count)
             {
-                troop = TroopOptions[_selectedTroopIndex].Troop;
+                InformationManager.DisplayMessage(
+                    new InformationMessage(
+                        "Выберите категорию войск."));
+
+                return;
             }
 
-            if (!int.TryParse(CountText, out int count))
-                count = 0;
+            if (!int.TryParse(
+                    CountText,
+                    out int count) ||
+                count < 1 ||
+                count > TroopRecruitAction.MaxCount)
+            {
+                InformationManager.DisplayMessage(
+                    new InformationMessage(
+                        "Введите количество от 1 до "
+                        + TroopRecruitAction.MaxCount
+                        + "."));
 
-            TroopRecruitAction.Recruit(troop, count);
+                return;
+            }
+
+            RecruitOrigin origin =
+                CultureOptions[
+                    _selectedCultureIndex].Origin;
+
+            TroopRecruitAction.Open(
+                origin.Troops,
+                count);
         }
     }
 
-    public sealed class RecruitCultureVM : ViewModel
+    // ==========================================
+    // ПУНКТ КАТЕГОРИИ
+    // ==========================================
+
+    public sealed class RecruitCategoryVM : ViewModel
     {
-        public CultureObject Culture { get; }
+        internal RecruitCategory Category { get; }
 
-        public RecruitCultureVM(CultureObject culture)
+        internal RecruitCategoryVM(
+            RecruitCategory category)
         {
-            Culture = culture;
-        }
-
-        [DataSourceProperty]
-        public string Name => Culture.Name.ToString();
-    }
-
-    public sealed class RecruitTroopVM : ViewModel
-    {
-        public CharacterObject Troop { get; }
-
-        public RecruitTroopVM(CharacterObject troop)
-        {
-            Troop = troop;
+            Category = category;
         }
 
         [DataSourceProperty]
         public string Name =>
-            Troop.Name.ToString() + " (T" + Troop.Tier + ")";
+            Category.Name;
+    }
+
+    // ==========================================
+    // ПУНКТ ПРИНАДЛЕЖНОСТИ
+    // ==========================================
+
+    public sealed class RecruitCultureVM : ViewModel
+    {
+        internal RecruitOrigin Origin { get; }
+
+        public CultureObject Culture =>
+            Origin.Culture;
+
+        internal RecruitCultureVM(
+            RecruitOrigin origin)
+        {
+            Origin = origin;
+        }
+
+        [DataSourceProperty]
+        public string Name =>
+            Origin.Name;
     }
 }
