@@ -90,6 +90,16 @@ namespace CrownCheatV2.UI.Tabs
                 PartyRecruitmentPatch.SettingKey);
 
             // ======================================
+            // НАЙМ СПУТНИКОВ
+            // ======================================
+
+            items.Add(
+                new HeaderVM("Найм спутников"));
+
+            items.Add(
+                new WandererRecruiterVM());
+
+            // ======================================
             // АВТОБИТВЫ
             // ======================================
 

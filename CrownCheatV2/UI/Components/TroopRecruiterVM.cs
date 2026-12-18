@@ -53,6 +53,14 @@ namespace CrownCheatV2.UI.Components
         public MBBindingList<RecruitTroopVM> TroopOptions { get; }
 
         [DataSourceProperty]
+        public float CultureDropdownHeight =>
+            DropdownLayout.GetHeight(CultureOptions.Count);
+
+        [DataSourceProperty]
+        public float TroopDropdownHeight =>
+            DropdownLayout.GetHeight(TroopOptions.Count);
+
+        [DataSourceProperty]
         public int SelectedCultureIndex
         {
             get => _selectedCultureIndex;
@@ -155,6 +163,7 @@ namespace CrownCheatV2.UI.Components
 
             OnPropertyChanged(nameof(SelectedTroopIndex));
             OnPropertyChanged(nameof(SelectedTroopName));
+            OnPropertyChanged(nameof(TroopDropdownHeight));
         }
 
         public void ExecuteAddTroops()

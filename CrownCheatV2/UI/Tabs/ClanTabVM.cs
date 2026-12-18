@@ -12,6 +12,16 @@ namespace CrownCheatV2.UI.Tabs
             MBBindingList<ItemVM> items)
         {
             // ======================================
+            // ЧЛЕНЫ СЕМЬИ И СПУТНИКИ
+            // ======================================
+
+            items.Add(new HeaderVM("Члены семьи"));
+            items.Add(new ClanHeroManagerVM(false));
+
+            items.Add(new HeaderVM("Спутники"));
+            items.Add(new ClanHeroManagerVM(true));
+
+            // ======================================
             // БЕЗОПАСНОСТЬ ОТРЯДОВ
             // ======================================
 
@@ -41,27 +51,6 @@ namespace CrownCheatV2.UI.Tabs
                 items.Add(
                     new HeaderVM(
                         "Защита отрядов недоступна"));
-            }
-
-            // ======================================
-            // БЕЗОПАСНОСТЬ ДЕРЕВЕНЬ
-            // ======================================
-
-            if (PatchManager.IsClanVillageProtectionAvailable)
-            {
-                items.Add(
-                    new OptionVM(
-                        "Безопасные деревни",
-                        "Вражеские отряды и армии не выбирают " +
-                        "деревни вашего клана целью набега " +
-                        "и не начинают новые набеги.",
-                        ClanVillageProtectionPatch.SettingKey));
-            }
-            else
-            {
-                items.Add(
-                    new HeaderVM(
-                        "Защита деревень недоступна"));
             }
 
             // ======================================
