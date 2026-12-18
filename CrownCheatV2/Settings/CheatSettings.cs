@@ -156,6 +156,7 @@ namespace CrownCheatV2.Settings
                 // ==========================
 
                 { "Naval_ShipInvulnerability", "false" },
+                { "Naval_AllUpgradePieces", "false" },
             };
         }
 

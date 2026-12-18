@@ -542,7 +542,8 @@ namespace CrownCheatV2.Core
                    IsBattleInfiniteAmmoAvailable &&
                    IsBattleSiegeAmmoAvailable &&
                    IsBattleStealthAvailable &&
-                   IsNavalShipInvulnerabilityAvailable;
+                   IsNavalShipInvulnerabilityAvailable &&
+                   IsNavalAllUpgradePiecesAvailable;
         }
 
         // ==========================================

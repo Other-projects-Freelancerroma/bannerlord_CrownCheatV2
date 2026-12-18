@@ -47,6 +47,24 @@ namespace CrownCheatV2.UI.Tabs
 
             items.Add(
                 new FigureheadUnlockVM());
+
+            if (PatchManager.IsNavalAllUpgradePiecesAvailable)
+            {
+                items.Add(
+                    new OptionVM(
+                        "Все детали в любом порту",
+                        "Позволяет устанавливать все совместимые " +
+                        "торговые детали кораблей независимо " +
+                        "от культуры поселения и уровня верфи. " +
+                        "Стоимость улучшений не изменяется.",
+                        NavalAllUpgradePiecesPatch.SettingKey));
+            }
+            else
+            {
+                items.Add(
+                    new HeaderVM(
+                        "Доступность деталей недоступна"));
+            }
         }
     }
 }

@@ -40,6 +40,10 @@
       <HintPath>F:\steam\steamapps\common\Mount &amp; Blade II Bannerlord\Modules\NavalDLC\bin\Win64_Shipping_Client\NavalDLC.dll</HintPath>
       <Private>False</Private>
     </Reference>
+    <Reference Include="NavalDLC.ViewModelCollection">
+      <HintPath>F:\steam\steamapps\common\Mount &amp; Blade II Bannerlord\Modules\NavalDLC\bin\Win64_Shipping_Client\NavalDLC.ViewModelCollection.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
     <Reference Include="SandBox">
       <HintPath>F:\steam\steamapps\common\Mount &amp; Blade II Bannerlord\Modules\SandBox\bin\Win64_Shipping_Client\SandBox.dll</HintPath>
       <Private>False</Private>
@@ -165,6 +169,7 @@
     <Compile Include="Logic\Patches\Kingdom\FreeVotingPatch.cs" />
     <Compile Include="Logic\Patches\Kingdom\KingdomActionCostsPatch.cs" />
     <Compile Include="Logic\Patches\Kingdom\KingdomAffordabilityPatch.cs" />
+    <Compile Include="Logic\Patches\Naval\NavalAllUpgradePiecesPatch.cs" />
     <Compile Include="Logic\Patches\Naval\NavalShipInvulnerabilityPatch.cs" />
     <Compile Include="Logic\Patches\Party\PartyAutoBattlePatch.cs" />
     <Compile Include="Logic\Patches\Party\PartyEscapeAvailabilityPatch.cs" />
