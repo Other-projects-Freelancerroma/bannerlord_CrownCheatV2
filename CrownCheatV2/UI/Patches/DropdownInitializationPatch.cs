@@ -11,8 +11,11 @@ namespace CrownCheatV2.UI.Patches
 {
     internal static class DropdownInitializationPatch
     {
-        private const string DropdownId =
-            "CrownCheatSkillDropdown";
+        private const string DropdownIdPrefix =
+            "CrownCheat";
+
+        private const string DropdownIdSuffix =
+            "Dropdown";
 
         private const float InitializationDuration =
             0.5f;
@@ -85,8 +88,18 @@ namespace CrownCheatV2.UI.Patches
             // Работаем только с выпадающими
             // списками CrownCheatV2.
 
-            if (__instance.Id != DropdownId)
+            string id = __instance.Id;
+
+            if (string.IsNullOrEmpty(id)
+                || !id.StartsWith(
+                    DropdownIdPrefix,
+                    StringComparison.Ordinal)
+                || !id.EndsWith(
+                    DropdownIdSuffix,
+                    StringComparison.Ordinal))
+            {
                 return;
+            }
 
             // Если список закрыли, завершаем
             // период первоначальной инициализации.

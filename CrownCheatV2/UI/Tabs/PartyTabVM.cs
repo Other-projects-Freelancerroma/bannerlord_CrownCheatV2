@@ -75,6 +75,9 @@ namespace CrownCheatV2.UI.Tabs
             items.Add(
                 new HeaderVM("Набор войск"));
 
+            items.Add(
+                new TroopRecruiterVM());
+
             AddOption(
                 items,
                 PatchManager.IsPartyRecruitmentAvailable,
