@@ -13,7 +13,8 @@ namespace CrownCheatV2.UI.ViewModels
         World,
         Battle,
         Naval,
-        Settings
+        Settings,
+        Catalog
     }
 
     public class TabVM : ViewModel

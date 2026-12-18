@@ -99,6 +99,9 @@ namespace CrownCheatV2.UI.Components
         [DataSourceProperty]
         public virtual string SelectorLabel => "Член клана";
 
+        [DataSourceProperty]
+        public virtual bool IsItemCatalog => false;
+
         public virtual void ExecuteBeginHint()
         {
         }

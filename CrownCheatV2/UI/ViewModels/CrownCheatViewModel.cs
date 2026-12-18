@@ -21,6 +21,7 @@ namespace CrownCheatV2.UI.ViewModels
             AddTab(CheatTabId.World, "Окружение");
             AddTab(CheatTabId.Battle, "Битва");
             AddTab(CheatTabId.Naval, "Флот");
+            AddTab(CheatTabId.Catalog, "Предметы");
             AddTab(CheatTabId.Settings, "Настройки");
 
             if (Tabs.Count > 0)
@@ -137,6 +138,14 @@ namespace CrownCheatV2.UI.ViewModels
 
                 case CheatTabId.Naval:
                     NavalTabVM.Build(Items);
+                    break;
+
+                // ==================================
+                // ПРЕДМЕТЫ
+                // ==================================
+
+                case CheatTabId.Catalog:
+                    CatalogTabVM.Build(Items);
                     break;
 
                 // ==================================

@@ -140,6 +140,7 @@
     <Compile Include="Logic\Actions\CompanionRecruitAction.cs" />
     <Compile Include="Logic\Actions\CrimeRatingResetAction.cs" />
     <Compile Include="Logic\Actions\FigureheadUnlockAction.cs" />
+    <Compile Include="Logic\Actions\ItemCatalogAction.cs" />
     <Compile Include="Logic\Actions\LordRelationAction.cs" />
     <Compile Include="Logic\Actions\PairedPerksAction.cs" />
     <Compile Include="Logic\Actions\PartyWoundAction.cs" />
@@ -198,6 +199,7 @@
     <Compile Include="UI\Components\DropdownVM.cs" />
     <Compile Include="UI\Components\FigureheadUnlockVM.cs" />
     <Compile Include="UI\Components\HeaderVM.cs" />
+    <Compile Include="UI\Components\ItemCatalogVM.cs" />
     <Compile Include="UI\Components\ItemVM.cs" />
     <Compile Include="UI\Components\LordRelationManagerVM.cs" />
     <Compile Include="UI\Components\OptionVM.cs" />
@@ -216,6 +218,7 @@
     <Compile Include="UI\CrownCheatUI.cs" />
     <Compile Include="UI\Patches\DropdownInitializationPatch.cs" />
     <Compile Include="UI\Tabs\BattleTabVM.cs" />
+    <Compile Include="UI\Tabs\CatalogTabVM.cs" />
     <Compile Include="UI\Tabs\KingdomTabVM.cs" />
     <Compile Include="UI\Tabs\ClanTabVM.cs" />
     <Compile Include="UI\Tabs\NavalTabVM.cs" />
