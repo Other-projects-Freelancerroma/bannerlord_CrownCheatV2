@@ -64,7 +64,7 @@ namespace CrownCheatV2.Logic.Actions
 
     internal static class TroopRecruitAction
     {
-        public const int DefaultCount = 100;
+        public const int DefaultCount = 10;
         public const int MaxCount = 1000;
 
         // ==========================================
