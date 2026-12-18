@@ -1,0 +1,57 @@
+﻿using CrownCheatV2.Core;
+using CrownCheatV2.Logic.Patches.World;
+using CrownCheatV2.UI.Components;
+
+using TaleWorlds.Library;
+
+namespace CrownCheatV2.UI.Tabs
+{
+    internal static class WorldTabVM
+    {
+        public static void Build(
+            MBBindingList<ItemVM> items)
+        {
+            // ======================================
+            // ВЗАИМОДЕЙСТВИЯ
+            // ======================================
+
+            items.Add(
+                new HeaderVM("Взаимодействия"));
+
+            if (PatchManager.IsNoRelationLossAvailable)
+            {
+                items.Add(
+                    new OptionVM(
+                        "Без потери отношений",
+                        "Предотвращает ухудшение отношений " +
+                        "с главным героем вследствие игровых действий. " +
+                        "Повышение отношений и ручное изменение " +
+                        "через чит-меню остаются доступными.",
+                        NoRelationLossPatch.SettingKey));
+            }
+            else
+            {
+                items.Add(
+                    new HeaderVM(
+                        "Защита отношений недоступна"));
+            }
+
+            if (PatchManager.IsAlwaysPersuadeAvailable)
+            {
+                items.Add(
+                    new OptionVM(
+                        "Всегда убеждать",
+                        "Гарантирует успешное убеждение в диалогах. " +
+                        "Аргументы, допускающие критический успех, " +
+                        "всегда завершаются критическим успехом.",
+                        AlwaysPersuadePatch.SettingKey));
+            }
+            else
+            {
+                items.Add(
+                    new HeaderVM(
+                        "Гарантированное убеждение недоступно"));
+            }
+        }
+    }
+}

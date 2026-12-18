@@ -13,10 +13,6 @@ namespace CrownCheatV2.UI.Components
         }
 
         [DataSourceProperty]
-        public float SkillDropdownHeight =>
-            DropdownLayout.GetHeight(DropdownOptions.Count);
-
-        [DataSourceProperty]
         public override bool IsSkillAdder => true;
 
         [DataSourceProperty]

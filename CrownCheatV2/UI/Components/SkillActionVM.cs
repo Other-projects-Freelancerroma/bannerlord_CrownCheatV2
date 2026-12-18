@@ -42,6 +42,19 @@ namespace CrownCheatV2.UI.Components
         [DataSourceProperty]
         public override bool IsSkillAction => true;
 
+        // ==========================================
+        // ДИНАМИЧЕСКАЯ ВЫСОТА СПИСКА
+        // ==========================================
+
+        [DataSourceProperty]
+        public float SkillDropdownHeight =>
+            DropdownLayout.GetHeight(
+                DropdownOptions.Count);
+
+        // ==========================================
+        // ПОЛЕ ВВОДА
+        // ==========================================
+
         [DataSourceProperty]
         public string InputText
         {
@@ -66,6 +79,10 @@ namespace CrownCheatV2.UI.Components
         {
             get;
         }
+
+        // ==========================================
+        // ВЫБРАННЫЙ НАВЫК
+        // ==========================================
 
         protected bool IsAllSkillsSelected
         {
@@ -99,6 +116,10 @@ namespace CrownCheatV2.UI.Components
                 return _skills[index];
             }
         }
+
+        // ==========================================
+        // ФОРМИРОВАНИЕ СПИСКА
+        // ==========================================
 
         private static IEnumerable<string>
             GetOptionNames(

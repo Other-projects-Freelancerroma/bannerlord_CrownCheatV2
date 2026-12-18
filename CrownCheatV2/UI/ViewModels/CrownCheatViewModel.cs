@@ -120,8 +120,7 @@ namespace CrownCheatV2.UI.ViewModels
                 // ==================================
 
                 case CheatTabId.World:
-                    Items.Add(
-                        new HeaderVM("Взаимодействия"));
+                    WorldTabVM.Build(Items);
                     break;
 
                 // ==================================

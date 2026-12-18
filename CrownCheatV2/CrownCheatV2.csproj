@@ -129,11 +129,13 @@
   <ItemGroup>
     <Compile Include="Core\CheatLogger.cs" />
     <Compile Include="Core\PatchManager.cs" />
+    <Compile Include="Core\PatchManager.World.cs" />
     <Compile Include="Logic\Actions\CharacterPointsAction.cs" />
     <Compile Include="Logic\Actions\ClanHeroAction.cs" />
     <Compile Include="Logic\Actions\CompanionRecruitAction.cs" />
     <Compile Include="Logic\Actions\PairedPerksAction.cs" />
     <Compile Include="Logic\Actions\PartyWoundAction.cs" />
+    <Compile Include="Logic\Actions\SettlementTransferAction.cs" />
     <Compile Include="Logic\Actions\SkillExperienceAction.cs" />
     <Compile Include="Logic\Actions\SkillPerkResetAction.cs" />
     <Compile Include="Logic\Actions\SmithingUnlockAction.cs" />
@@ -171,6 +173,8 @@
     <Compile Include="Logic\Patches\Settlements\SettlementGrowthPatch.cs" />
     <Compile Include="Logic\Patches\Smithing\SmithingMaterialsPatch.cs" />
     <Compile Include="Logic\Patches\Smithing\SmithingStaminaPatch.cs" />
+    <Compile Include="Logic\Patches\World\AlwaysPersuadePatch.cs" />
+    <Compile Include="Logic\Patches\World\NoRelationLossPatch.cs" />
     <Compile Include="MySubModule.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />
     <Compile Include="Settings\CheatSettings.cs" />
@@ -186,6 +190,7 @@
     <Compile Include="UI\Components\PairedPerksVM.cs" />
     <Compile Include="UI\Components\PartyWoundActionVM.cs" />
     <Compile Include="UI\Components\PlayerIllnessOptionVM.cs" />
+    <Compile Include="UI\Components\SettlementTransferVM.cs" />
     <Compile Include="UI\Components\SkillActionVM.cs" />
     <Compile Include="UI\Components\SkillExperienceVM.cs" />
     <Compile Include="UI\Components\SkillPerkResetVM.cs" />
@@ -201,6 +206,7 @@
     <Compile Include="UI\Tabs\ClanTabVM.cs" />
     <Compile Include="UI\Tabs\PartyTabVM.cs" />
     <Compile Include="UI\Tabs\PlayerTabVM.cs" />
+    <Compile Include="UI\Tabs\WorldTabVM.cs" />
     <Compile Include="UI\ViewModels\CrownCheatViewModel.cs" />
     <Compile Include="UI\ViewModels\TabVM.cs" />
   </ItemGroup>

@@ -15,7 +15,7 @@ using CrownCheatV2.UI.Patches;
 
 namespace CrownCheatV2.Core
 {
-    internal static class PatchManager
+    internal static partial class PatchManager
     {
         private const string HarmonyId =
             "CrownCheatV2.Core";
@@ -259,6 +259,7 @@ namespace CrownCheatV2.Core
                 InstallSettlementPatches();
                 InstallClanPatches();
                 InstallPartyPatches();
+                InstallWorldPatches();
 
                 InstallGroup(
                     "CrownCheatV2.UI.DropdownInitialization",
@@ -519,7 +520,9 @@ namespace CrownCheatV2.Core
                    IsPartyEscapeLossesAvailable &&
                    IsPartyRecruitmentAvailable &&
                    IsPartyAutoBattleAvailable &&
-                   IsPartyHideoutAvailable;
+                   IsPartyHideoutAvailable &&
+                   IsNoRelationLossAvailable &&
+                   IsAlwaysPersuadeAvailable;
         }
 
         // ==========================================

@@ -3,9 +3,9 @@ using System.Collections.Generic;
 using System.Linq;
 
 using CrownCheatV2.Core;
+using CrownCheatV2.Logic.Patches.World;
 
 using TaleWorlds.CampaignSystem;
-using TaleWorlds.CampaignSystem.Actions;
 using TaleWorlds.CampaignSystem.GameState;
 using TaleWorlds.Core;
 using TaleWorlds.Library;
@@ -16,13 +16,17 @@ namespace CrownCheatV2.Logic.Actions
     {
         public const int MinAge = 20;
         public const int MaxAge = 100;
+
         public const int MinRelationChange = -100;
         public const int MaxRelationChange = 100;
 
         public static List<Hero> GetHeroes(bool companions)
         {
-            if (Campaign.Current == null || Clan.PlayerClan == null)
+            if (Campaign.Current == null ||
+                Clan.PlayerClan == null)
+            {
                 return new List<Hero>();
+            }
 
             Clan clan = Clan.PlayerClan;
 
@@ -38,7 +42,9 @@ namespace CrownCheatV2.Logic.Actions
                 .ToList();
         }
 
-        public static bool IsEligible(Hero hero, bool companions)
+        public static bool IsEligible(
+            Hero hero,
+            bool companions)
         {
             if (Campaign.Current == null
                 || Hero.MainHero == null
@@ -62,42 +68,61 @@ namespace CrownCheatV2.Logic.Actions
                 && !clan.Companions.Contains(hero);
         }
 
-        private static bool CanApply(Hero hero, bool companions)
+        private static bool CanApply(
+            Hero hero,
+            bool companions)
         {
             if (Campaign.Current == null
-                || !(GameStateManager.Current?.ActiveState is MapState))
+                || !(GameStateManager.Current?.ActiveState
+                    is MapState))
             {
-                ShowMessage("Изменения доступны на глобальной карте.");
+                ShowMessage(
+                    "Изменения доступны на глобальной карте.");
+
                 return false;
             }
 
             if (!IsEligible(hero, companions))
             {
-                ShowMessage("Выбранный персонаж недоступен.");
+                ShowMessage(
+                    "Выбранный персонаж недоступен.");
+
                 return false;
             }
 
             return true;
         }
 
-        public static void SetAge(Hero hero, bool companions, int age)
+        // ==========================================
+        // ИЗМЕНЕНИЕ ВОЗРАСТА
+        // ==========================================
+
+        public static void SetAge(
+            Hero hero,
+            bool companions,
+            int age)
         {
             if (!CanApply(hero, companions))
                 return;
 
             if (age < MinAge || age > MaxAge)
             {
-                ShowMessage("Введите возраст от 20 до 100 лет.");
+                ShowMessage(
+                    "Введите возраст от 20 до 100 лет.");
+
                 return;
             }
 
             try
             {
                 hero.SetBirthDay(
-                    CampaignTime.Now - CampaignTime.Years(age));
+                    CampaignTime.Now -
+                    CampaignTime.Years(age));
 
-                ShowMessage(hero.Name + ": возраст установлен — "
-                    + age + " лет.");
+                ShowMessage(
+                    hero.Name +
+                    ": возраст установлен — " +
+                    age + " лет.");
             }
             catch (Exception exception)
             {
@@ -106,9 +131,14 @@ namespace CrownCheatV2.Logic.Actions
                     exception);
 
                 ShowMessage(
-                    "Ошибка изменения возраста. Проверьте журнал мода.");
+                    "Ошибка изменения возраста. " +
+                    "Проверьте журнал мода.");
             }
         }
+
+        // ==========================================
+        // ИЗМЕНЕНИЕ ОТНОШЕНИЙ
+        // ==========================================
 
         public static void ChangeRelation(
             Hero hero,
@@ -123,20 +153,23 @@ namespace CrownCheatV2.Logic.Actions
                 || amount == 0)
             {
                 ShowMessage(
-                    "Введите изменение отношений от -100 до +100, кроме 0.");
+                    "Введите изменение отношений " +
+                    "от -100 до +100, кроме 0.");
+
                 return;
             }
 
             try
             {
-                ChangeRelationAction.ApplyPlayerRelation(
+                NoRelationLossPatch.ApplyManualRelation(
                     hero,
-                    amount,
-                    false,
-                    false);
+                    amount);
 
-                ShowMessage(hero.Name + ": текущие отношения — "
-                    + (int)hero.GetRelationWithPlayer() + ".");
+                ShowMessage(
+                    hero.Name +
+                    ": текущие отношения — " +
+                    (int)hero.GetRelationWithPlayer() +
+                    ".");
             }
             catch (Exception exception)
             {
@@ -145,7 +178,8 @@ namespace CrownCheatV2.Logic.Actions
                     exception);
 
                 ShowMessage(
-                    "Ошибка изменения отношений. Проверьте журнал мода.");
+                    "Ошибка изменения отношений. " +
+                    "Проверьте журнал мода.");
             }
         }
 

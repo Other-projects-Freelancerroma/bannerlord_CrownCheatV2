@@ -1,6 +1,7 @@
 ﻿using CrownCheatV2.Core;
 using CrownCheatV2.Logic.Patches.Kingdom;
 using CrownCheatV2.UI.Components;
+
 using TaleWorlds.Library;
 
 namespace CrownCheatV2.UI.Tabs
@@ -10,6 +11,10 @@ namespace CrownCheatV2.UI.Tabs
         public static void Build(
             MBBindingList<ItemVM> items)
         {
+            // ======================================
+            // ВНУТРЕННЯЯ ПОЛИТИКА
+            // ======================================
+
             items.Add(
                 new HeaderVM("Внутренняя политика"));
 
@@ -63,6 +68,16 @@ namespace CrownCheatV2.UI.Tabs
                     new HeaderVM(
                         "Ежедневный прирост влияния недоступен"));
             }
+
+            // ======================================
+            // ПЕРЕДАЧА ПОСЕЛЕНИЙ
+            // ======================================
+
+            items.Add(
+                new HeaderVM("Передача поселений"));
+
+            items.Add(
+                new SettlementTransferVM());
         }
     }
 }
