@@ -112,6 +112,33 @@ namespace CrownCheatV2.Logic.Patches.ClanProtection
         }
 
         // ==========================================
+        // ПРОВЕРКА РАЗГРАБЛЕНИЯ ДЕРЕВНИ
+        // ==========================================
+
+        private static bool IsAttackingRaid(
+            MobileParty party)
+        {
+            if (party == null ||
+                party.MapEvent == null)
+            {
+                return false;
+            }
+
+            // Разграбление деревни также является
+            // MapEvent, но не обычным полевым сражением.
+            //
+            // Проверяем, что отряд находится именно
+            // на атакующей стороне налёта.
+            //
+            // Проверка универсальна для главного
+            // отряда и остальных отрядов клана.
+
+            return party.MapEvent.IsRaid &&
+                   party.MapEventSide ==
+                   party.MapEvent.AttackerSide;
+        }
+
+        // ==========================================
         // ПРОВЕРКА ЗАЩИТЫ ОТРЯДА
         // ==========================================
 
@@ -127,11 +154,16 @@ namespace CrownCheatV2.Logic.Patches.ClanProtection
 
             // Главный отряд.
             // Отдельная настройка во вкладке "Отряд".
-            // Не вмешиваемся в уже начатое сражение.
+            //
+            // Защита действует при разграблении
+            // деревень, но не вмешивается в обычные
+            // уже начатые сражения.
+
             if (party == MobileParty.MainParty)
             {
                 return CheatSettings.Get(MainPartyKey) &&
-                       party.MapEvent == null;
+                       (party.MapEvent == null ||
+                        IsAttackingRaid(party));
             }
 
             Clan playerClan = Clan.PlayerClan;
@@ -306,11 +338,24 @@ namespace CrownCheatV2.Logic.Patches.ClanProtection
                 return;
 
             // Не вмешиваемся в уже начатые сражения.
-            if (target.MapEvent != null ||
-                __0.MapEvent != null)
+            //
+            // Исключение: разграбление деревни
+            // защищённым отрядом.
+            //
+            // Действует как для главного отряда,
+            // так и для защищённых отрядов клана.
+
+            if (target.MapEvent != null &&
+                !IsAttackingRaid(target))
             {
                 return;
             }
+
+            // Не вмешиваемся в активные события
+            // отряда, пытающегося напасть.
+
+            if (__0.MapEvent != null)
+                return;
 
             if (IsHostileParty(__0, target))
             {
