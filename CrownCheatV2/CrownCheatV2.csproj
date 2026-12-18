@@ -129,6 +129,7 @@
   <ItemGroup>
     <Compile Include="Core\CheatLogger.cs" />
     <Compile Include="Core\PatchManager.cs" />
+    <Compile Include="Logic\Actions\CharacterPointsAction.cs" />
     <Compile Include="Logic\Actions\PartyWoundAction.cs" />
     <Compile Include="Logic\Actions\SkillExperienceAction.cs" />
     <Compile Include="Logic\Behaviors\BattleLootBehavior.cs" />
@@ -167,6 +168,7 @@
     <Compile Include="Settings\CheatSettings.cs" />
     <Compile Include="Settings\SettingsStorage.cs" />
     <Compile Include="UI\Components\AgeManagerVM.cs" />
+    <Compile Include="UI\Components\CharacterPointsVM.cs" />
     <Compile Include="UI\Components\DropdownVM.cs" />
     <Compile Include="UI\Components\HeaderVM.cs" />
     <Compile Include="UI\Components\ItemVM.cs" />
