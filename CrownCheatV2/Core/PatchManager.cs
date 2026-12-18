@@ -522,7 +522,8 @@ namespace CrownCheatV2.Core
                    IsPartyAutoBattleAvailable &&
                    IsPartyHideoutAvailable &&
                    IsNoRelationLossAvailable &&
-                   IsAlwaysPersuadeAvailable;
+                   IsAlwaysPersuadeAvailable &&
+                   IsNoCrimeAvailable;
         }
 
         // ==========================================

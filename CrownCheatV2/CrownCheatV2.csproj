@@ -133,6 +133,7 @@
     <Compile Include="Logic\Actions\CharacterPointsAction.cs" />
     <Compile Include="Logic\Actions\ClanHeroAction.cs" />
     <Compile Include="Logic\Actions\CompanionRecruitAction.cs" />
+    <Compile Include="Logic\Actions\CrimeRatingResetAction.cs" />
     <Compile Include="Logic\Actions\PairedPerksAction.cs" />
     <Compile Include="Logic\Actions\PartyWoundAction.cs" />
     <Compile Include="Logic\Actions\SettlementTransferAction.cs" />
@@ -174,6 +175,7 @@
     <Compile Include="Logic\Patches\Smithing\SmithingMaterialsPatch.cs" />
     <Compile Include="Logic\Patches\Smithing\SmithingStaminaPatch.cs" />
     <Compile Include="Logic\Patches\World\AlwaysPersuadePatch.cs" />
+    <Compile Include="Logic\Patches\World\NoCrimePatch.cs" />
     <Compile Include="Logic\Patches\World\NoRelationLossPatch.cs" />
     <Compile Include="MySubModule.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />
@@ -182,6 +184,7 @@
     <Compile Include="UI\Components\AgeManagerVM.cs" />
     <Compile Include="UI\Components\CharacterPointsVM.cs" />
     <Compile Include="UI\Components\ClanHeroManagerVM.cs" />
+    <Compile Include="UI\Components\CrimeManagerVM.cs" />
     <Compile Include="UI\Components\DropdownLayout.cs" />
     <Compile Include="UI\Components\DropdownVM.cs" />
     <Compile Include="UI\Components\HeaderVM.cs" />

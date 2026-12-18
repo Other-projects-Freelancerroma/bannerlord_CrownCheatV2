@@ -10,6 +10,9 @@ namespace CrownCheatV2.Core
         private const string AlwaysPersuadeHarmonyId =
             "CrownCheatV2.World.AlwaysPersuade";
 
+        private const string NoCrimeHarmonyId =
+            "CrownCheatV2.World.NoCrime";
+
         public static bool IsNoRelationLossAvailable
         {
             get;
@@ -17,6 +20,12 @@ namespace CrownCheatV2.Core
         }
 
         public static bool IsAlwaysPersuadeAvailable
+        {
+            get;
+            private set;
+        }
+
+        public static bool IsNoCrimeAvailable
         {
             get;
             private set;
@@ -33,6 +42,11 @@ namespace CrownCheatV2.Core
                 InstallGroup(
                     AlwaysPersuadeHarmonyId,
                     AlwaysPersuadePatch.Install);
+
+            IsNoCrimeAvailable =
+                InstallGroup(
+                    NoCrimeHarmonyId,
+                    NoCrimePatch.Install);
         }
     }
 }
