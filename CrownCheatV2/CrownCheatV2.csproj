@@ -50,6 +50,11 @@
     </Reference>
     <Reference Include="System" />
     <Reference Include="System.Core" />
+    <Reference Include="System.Numerics.Vectors, Version=4.1.6.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a, processorArchitecture=MSIL">
+      <SpecificVersion>False</SpecificVersion>
+      <HintPath>F:\steam\steamapps\common\Mount &amp; Blade II Bannerlord\bin\Win64_Shipping_Client\System.Numerics.Vectors.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
     <Reference Include="System.Xml.Linq" />
     <Reference Include="System.Data.DataSetExtensions" />
     <Reference Include="Microsoft.CSharp" />
@@ -116,11 +121,16 @@
       <HintPath>F:\steam\steamapps\common\Mount &amp; Blade II Bannerlord\bin\Win64_Shipping_Client\TaleWorlds.ScreenSystem.dll</HintPath>
       <Private>False</Private>
     </Reference>
+    <Reference Include="TaleWorlds.TwoDimension">
+      <HintPath>F:\steam\steamapps\common\Mount &amp; Blade II Bannerlord\bin\Win64_Shipping_Client\TaleWorlds.TwoDimension.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
   </ItemGroup>
   <ItemGroup>
     <Compile Include="Core\CheatLogger.cs" />
     <Compile Include="Core\PatchManager.cs" />
     <Compile Include="Logic\Actions\PartyWoundAction.cs" />
+    <Compile Include="Logic\Actions\SkillExperienceAction.cs" />
     <Compile Include="Logic\Behaviors\BattleLootBehavior.cs" />
     <Compile Include="Logic\Behaviors\BattleLootMissionBehavior.cs" />
     <Compile Include="Logic\Behaviors\BattlePartyProtectionBehavior.cs" />
@@ -157,14 +167,17 @@
     <Compile Include="Settings\CheatSettings.cs" />
     <Compile Include="Settings\SettingsStorage.cs" />
     <Compile Include="UI\Components\AgeManagerVM.cs" />
+    <Compile Include="UI\Components\DropdownVM.cs" />
     <Compile Include="UI\Components\HeaderVM.cs" />
     <Compile Include="UI\Components\ItemVM.cs" />
     <Compile Include="UI\Components\OptionVM.cs" />
     <Compile Include="UI\Components\PartyWoundActionVM.cs" />
     <Compile Include="UI\Components\PlayerIllnessOptionVM.cs" />
+    <Compile Include="UI\Components\SkillExperienceVM.cs" />
     <Compile Include="UI\Components\SliderVM.cs" />
     <Compile Include="UI\CrownCheatGlobalLayer.cs" />
     <Compile Include="UI\CrownCheatUI.cs" />
+    <Compile Include="UI\Patches\DropdownInitializationPatch.cs" />
     <Compile Include="UI\Tabs\BattleTabVM.cs" />
     <Compile Include="UI\Tabs\KingdomTabVM.cs" />
     <Compile Include="UI\Tabs\ClanTabVM.cs" />

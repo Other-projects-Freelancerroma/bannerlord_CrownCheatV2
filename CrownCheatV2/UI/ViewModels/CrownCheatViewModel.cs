@@ -80,6 +80,10 @@ namespace CrownCheatV2.UI.ViewModels
 
                 case CheatTabId.Player:
                     PlayerTabVM.Build(Items);
+
+                    Items.Add(new HeaderVM("Развитие персонажа"));
+                    Items.Add(new SkillExperienceVM());
+
                     break;
 
                 // ==================================

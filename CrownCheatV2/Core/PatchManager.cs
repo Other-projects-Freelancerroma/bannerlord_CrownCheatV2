@@ -10,6 +10,7 @@ using CrownCheatV2.Logic.Patches.Settlements;
 using CrownCheatV2.Logic.Patches.ClanProtection;
 using CrownCheatV2.Logic.Patches.Party;
 using CrownCheatV2.Logic.Patches.Battle;
+using CrownCheatV2.UI.Patches;
 
 namespace CrownCheatV2.Core
 {
@@ -247,6 +248,10 @@ namespace CrownCheatV2.Core
                 InstallSettlementPatches();
                 InstallClanPatches();
                 InstallPartyPatches();
+
+                InstallGroup(
+                    "CrownCheatV2.UI.DropdownInitialization",
+                    DropdownInitializationPatch.Install);
 
                 // Боевые патчи здесь не регистрируем.
                 // Ждём первого выхода на глобальную карту.
