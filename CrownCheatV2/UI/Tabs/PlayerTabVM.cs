@@ -52,6 +52,12 @@ namespace CrownCheatV2.UI.Tabs
 
             items.Add(
                 new SkillExperienceVM());
+
+            items.Add(
+                new SkillPerkResetVM());
+
+            items.Add(
+                new PairedPerksVM());
         }
     }
 }

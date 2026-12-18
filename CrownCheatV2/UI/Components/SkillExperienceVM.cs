@@ -1,85 +1,30 @@
-﻿using System.Collections.Generic;
-using System.Linq;
-using CrownCheatV2.Logic.Actions;
-using TaleWorlds.CampaignSystem;
+﻿using CrownCheatV2.Logic.Actions;
+
 using TaleWorlds.Core;
 using TaleWorlds.Library;
 
 namespace CrownCheatV2.UI.Components
 {
-    public sealed class SkillExperienceVM : DropdownVM
+    public sealed class SkillExperienceVM : SkillActionVM
     {
-        private readonly List<SkillObject> _skills;
-
-        private string _inputText = "1000";
-
         public SkillExperienceVM()
-            : this(GetAvailableSkills())
+            : base("Опыт навыка")
         {
-        }
-
-        private SkillExperienceVM(
-            List<SkillObject> skills)
-            : base(
-                "Опыт навыка",
-                skills.Select(
-                    skill => skill.Name.ToString()))
-        {
-            _skills = skills;
         }
 
         [DataSourceProperty]
         public override bool IsSkillAdder => true;
 
         [DataSourceProperty]
-        public string InputText
+        public override string SkillActionButtonText
+            => "Добавить";
+
+        public override void ExecuteSkillAction()
         {
-            get
-            {
-                return _inputText;
-            }
+            SkillObject skill = SelectedSkill;
 
-            set
-            {
-                if (_inputText == value)
-                    return;
-
-                _inputText = value;
-
-                OnPropertyChanged(nameof(InputText));
-            }
-        }
-
-        private static List<SkillObject>
-            GetAvailableSkills()
-        {
-            if (Game.Current == null)
-            {
-                return new List<SkillObject>();
-            }
-
-            return Game.Current.ObjectManager
-                .GetObjectTypeList<SkillObject>()
-                .Where(skill =>
-                    skill != null &&
-                    skill.Name != null)
-                .ToList();
-        }
-
-        public void ExecuteAddXp()
-        {
-            if (Campaign.Current == null ||
-                Hero.MainHero == null)
-            {
+            if (skill == null)
                 return;
-            }
-
-            int index = DropdownSelectedIndex;
-
-            if (index < 0 || index >= _skills.Count)
-            {
-                return;
-            }
 
             if (!int.TryParse(
                     InputText,
@@ -93,11 +38,9 @@ namespace CrownCheatV2.UI.Components
                 return;
             }
 
-            SkillObject selectedSkill = _skills[index];
-
             string result =
                 SkillExperienceAction.AddExperience(
-                    selectedSkill,
+                    skill,
                     experience);
 
             InformationManager.DisplayMessage(

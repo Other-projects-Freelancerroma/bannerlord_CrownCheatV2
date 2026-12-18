@@ -39,6 +39,10 @@ namespace CrownCheatV2.UI.Components
         public virtual bool IsPerkResetter => false;
 
         [DataSourceProperty]
+        public virtual bool IsSkillAction
+            => IsSkillAdder || IsPerkResetter;
+
+        [DataSourceProperty]
         public virtual bool IsAgeManager => false;
 
         [DataSourceProperty]

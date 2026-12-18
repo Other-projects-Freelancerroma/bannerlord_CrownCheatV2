@@ -130,8 +130,10 @@
     <Compile Include="Core\CheatLogger.cs" />
     <Compile Include="Core\PatchManager.cs" />
     <Compile Include="Logic\Actions\CharacterPointsAction.cs" />
+    <Compile Include="Logic\Actions\PairedPerksAction.cs" />
     <Compile Include="Logic\Actions\PartyWoundAction.cs" />
     <Compile Include="Logic\Actions\SkillExperienceAction.cs" />
+    <Compile Include="Logic\Actions\SkillPerkResetAction.cs" />
     <Compile Include="Logic\Behaviors\BattleLootBehavior.cs" />
     <Compile Include="Logic\Behaviors\BattleLootMissionBehavior.cs" />
     <Compile Include="Logic\Behaviors\BattlePartyProtectionBehavior.cs" />
@@ -173,9 +175,12 @@
     <Compile Include="UI\Components\HeaderVM.cs" />
     <Compile Include="UI\Components\ItemVM.cs" />
     <Compile Include="UI\Components\OptionVM.cs" />
+    <Compile Include="UI\Components\PairedPerksVM.cs" />
     <Compile Include="UI\Components\PartyWoundActionVM.cs" />
     <Compile Include="UI\Components\PlayerIllnessOptionVM.cs" />
+    <Compile Include="UI\Components\SkillActionVM.cs" />
     <Compile Include="UI\Components\SkillExperienceVM.cs" />
+    <Compile Include="UI\Components\SkillPerkResetVM.cs" />
     <Compile Include="UI\Components\SliderVM.cs" />
     <Compile Include="UI\CrownCheatGlobalLayer.cs" />
     <Compile Include="UI\CrownCheatUI.cs" />
