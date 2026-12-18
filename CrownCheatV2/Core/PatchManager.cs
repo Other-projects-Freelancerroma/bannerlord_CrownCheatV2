@@ -310,6 +310,8 @@ namespace CrownCheatV2.Core
 
             InstallBattlePatches();
 
+            InstallNavalPatches();
+
             UpdateStatusMessage();
 
             CheatLogger.Info(
@@ -539,7 +541,8 @@ namespace CrownCheatV2.Core
                    IsBattleCleaveAvailable &&
                    IsBattleInfiniteAmmoAvailable &&
                    IsBattleSiegeAmmoAvailable &&
-                   IsBattleStealthAvailable;
+                   IsBattleStealthAvailable &&
+                   IsNavalShipInvulnerabilityAvailable;
         }
 
         // ==========================================

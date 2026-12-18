@@ -149,7 +149,13 @@ namespace CrownCheatV2.Settings
 
                 { "Global_AlwaysPersuade", "false" },
                 { "Global_NoRelationLoss", "false" },
-                { "Global_NoCrime", "false" }
+                { "Global_NoCrime", "false" },
+
+                // ==========================
+                // ФЛОТ
+                // ==========================
+
+                { "Naval_ShipInvulnerability", "false" },
             };
         }
 

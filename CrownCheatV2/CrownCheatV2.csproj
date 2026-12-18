@@ -129,11 +129,14 @@
   <ItemGroup>
     <Compile Include="Core\CheatLogger.cs" />
     <Compile Include="Core\PatchManager.cs" />
+    <Compile Include="Core\PatchManager.Naval.cs" />
     <Compile Include="Core\PatchManager.World.cs" />
     <Compile Include="Logic\Actions\CharacterPointsAction.cs" />
     <Compile Include="Logic\Actions\ClanHeroAction.cs" />
     <Compile Include="Logic\Actions\CompanionRecruitAction.cs" />
     <Compile Include="Logic\Actions\CrimeRatingResetAction.cs" />
+    <Compile Include="Logic\Actions\FigureheadUnlockAction.cs" />
+    <Compile Include="Logic\Actions\LordRelationAction.cs" />
     <Compile Include="Logic\Actions\PairedPerksAction.cs" />
     <Compile Include="Logic\Actions\PartyWoundAction.cs" />
     <Compile Include="Logic\Actions\SettlementTransferAction.cs" />
@@ -162,6 +165,7 @@
     <Compile Include="Logic\Patches\Kingdom\FreeVotingPatch.cs" />
     <Compile Include="Logic\Patches\Kingdom\KingdomActionCostsPatch.cs" />
     <Compile Include="Logic\Patches\Kingdom\KingdomAffordabilityPatch.cs" />
+    <Compile Include="Logic\Patches\Naval\NavalShipInvulnerabilityPatch.cs" />
     <Compile Include="Logic\Patches\Party\PartyAutoBattlePatch.cs" />
     <Compile Include="Logic\Patches\Party\PartyEscapeAvailabilityPatch.cs" />
     <Compile Include="Logic\Patches\Party\PartyEscapeLossesPatch.cs" />
@@ -187,8 +191,10 @@
     <Compile Include="UI\Components\CrimeManagerVM.cs" />
     <Compile Include="UI\Components\DropdownLayout.cs" />
     <Compile Include="UI\Components\DropdownVM.cs" />
+    <Compile Include="UI\Components\FigureheadUnlockVM.cs" />
     <Compile Include="UI\Components\HeaderVM.cs" />
     <Compile Include="UI\Components\ItemVM.cs" />
+    <Compile Include="UI\Components\LordRelationManagerVM.cs" />
     <Compile Include="UI\Components\OptionVM.cs" />
     <Compile Include="UI\Components\PairedPerksVM.cs" />
     <Compile Include="UI\Components\PartyWoundActionVM.cs" />
@@ -207,6 +213,7 @@
     <Compile Include="UI\Tabs\BattleTabVM.cs" />
     <Compile Include="UI\Tabs\KingdomTabVM.cs" />
     <Compile Include="UI\Tabs\ClanTabVM.cs" />
+    <Compile Include="UI\Tabs\NavalTabVM.cs" />
     <Compile Include="UI\Tabs\PartyTabVM.cs" />
     <Compile Include="UI\Tabs\PlayerTabVM.cs" />
     <Compile Include="UI\Tabs\WorldTabVM.cs" />

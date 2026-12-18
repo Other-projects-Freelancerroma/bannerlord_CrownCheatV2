@@ -136,8 +136,7 @@ namespace CrownCheatV2.UI.ViewModels
                 // ==================================
 
                 case CheatTabId.Naval:
-                    Items.Add(
-                        new HeaderVM("Морские механики"));
+                    NavalTabVM.Build(Items);
                     break;
 
                 // ==================================
