@@ -1,6 +1,10 @@
 ﻿using System;
+
 using CrownCheatV2.Core;
 using CrownCheatV2.UI.ViewModels;
+
+using TaleWorlds.CampaignSystem;
+using TaleWorlds.CampaignSystem.GameState;
 using TaleWorlds.Core;
 using TaleWorlds.Engine.GauntletUI;
 using TaleWorlds.GauntletUI.Data;
@@ -27,12 +31,32 @@ namespace CrownCheatV2.UI
 
         private static bool _stateDisabled;
 
+        // ==========================================
+        // АВТОМАТИЧЕСКИЙ ВОЗВРАТ ИЗ КАТАЛОГОВ
+        // ==========================================
+
+        private static Campaign _returnCampaign;
+
+        private static MapState _returnMapState;
+
+        private static GameState _catalogState;
+
+        private static float _catalogOpenTimeout;
+
+        private const float CatalogOpenTimeout = 3f;
+
         public static bool IsOpen => _globalLayer != null;
+
+        // ==========================================
+        // ОТКРЫТИЕ ЧИТ-МЕНЮ
+        // ==========================================
 
         public static void Open()
         {
             if (IsOpen)
                 return;
+
+            CancelCatalogReturn();
 
             try
             {
@@ -69,7 +93,8 @@ namespace CrownCheatV2.UI
 
                 ScreenManager.TrySetFocus(layer);
 
-                _stateManager = GameStateManager.Current;
+                _stateManager =
+                    GameStateManager.Current;
 
                 if (_stateManager != null)
                 {
@@ -103,19 +128,219 @@ namespace CrownCheatV2.UI
             }
         }
 
+        // ==========================================
+        // ОТКРЫТИЕ ВАНИЛЬНОГО КАТАЛОГА
+        // ==========================================
+
+        internal static void OpenCatalog(
+            Action openScreen)
+        {
+            if (openScreen == null)
+                return;
+
+            Campaign campaign =
+                Campaign.Current;
+
+            MapState mapState =
+                GameStateManager.Current?.ActiveState
+                    as MapState;
+
+            if (campaign == null ||
+                mapState == null)
+            {
+                throw new InvalidOperationException(
+                    "Каталог доступен только на глобальной карте.");
+            }
+
+            CancelCatalogReturn();
+
+            // Закрываем чит-меню и освобождаем
+            // его фокус перед открытием экрана игры.
+
+            Close();
+
+            try
+            {
+                openScreen();
+
+                // Запоминаем исходную кампанию
+                // и состояние глобальной карты.
+
+                _returnCampaign = campaign;
+                _returnMapState = mapState;
+
+                _catalogOpenTimeout =
+                    CatalogOpenTimeout;
+
+                GameState activeState =
+                    GameStateManager.Current?.ActiveState;
+
+                // Если экран уже открылся,
+                // сразу запоминаем его состояние.
+
+                if (IsCatalogState(activeState))
+                {
+                    _catalogState = activeState;
+                }
+
+                CheatLogger.Info(
+                    "Ожидается возврат из каталога.");
+            }
+            catch
+            {
+                CancelCatalogReturn();
+
+                throw;
+            }
+        }
+
+        // ==========================================
+        // ПРОВЕРКА ВОЗВРАТА ИЗ КАТАЛОГА
+        // ==========================================
+
+        internal static bool UpdateCatalogReturn(
+            float dt,
+            bool isMapScreen)
+        {
+            // Если каталог не открывали,
+            // никаких дополнительных действий.
+
+            if (_returnCampaign == null)
+                return false;
+
+            if (Campaign.Current !=
+                    _returnCampaign ||
+                IsOpen)
+            {
+                CancelCatalogReturn();
+
+                return false;
+            }
+
+            GameState activeState =
+                GameStateManager.Current?.ActiveState;
+
+            // Ожидаем фактического открытия
+            // магазина или экрана набора войск.
+
+            if (_catalogState == null)
+            {
+                if (IsCatalogState(activeState))
+                {
+                    _catalogState = activeState;
+                }
+                else
+                {
+                    if (dt > 0f)
+                    {
+                        _catalogOpenTimeout -= dt;
+                    }
+
+                    if (_catalogOpenTimeout <= 0f)
+                    {
+                        CheatLogger.Warning(
+                            "Каталог не открылся. "
+                            + "Автоматический возврат отменён.");
+
+                        CancelCatalogReturn();
+                    }
+                }
+
+                return false;
+            }
+
+            // Не открываем меню, пока ванильный
+            // экран ещё остаётся активным.
+
+            if (ReferenceEquals(
+                    activeState,
+                    _catalogState))
+            {
+                return false;
+            }
+
+            // При смене состояния карты не
+            // восстанавливаем старый запрос.
+
+            if (activeState is MapState &&
+                !ReferenceEquals(
+                    activeState,
+                    _returnMapState))
+            {
+                CancelCatalogReturn();
+
+                return false;
+            }
+
+            // Возвращаемся строго в исходное
+            // состояние глобальной карты.
+
+            if (!ReferenceEquals(
+                    activeState,
+                    _returnMapState) ||
+                !isMapScreen)
+            {
+                return false;
+            }
+
+            // Сначала очищаем запрос, чтобы
+            // возврат не произошёл повторно.
+
+            CancelCatalogReturn();
+
+            CheatLogger.Info(
+                "Возврат из каталога в чит-меню.");
+
+            Open();
+
+            return IsOpen;
+        }
+
+        private static bool IsCatalogState(
+            GameState state)
+        {
+            return state is InventoryState
+                || state is PartyState;
+        }
+
+        // ==========================================
+        // ОТМЕНА АВТОМАТИЧЕСКОГО ВОЗВРАТА
+        // ==========================================
+
+        internal static void CancelCatalogReturn()
+        {
+            _returnCampaign = null;
+
+            _returnMapState = null;
+
+            _catalogState = null;
+
+            _catalogOpenTimeout = 0f;
+        }
+
+        // ==========================================
+        // ЗАКРЫТИЕ ЧИТ-МЕНЮ
+        // ==========================================
+
         public static void Close()
         {
-            CrownCheatGlobalLayer globalLayer = _globalLayer;
+            CrownCheatGlobalLayer globalLayer =
+                _globalLayer;
 
-            GauntletMovieIdentifier movie = _movie;
+            GauntletMovieIdentifier movie =
+                _movie;
 
-            GameStateManager stateManager = _stateManager;
+            GameStateManager stateManager =
+                _stateManager;
 
-            bool layerRegistered = _layerRegistered;
+            bool layerRegistered =
+                _layerRegistered;
 
-            bool stateDisabled = _stateDisabled;
+            bool stateDisabled =
+                _stateDisabled;
 
-            bool pausedByUs = _isPausedByUs;
+            bool pausedByUs =
+                _isPausedByUs;
 
             _globalLayer = null;
             _movie = null;
@@ -160,7 +385,8 @@ namespace CrownCheatV2.UI
                             true));
                 }
 
-                if (stateDisabled && stateManager != null)
+                if (stateDisabled &&
+                    stateManager != null)
                 {
                     TryCleanup(
                         "Восстановление игрового состояния",

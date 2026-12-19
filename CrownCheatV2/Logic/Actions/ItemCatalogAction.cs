@@ -84,8 +84,7 @@ namespace CrownCheatV2.Logic.Actions
                 yield break;
 
             // Специальная группа стартовой
-            // экипировки спутников не используется
-            // в обычном каталоге качества.
+            // экипировки спутников.
 
             if (group.StringId == "companion")
                 yield break;
@@ -249,15 +248,15 @@ namespace CrownCheatV2.Logic.Actions
 
                 InformationManager.HideTooltip();
 
-                CrownCheatUI.Close();
+                // Открываем штатный игровой инвентарь
+                // с последующим возвратом в чит-меню.
 
-                // Штатный игровой инвентарь
-                // в режиме получения предметов.
-
-                InventoryScreenHelper.OpenScreenAsReceiveItems(
-                    roster,
-                    new TextObject("Магазин предметов"),
-                    null);
+                CrownCheatUI.OpenCatalog(
+                    () => InventoryScreenHelper
+                        .OpenScreenAsReceiveItems(
+                            roster,
+                            new TextObject("Магазин предметов"),
+                            null));
 
                 CheatLogger.Info(
                     "Item catalog opened. Variants: " +

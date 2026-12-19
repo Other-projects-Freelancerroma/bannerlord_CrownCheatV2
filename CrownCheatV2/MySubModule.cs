@@ -151,13 +151,14 @@ namespace CrownCheatV2
         // ОБНОВЛЕНИЕ ПРИЛОЖЕНИЯ
         // ==========================================
 
-        protected override void OnApplicationTick(
-            float dt)
+        protected override void OnApplicationTick(float dt)
         {
             base.OnApplicationTick(dt);
 
             if (Campaign.Current == null)
             {
+                CrownCheatUI.CancelCatalogReturn();
+
                 if (CrownCheatUI.IsOpen)
                 {
                     CrownCheatUI.Close();
@@ -165,10 +166,6 @@ namespace CrownCheatV2
 
                 return;
             }
-
-            // ======================================
-            // ОТЛОЖЕННАЯ ИНИЦИАЛИЗАЦИЯ БИТВЫ
-            // ======================================
 
             if (PatchManager.IsInitialized &&
                 !PatchManager.BattleInitializationAttempted &&
@@ -180,9 +177,12 @@ namespace CrownCheatV2
                 PatchManager.InitializeBattlePatches();
             }
 
-            // ======================================
-            // ОТКРЫТИЕ И ЗАКРЫТИЕ МЕНЮ
-            // ======================================
+            if (CrownCheatUI.UpdateCatalogReturn(
+                dt,
+                ScreenManager.TopScreen is MapScreen))
+            {
+                return;
+            }
 
             if (!Input.IsKeyPressed(InputKey.F11))
                 return;
@@ -190,7 +190,6 @@ namespace CrownCheatV2
             if (CrownCheatUI.IsOpen)
             {
                 CrownCheatUI.Close();
-
                 return;
             }
 

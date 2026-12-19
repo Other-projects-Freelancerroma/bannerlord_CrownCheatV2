@@ -96,9 +96,6 @@ namespace CrownCheatV2.Logic.Actions
                         culture.Name.ToString())
                     .ToList();
 
-            // Используем штатный список кланов
-            // текущей кампании.
-
             List<Clan> clans =
                 Clan.All
                     .Where(clan =>
@@ -132,8 +129,8 @@ namespace CrownCheatV2.Logic.Actions
                         culture.EliteBasicTroop
                     };
 
-                // Морские подразделения, которые
-                // находятся вне обычных деревьев.
+                // Морские подразделения вне
+                // обычных деревьев развития.
 
                 roots.AddRange(
                     allTroops.Where(troop =>
@@ -174,9 +171,6 @@ namespace CrownCheatV2.Logic.Actions
 
                 // Только специальные подразделения,
                 // принадлежащие этому малому клану.
-                //
-                // Не используем BasicTroop и шаблон
-                // обычного отряда клана.
 
                 if (clan.MinorFactionCharacterTemplates
                     == null)
@@ -209,9 +203,6 @@ namespace CrownCheatV2.Logic.Actions
                 new HashSet<string>(
                     StringComparer.Ordinal);
 
-            // Сначала берём непосредственный
-            // состав отрядов бандитских кланов.
-
             foreach (Clan clan in clans)
             {
                 if (!clan.IsBanditFaction)
@@ -237,8 +228,7 @@ namespace CrownCheatV2.Logic.Actions
                 }
             }
 
-            // Затем добавляем остальных бандитов
-            // и пиратов, ещё не вошедших в каталог.
+            // Остальные бандиты и пираты.
 
             var remainingBandits =
                 allTroops.Where(troop =>
@@ -398,8 +388,7 @@ namespace CrownCheatV2.Logic.Actions
                     "Прочие бойцы",
                     "Культура");
 
-            // Здесь остаются только видимые
-            // игровые боевые подразделения,
+            // Только видимые игровые подразделения,
             // не вошедшие в другие категории.
 
             AddOriginsByCulture(
@@ -764,10 +753,7 @@ namespace CrownCheatV2.Logic.Actions
                 }
 
                 // Создаём временный список войск.
-                //
-                // Не создаём MobileParty.
-                // Не добавляем бойцов напрямую
-                // в основной отряд игрока.
+                // Основной отряд пока не изменяем.
 
                 TroopRoster roster =
                     TroopRoster.CreateDummyTroopRoster();
@@ -787,15 +773,15 @@ namespace CrownCheatV2.Logic.Actions
 
                 InformationManager.HideTooltip();
 
-                CrownCheatUI.Close();
+                // Открываем ванильный экран получения
+                // бойцов с возвратом в чит-меню.
 
-                // Открываем ванильный экран
-                // получения бойцов.
-
-                PartyScreenHelper.OpenScreenAsReceiveTroops(
-                    roster,
-                    new TextObject("Набор войск"),
-                    null);
+                CrownCheatUI.OpenCatalog(
+                    () => PartyScreenHelper
+                        .OpenScreenAsReceiveTroops(
+                            roster,
+                            new TextObject("Набор войск"),
+                            null));
 
                 CheatLogger.Info(
                     "Troop catalog opened. Types: "
