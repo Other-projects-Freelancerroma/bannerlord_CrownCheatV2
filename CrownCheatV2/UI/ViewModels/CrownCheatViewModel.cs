@@ -158,13 +158,7 @@ namespace CrownCheatV2.UI.ViewModels
 
                 case CheatTabId.Settings:
                     Items.Add(
-                        new HeaderVM("Диагностика"));
-
-                    Items.Add(
-                        new OptionVM(
-                            "Тест сохранения настроек",
-                            "Проверка работы галочек и файла настроек.",
-                            "UI_TestToggle"));
+                        new HeaderVM("Настройки"));
 
                     break;
             }
