@@ -2,6 +2,9 @@
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Globalization;
+
+using CrownCheatV2.Logic.Behaviors;
+using CrownCheatV2.Logic.Patches.Player;
 using CrownCheatV2.Core;
 
 namespace CrownCheatV2.Settings
@@ -275,6 +278,134 @@ namespace CrownCheatV2.Settings
                 }
 
                 SaveInternal();
+            }
+        }
+
+        // ==========================================
+        // ПОЛУЧЕНИЕ ТЕКУЩЕЙ КОНФИГУРАЦИИ
+        // ==========================================
+
+        internal static Dictionary<string, string> GetSnapshot()
+        {
+            Initialize();
+
+            lock (SyncRoot)
+            {
+                return new Dictionary<string, string>(
+                    _settings,
+                    StringComparer.Ordinal);
+            }
+        }
+
+        // ==========================================
+        // СБРОС ВСЕХ ЧИТОВ
+        // ==========================================
+
+        public static bool ResetAll()
+        {
+            return ApplyConfiguration(null);
+        }
+
+        // ==========================================
+        // ПРИМЕНЕНИЕ КОНФИГУРАЦИИ
+        // ==========================================
+
+        internal static bool ApplyConfiguration(
+            IDictionary<string, string> configuration)
+        {
+            Initialize();
+
+            // Начинаем с полностью ванильной
+            // конфигурации.
+
+            var nextSettings =
+                CheatRegistry.CreateDefaults();
+
+            if (configuration != null)
+            {
+                foreach (var pair in configuration)
+                {
+                    if (!CheatRegistry.TryGet(
+                            pair.Key,
+                            out CheatDefinition definition))
+                    {
+                        continue;
+                    }
+
+                    nextSettings[pair.Key] =
+                        definition.Normalize(pair.Value);
+                }
+            }
+
+            // ======================================
+            // ОБРАБОТКА ЗАМОРОЗКИ ВОЗРАСТА
+            // ======================================
+
+            PlayerAgeBehavior ageBehavior =
+                PlayerAgeBehavior.GetCurrent();
+
+            bool oldNoAging =
+                Get(PlayerAgeBehavior.NoAgingKey);
+
+            bool newNoAging =
+                nextSettings[PlayerAgeBehavior.NoAgingKey] ==
+                "true";
+
+            // Перед выключением сохраняем точный
+            // замороженный возраст персонажа.
+
+            if (oldNoAging &&
+                !newNoAging &&
+                ageBehavior != null)
+            {
+                ageBehavior.RefreshAge();
+            }
+
+            // ======================================
+            // ЗАМЕНА ВСЕХ НАСТРОЕК
+            // ======================================
+
+            lock (SyncRoot)
+            {
+                _settings = nextSettings;
+
+                _savePending = true;
+            }
+
+            try
+            {
+                // Актуализируем состояние заморозки
+                // после применения конфигурации.
+
+                if (oldNoAging != newNoAging &&
+                    ageBehavior != null)
+                {
+                    ageBehavior.RefreshAge();
+                }
+
+                // При загрузке конфигурации с защитой
+                // от болезни учитываем уже начавшуюся
+                // смертельную болезнь.
+
+                if (PatchManager.IsPlayerIllnessAvailable &&
+                    Get(PlayerIllnessPatch.SettingKey))
+                {
+                    PlayerIllnessPatch.ClearExistingIllness();
+                }
+            }
+            finally
+            {
+                // Все настройки записываются
+                // одной операцией.
+
+                SaveSettings();
+            }
+
+            lock (SyncRoot)
+            {
+                // Возвращаем результат сохранения.
+
+                return !_savePending;
             }
         }
 

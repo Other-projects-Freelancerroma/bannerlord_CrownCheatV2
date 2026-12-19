@@ -115,6 +115,16 @@ namespace CrownCheatV2.UI.Components
         public virtual bool IsItemCatalog => false;
 
         // ==========================================
+        // НАСТРОЙКИ
+        // ==========================================
+
+        [DataSourceProperty]
+        public virtual bool IsSettingsManager => false;
+
+        [DataSourceProperty]
+        public virtual bool IsProfileManager => false;
+
+        // ==========================================
         // ВСПЛЫВАЮЩИЕ ПОДСКАЗКИ
         // ==========================================
 

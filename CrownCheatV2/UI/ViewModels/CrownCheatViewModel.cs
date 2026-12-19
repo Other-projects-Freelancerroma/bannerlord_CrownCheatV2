@@ -157,9 +157,7 @@ namespace CrownCheatV2.UI.ViewModels
                 // ==================================
 
                 case CheatTabId.Settings:
-                    Items.Add(
-                        new HeaderVM("Настройки"));
-
+                    SettingsTabVM.Build(Items);
                     break;
             }
 

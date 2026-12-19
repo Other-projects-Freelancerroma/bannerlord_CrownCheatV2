@@ -191,11 +191,13 @@
     <Compile Include="MySubModule.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />
     <Compile Include="Settings\CheatDefinition.cs" />
+    <Compile Include="Settings\CheatProfileStorage.cs" />
     <Compile Include="Settings\CheatRegistry.cs" />
     <Compile Include="Settings\CheatSettings.cs" />
     <Compile Include="Settings\SettingsStorage.cs" />
     <Compile Include="UI\Components\AgeManagerVM.cs" />
     <Compile Include="UI\Components\CharacterPointsVM.cs" />
+    <Compile Include="UI\Components\CheatProfilesVM.cs" />
     <Compile Include="UI\Components\ClanHeroManagerVM.cs" />
     <Compile Include="UI\Components\CrimeManagerVM.cs" />
     <Compile Include="UI\Components\DropdownLayout.cs" />
@@ -209,6 +211,7 @@
     <Compile Include="UI\Components\PairedPerksVM.cs" />
     <Compile Include="UI\Components\PartyWoundActionVM.cs" />
     <Compile Include="UI\Components\PlayerIllnessOptionVM.cs" />
+    <Compile Include="UI\Components\SettingsManagerVM.cs" />
     <Compile Include="UI\Components\SettlementTransferVM.cs" />
     <Compile Include="UI\Components\SkillActionVM.cs" />
     <Compile Include="UI\Components\SkillExperienceVM.cs" />
@@ -227,6 +230,7 @@
     <Compile Include="UI\Tabs\NavalTabVM.cs" />
     <Compile Include="UI\Tabs\PartyTabVM.cs" />
     <Compile Include="UI\Tabs\PlayerTabVM.cs" />
+    <Compile Include="UI\Tabs\SettingsTabVM.cs" />
     <Compile Include="UI\Tabs\WorldTabVM.cs" />
     <Compile Include="UI\ViewModels\CrownCheatViewModel.cs" />
     <Compile Include="UI\ViewModels\TabVM.cs" />
