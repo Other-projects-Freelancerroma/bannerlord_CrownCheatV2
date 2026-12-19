@@ -18,7 +18,17 @@ namespace CrownCheatV2.UI.Tabs
             items.Add(
                 new HeaderVM("Внутренняя политика"));
 
-            if (PatchManager.IsFreeVotingAvailable)
+            // Проверяем все группы патчей
+            // бесконечного влияния.
+
+            bool infiniteInfluenceAvailable =
+                PatchManager.IsFreeVotingAvailable &&
+                PatchManager.IsFreeProposalAvailable &&
+                PatchManager.IsKingdomActionCostsAvailable &&
+                PatchManager.IsArmyInfluenceAvailable &&
+                PatchManager.IsKingdomAffordabilityAvailable;
+
+            if (infiniteInfluenceAvailable)
             {
                 items.Add(
                     new OptionVM(
@@ -33,6 +43,10 @@ namespace CrownCheatV2.UI.Tabs
                     new HeaderVM(
                         "Бесконечное влияние недоступно"));
             }
+
+            // ======================================
+            // АБСОЛЮТНАЯ ПОДДЕРЖКА
+            // ======================================
 
             if (PatchManager.IsAbsoluteSupportAvailable)
             {
@@ -49,6 +63,10 @@ namespace CrownCheatV2.UI.Tabs
                     new HeaderVM(
                         "Абсолютная поддержка недоступна"));
             }
+
+            // ======================================
+            // ЕЖЕДНЕВНЫЙ ПРИРОСТ ВЛИЯНИЯ
+            // ======================================
 
             if (PatchManager.IsDailyInfluenceAvailable)
             {

@@ -525,7 +525,9 @@ namespace CrownCheatV2.Core
                    IsPartyHideoutAvailable &&
                    IsNoRelationLossAvailable &&
                    IsAlwaysPersuadeAvailable &&
-                   IsNoCrimeAvailable;
+                   IsNoCrimeAvailable &&
+                   IsTradeExperienceAvailable &&
+                   IsNoTradePenaltyAvailable;
         }
 
         // ==========================================
