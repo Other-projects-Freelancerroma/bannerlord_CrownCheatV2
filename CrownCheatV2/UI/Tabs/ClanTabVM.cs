@@ -22,11 +22,11 @@ namespace CrownCheatV2.UI.Tabs
             items.Add(new ClanHeroManagerVM(true));
 
             // ======================================
-            // БЕЗОПАСНОСТЬ ОТРЯДОВ
+            // БЕЗОПАСНОСТЬ КЛАНА
             // ======================================
 
             items.Add(
-                new HeaderVM("Безопасность отрядов"));
+                new HeaderVM("Безопасность клана"));
 
             if (PatchManager.IsClanPartyProtectionAvailable)
             {
@@ -51,6 +51,27 @@ namespace CrownCheatV2.UI.Tabs
                 items.Add(
                     new HeaderVM(
                         "Защита отрядов недоступна"));
+            }
+
+            // Защита деревень подключается независимо
+            // от защиты отрядов и караванов.
+
+            if (PatchManager.IsClanVillageProtectionAvailable)
+            {
+                items.Add(
+                    new OptionVM(
+                        "Безопасные деревни",
+                        "Вражеские отряды не выбирают деревни " +
+                        "вашего клана целью набега и не начинают " +
+                        "их разграбление. Уже начатые набеги " +
+                        "не прерываются.",
+                        ClanVillageProtectionPatch.SettingKey));
+            }
+            else
+            {
+                items.Add(
+                    new HeaderVM(
+                        "Защита деревень недоступна"));
             }
 
             // ======================================
