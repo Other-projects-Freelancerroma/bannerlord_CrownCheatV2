@@ -6,19 +6,33 @@ namespace CrownCheatV2.UI.Components
     {
         protected string _name;
 
+        // ==========================================
+        // ОСНОВНЫЕ СВОЙСТВА
+        // ==========================================
+
         [DataSourceProperty]
         public string Name
         {
             get => _name;
+
             set
             {
                 if (_name != value)
                 {
                     _name = value;
-                    OnPropertyChanged(nameof(Name));
+
+                    OnPropertyChanged(
+                        nameof(Name));
                 }
             }
         }
+
+        [DataSourceProperty]
+        public virtual bool IsEnabled => true;
+
+        // ==========================================
+        // УНИВЕРСАЛЬНЫЕ ЭЛЕМЕНТЫ
+        // ==========================================
 
         [DataSourceProperty]
         public virtual bool IsHeader => false;
@@ -27,10 +41,23 @@ namespace CrownCheatV2.UI.Components
         public virtual bool IsOption => false;
 
         [DataSourceProperty]
+        public virtual bool IsToggle => false;
+
+        [DataSourceProperty]
         public virtual bool IsSlider => false;
 
         [DataSourceProperty]
         public virtual bool IsInput => false;
+
+        [DataSourceProperty]
+        public virtual bool IsActionButton => false;
+
+        // ==========================================
+        // ПЕРСОНАЖ
+        // ==========================================
+
+        [DataSourceProperty]
+        public virtual bool IsAgeManager => false;
 
         [DataSourceProperty]
         public virtual bool IsSkillAdder => false;
@@ -39,20 +66,12 @@ namespace CrownCheatV2.UI.Components
         public virtual bool IsPerkResetter => false;
 
         [DataSourceProperty]
-        public virtual bool IsSkillAction
-            => IsSkillAdder || IsPerkResetter;
+        public virtual bool IsSkillAction =>
+            IsSkillAdder || IsPerkResetter;
 
-        [DataSourceProperty]
-        public virtual bool IsAgeManager => false;
-
-        [DataSourceProperty]
-        public virtual bool IsActionButton => false;
-
-        [DataSourceProperty]
-        public virtual bool IsCompanionAgeManager => false;
-
-        [DataSourceProperty]
-        public virtual bool IsLordRelationManager => false;
+        // ==========================================
+        // ОТРЯД
+        // ==========================================
 
         [DataSourceProperty]
         public virtual bool IsTroopRecruiter => false;
@@ -60,47 +79,44 @@ namespace CrownCheatV2.UI.Components
         [DataSourceProperty]
         public virtual bool IsWandererRecruiter => false;
 
-        [DataSourceProperty]
-        public virtual bool IsBuildingSpeedManager => false;
+        // ==========================================
+        // КЛАН
+        // ==========================================
 
         [DataSourceProperty]
-        public virtual bool IsSettlementFoodManager => false;
+        public virtual bool IsCompanionAgeManager => false;
 
         [DataSourceProperty]
-        public virtual bool IsSettlementLoyaltyManager => false;
+        public virtual string SelectorLabel =>
+            "Член клана";
+
+        // ==========================================
+        // КОРОЛЕВСТВО
+        // ==========================================
 
         [DataSourceProperty]
-        public virtual bool IsSettlementSecurityManager => false;
+        public virtual bool IsSettlementTransfer => false;
 
-        [DataSourceProperty]
-        public virtual bool IsSettlementProsperityManager => false;
-
-        [DataSourceProperty]
-        public virtual bool IsSettlementMilitiaManager => false;
-
-        [DataSourceProperty]
-        public virtual bool IsSettlementTaxManager => false;
-
-        [DataSourceProperty]
-        public virtual bool IsQuestManager => false;
+        // ==========================================
+        // ОКРУЖЕНИЕ
+        // ==========================================
 
         [DataSourceProperty]
         public virtual bool IsCrimeManager => false;
 
         [DataSourceProperty]
-        public virtual bool IsSettlementTransfer => false;
+        public virtual bool IsLordRelationManager => false;
 
-        [DataSourceProperty]
-        public virtual bool IsEnabled => true;
-
-        [DataSourceProperty]
-        public virtual bool IsToggle => false;
-
-        [DataSourceProperty]
-        public virtual string SelectorLabel => "Член клана";
+        // ==========================================
+        // ПРЕДМЕТЫ
+        // ==========================================
 
         [DataSourceProperty]
         public virtual bool IsItemCatalog => false;
+
+        // ==========================================
+        // ВСПЛЫВАЮЩИЕ ПОДСКАЗКИ
+        // ==========================================
 
         public virtual void ExecuteBeginHint()
         {
