@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Globalization;
 using CrownCheatV2.Core;
 
@@ -14,6 +15,20 @@ namespace CrownCheatV2.Settings
 
         private static bool _initialized;
         private static bool _canSave;
+
+        // ==========================================
+        // ОТЛОЖЕННОЕ СОХРАНЕНИЕ
+        // ==========================================
+
+        private const double SaveDelaySeconds = 0.5;
+        private const double RetryDelaySeconds = 5.0;
+
+        private static bool _savePending;
+        private static long _nextSaveTimestamp;
+
+        // ==========================================
+        // ИНИЦИАЛИЗАЦИЯ
+        // ==========================================
 
         public static void Initialize()
         {
@@ -30,7 +45,8 @@ namespace CrownCheatV2.Settings
 
                     if (exists)
                     {
-                        var loadedSettings = SettingsStorage.Load();
+                        var loadedSettings =
+                            SettingsStorage.Load();
 
                         foreach (var pair in loadedSettings)
                         {
@@ -43,10 +59,13 @@ namespace CrownCheatV2.Settings
 
                     if (!exists)
                     {
+                        _savePending = true;
+
                         SaveInternal();
                     }
 
-                    CheatLogger.Info("Настройки загружены.");
+                    CheatLogger.Info(
+                        "Настройки загружены.");
                 }
                 catch (Exception ex)
                 {
@@ -60,29 +79,27 @@ namespace CrownCheatV2.Settings
             }
         }
 
+        // ==========================================
+        // НАСТРОЙКИ ПО УМОЛЧАНИЮ
+        // ==========================================
+
         private static Dictionary<string, string> CreateDefaults()
         {
             return new Dictionary<string, string>(
                 StringComparer.Ordinal)
             {
-                // ==========================
                 // ПЕРСОНАЖ
-                // ==========================
 
                 { "Player_NoAging", "false" },
                 { "Player_TargetAge", "20" },
                 { "Player_NoFatalIllness", "false" },
 
-                // ==========================
                 // КУЗНЕЧНОЕ ДЕЛО
-                // ==========================
 
                 { "Smithing_InfiniteStamina", "false" },
                 { "Smithing_NoMaterialCost", "false" },
 
-                // ==========================
                 // БИТВА: ПЕРСОНАЖ
-                // ==========================
 
                 { "Player_Invulnerable", "false" },
                 { "Player_MountInvulnerable", "false" },
@@ -93,9 +110,7 @@ namespace CrownCheatV2.Settings
                 { "Player_LootKilledEnemies", "false" },
                 { "Player_StealthMode", "false" },
 
-                // ==========================
                 // БИТВА: ОТРЯД
-                // ==========================
 
                 { "Party_Invulnerable", "false" },
                 { "Party_OneHitKill", "false" },
@@ -103,9 +118,7 @@ namespace CrownCheatV2.Settings
                 { "Party_InfiniteAmmo", "false" },
                 { "Party_InfiniteShipAmmo", "false" },
 
-                // ==========================
                 // ОТРЯД
-                // ==========================
 
                 { "Party_NoFoodConsumption", "false" },
                 { "Party_EnemiesIgnore", "false" },
@@ -115,17 +128,13 @@ namespace CrownCheatV2.Settings
                 { "Party_AlwaysWinAutoBattle", "false" },
                 { "Party_GuaranteedHideoutClear", "false" },
 
-                // ==========================
                 // КЛАН
-                // ==========================
 
                 { "Clan_CaravansSafe", "false" },
                 { "Clan_PartiesSafe", "false" },
                 { "Clan_VillagesSafe", "false" },
 
-                // ==========================
                 // ПОСЕЛЕНИЯ КЛАНА
-                // ==========================
 
                 { "Clan_ConstructionSlider", "0" },
                 { "Clan_ExtraTownFood", "0" },
@@ -135,37 +144,33 @@ namespace CrownCheatV2.Settings
                 { "Clan_ExtraTownMilitia", "0" },
                 { "Clan_SettlementTaxMultiplier", "0" },
 
-                // ==========================
                 // КОРОЛЕВСТВО
-                // ==========================
 
                 { "Kingdom_InfiniteInfluence", "false" },
                 { "Kingdom_AbsoluteSupport", "false" },
                 { "Kingdom_DailyInfluence", "0" },
 
-                // ==========================
                 // ОКРУЖЕНИЕ
-                // ==========================
 
                 { "Global_AlwaysPersuade", "false" },
                 { "Global_NoRelationLoss", "false" },
                 { "Global_NoCrime", "false" },
 
-                // ==========================
                 // ТОРГОВЛЯ
-                // ==========================
 
                 { "Global_TradeExperienceMultiplier", "1" },
                 { "Global_NoTradePenalty", "false" },
 
-                // ==========================
                 // ФЛОТ
-                // ==========================
 
                 { "Naval_ShipInvulnerability", "false" },
                 { "Naval_AllUpgradePieces", "false" },
             };
         }
+
+        // ==========================================
+        // ЧТЕНИЕ ГАЛОЧКИ
+        // ==========================================
 
         public static bool Get(string key)
         {
@@ -183,12 +188,21 @@ namespace CrownCheatV2.Settings
             }
         }
 
+        // ==========================================
+        // ИЗМЕНЕНИЕ ГАЛОЧКИ
+        // ==========================================
+
         public static void Set(string key, bool value)
         {
             SetValue(
                 key,
-                value ? "true" : "false");
+                value ? "true" : "false",
+                true);
         }
+
+        // ==========================================
+        // ЧТЕНИЕ ЧИСЛОВОГО ЗНАЧЕНИЯ
+        // ==========================================
 
         public static int GetInt(
             string key,
@@ -214,17 +228,27 @@ namespace CrownCheatV2.Settings
             return defaultValue;
         }
 
+        // ==========================================
+        // ИЗМЕНЕНИЕ ЧИСЛОВОГО ЗНАЧЕНИЯ
+        // ==========================================
+
         public static void SetInt(string key, int value)
         {
             SetValue(
                 key,
                 value.ToString(
-                    CultureInfo.InvariantCulture));
+                    CultureInfo.InvariantCulture),
+                false);
         }
+
+        // ==========================================
+        // ИЗМЕНЕНИЕ НАСТРОЙКИ
+        // ==========================================
 
         private static void SetValue(
             string key,
-            string value)
+            string value,
+            bool saveImmediately)
         {
             Initialize();
 
@@ -238,15 +262,75 @@ namespace CrownCheatV2.Settings
                     return;
                 }
 
+                // Новое значение сразу доступно
+                // всем игровым патчам.
+
                 _settings[key] = value;
 
-                SaveInternal();
+                _savePending = true;
 
-                CheatLogger.Info(
-                    "Настройка изменена: " +
-                    key + " = " + value);
+                if (saveImmediately)
+                {
+                    // Галочки сохраняются сразу.
+
+                    SaveInternal();
+
+                    CheatLogger.Info(
+                        "Настройка изменена: " +
+                        key + " = " + value);
+                }
+                else
+                {
+                    // Ползунки сохраняются после
+                    // окончания изменения значения.
+
+                    ScheduleSave(
+                        SaveDelaySeconds);
+                }
             }
         }
+
+        // ==========================================
+        // ПЛАНИРОВАНИЕ СОХРАНЕНИЯ
+        // ==========================================
+
+        private static void ScheduleSave(
+            double delaySeconds)
+        {
+            _nextSaveTimestamp =
+                Stopwatch.GetTimestamp() +
+                (long)(delaySeconds *
+                       Stopwatch.Frequency);
+        }
+
+        // ==========================================
+        // ПРОВЕРКА ОТЛОЖЕННОГО СОХРАНЕНИЯ
+        // ==========================================
+
+        public static void UpdatePendingSave()
+        {
+            lock (SyncRoot)
+            {
+                if (!_initialized ||
+                    !_canSave ||
+                    !_savePending)
+                {
+                    return;
+                }
+
+                if (Stopwatch.GetTimestamp() <
+                    _nextSaveTimestamp)
+                {
+                    return;
+                }
+
+                SaveInternal();
+            }
+        }
+
+        // ==========================================
+        // НЕМЕДЛЕННОЕ СОХРАНЕНИЕ
+        // ==========================================
 
         public static void SaveSettings()
         {
@@ -254,9 +338,16 @@ namespace CrownCheatV2.Settings
 
             lock (SyncRoot)
             {
+                if (!_savePending)
+                    return;
+
                 SaveInternal();
             }
         }
+
+        // ==========================================
+        // ЗАПИСЬ НА ДИСК
+        // ==========================================
 
         private static void SaveInternal()
         {
@@ -266,9 +357,24 @@ namespace CrownCheatV2.Settings
             try
             {
                 SettingsStorage.Save(_settings);
+
+                _savePending = false;
+                _nextSaveTimestamp = 0;
+
+                CheatLogger.Info(
+                    "Настройки сохранены.");
             }
             catch (Exception ex)
             {
+                // При временной ошибке записи
+                // сохраняем изменения в памяти
+                // и повторяем попытку позднее.
+
+                _savePending = true;
+
+                ScheduleSave(
+                    RetryDelaySeconds);
+
                 CheatLogger.Error(
                     "Не удалось сохранить настройки.",
                     ex);

@@ -1,5 +1,6 @@
 ﻿using System;
 
+using CrownCheatV2.Settings;
 using CrownCheatV2.Core;
 using CrownCheatV2.UI.ViewModels;
 
@@ -324,6 +325,8 @@ namespace CrownCheatV2.UI
 
         public static void Close()
         {
+            CheatSettings.SaveSettings();
+
             CrownCheatGlobalLayer globalLayer =
                 _globalLayer;
 

@@ -155,6 +155,8 @@ namespace CrownCheatV2
         {
             base.OnApplicationTick(dt);
 
+            CheatSettings.UpdatePendingSave();
+
             if (Campaign.Current == null)
             {
                 CrownCheatUI.CancelCatalogReturn();

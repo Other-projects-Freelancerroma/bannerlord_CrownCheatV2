@@ -52,17 +52,29 @@ namespace CrownCheatV2.Logic.Behaviors
 
         internal static bool IsPlayerHero(Agent agent)
         {
-            if (agent == null || !agent.IsHuman)
+            if (Campaign.Current == null ||
+                agent == null ||
+                !agent.IsHuman)
+            {
                 return false;
+            }
 
-            if (agent == Agent.Main)
-                return true;
+            Hero player = Hero.MainHero;
 
-            CharacterObject playerCharacter =
-                CharacterObject.PlayerCharacter;
+            if (player == null ||
+                player.CharacterObject == null)
+            {
+                return false;
+            }
 
-            return playerCharacter != null &&
-                   agent.Character == playerCharacter;
+            // Проверяем именно главного героя,
+            // а не текущего управляемого агента.
+            //
+            // При передаче управления спутнику
+            // персональные читы ГГ не переносятся.
+
+            return agent.Character ==
+                   player.CharacterObject;
         }
 
         // ==========================================
