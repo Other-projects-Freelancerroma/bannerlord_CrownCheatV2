@@ -152,6 +152,13 @@ namespace CrownCheatV2.Settings
                 { "Global_NoCrime", "false" },
 
                 // ==========================
+                // ТОРГОВЛЯ
+                // ==========================
+
+                { "Global_TradeExperienceMultiplier", "1" },
+                { "Global_NoTradePenalty", "false" },
+
+                // ==========================
                 // ФЛОТ
                 // ==========================
 

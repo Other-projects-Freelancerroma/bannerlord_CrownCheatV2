@@ -90,6 +90,51 @@ namespace CrownCheatV2.UI.Tabs
 
             items.Add(
                 new LordRelationManagerVM());
+
+            // ======================================
+            // ТОРГОВЛЯ
+            // ======================================
+
+            items.Add(
+                new HeaderVM("Торговля"));
+
+            if (PatchManager.IsTradeExperienceAvailable)
+            {
+                items.Add(
+                    new SliderVM(
+                        "Опыт от торговли",
+                        "Множитель опыта торговли главного героя, " +
+                        "получаемого за прибыльные торговые сделки. " +
+                        "1 — ванильное обучение. " +
+                        "Деньги и стоимость товаров не изменяются.",
+                        TradePatch.ExperienceKey,
+                        TradePatch.MinMultiplier,
+                        TradePatch.MaxMultiplier));
+            }
+            else
+            {
+                items.Add(
+                    new HeaderVM(
+                        "Ускоренное обучение торговле недоступно"));
+            }
+
+            if (PatchManager.IsNoTradePenaltyAvailable)
+            {
+                items.Add(
+                    new OptionVM(
+                        "Без торгового штрафа",
+                        "Убирает торговую наценку при покупке " +
+                        "и штраф при продаже товаров главным героем. " +
+                        "Спрос, предложение и рыночные цены " +
+                        "продолжают рассчитываться по ванильным правилам.",
+                        TradePatch.NoPenaltyKey));
+            }
+            else
+            {
+                items.Add(
+                    new HeaderVM(
+                        "Отмена торгового штрафа недоступна"));
+            }
         }
     }
 }

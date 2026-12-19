@@ -187,6 +187,7 @@
     <Compile Include="Logic\Patches\World\AlwaysPersuadePatch.cs" />
     <Compile Include="Logic\Patches\World\NoCrimePatch.cs" />
     <Compile Include="Logic\Patches\World\NoRelationLossPatch.cs" />
+    <Compile Include="Logic\Patches\World\TradePatch.cs" />
     <Compile Include="MySubModule.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />
     <Compile Include="Settings\CheatSettings.cs" />
