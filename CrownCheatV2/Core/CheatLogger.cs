@@ -1,67 +1,155 @@
 ﻿using System;
 using System.IO;
 using System.Text;
+
 using TaleWorlds.Library;
 
 namespace CrownCheatV2.Core
 {
     internal static class CheatLogger
     {
-        private static readonly object SyncRoot = new object();
+        private static readonly object SyncRoot =
+            new object();
 
-        private static string LogPath
+        // ==========================================
+        // ОГРАНИЧЕНИЯ ЖУРНАЛА
+        // ==========================================
+
+        private const long MaximumLogSize =
+            5L * 1024L * 1024L;
+
+        private const int MaximumMessageLength =
+            64 * 1024;
+
+        // ==========================================
+        // ПУТИ К ЖУРНАЛАМ
+        // ==========================================
+
+        private static string LogDirectory
         {
             get
             {
                 return Path.Combine(
                     BasePath.Name,
                     "Modules",
-                    "CrownCheatV2",
+                    "CrownCheatV2");
+            }
+        }
+
+        private static string LogPath
+        {
+            get
+            {
+                return Path.Combine(
+                    LogDirectory,
                     "CrownCheatV2_Log.txt");
             }
         }
 
-        public static void Info(string message)
+        private static string PreviousLogPath
         {
-            Write("INFO", message);
+            get
+            {
+                return Path.Combine(
+                    LogDirectory,
+                    "CrownCheatV2_Log.previous.txt");
+            }
         }
 
-        public static void Warning(string message)
+        // ==========================================
+        // ИНФОРМАЦИЯ
+        // ==========================================
+
+        public static void Info(
+            string message)
         {
-            Write("WARNING", message);
+            Write(
+                "INFO",
+                message);
         }
 
-        public static void Error(string message)
+        // ==========================================
+        // ПРЕДУПРЕЖДЕНИЯ
+        // ==========================================
+
+        public static void Warning(
+            string message)
         {
-            Write("ERROR", message);
+            Write(
+                "WARNING",
+                message);
         }
 
-        public static void Error(string message, Exception exception)
+        // ==========================================
+        // ОШИБКИ
+        // ==========================================
+
+        public static void Error(
+            string message)
         {
             Write(
                 "ERROR",
-                message + Environment.NewLine + exception);
+                message);
         }
 
-        private static void Write(string level, string message)
+        public static void Error(
+            string message,
+            Exception exception)
+        {
+            Write(
+                "ERROR",
+                message +
+                Environment.NewLine +
+                exception);
+        }
+
+        // ==========================================
+        // ЗАПИСЬ В ЖУРНАЛ
+        // ==========================================
+
+        private static void Write(
+            string level,
+            string message)
         {
             try
             {
                 lock (SyncRoot)
                 {
-                    string path = LogPath;
-                    string directory = Path.GetDirectoryName(path);
+                    string directory =
+                        LogDirectory;
 
                     if (!Directory.Exists(directory))
                     {
-                        Directory.CreateDirectory(directory);
+                        Directory.CreateDirectory(
+                            directory);
                     }
 
+                    message =
+                        LimitMessageLength(message);
+
                     string line =
-                        "[" + DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss") + "] " +
-                        "[" + level + "] " +
+                        "[" +
+                        DateTime.Now.ToString(
+                            "yyyy-MM-dd HH:mm:ss") +
+                        "] [" +
+                        level +
+                        "] " +
                         message +
                         Environment.NewLine;
+
+                    string path =
+                        LogPath;
+
+                    // Учитываем размер новой записи,
+                    // а не только текущий размер файла.
+
+                    int lineSize =
+                        Encoding.UTF8.GetByteCount(
+                            line);
+
+                    RotateIfNecessary(
+                        path,
+                        lineSize);
 
                     File.AppendAllText(
                         path,
@@ -71,9 +159,90 @@ namespace CrownCheatV2.Core
             }
             catch
             {
-                // Ошибка записи журнала не должна
-                // приводить к вылету игры.
+                // Ошибка записи или ротации журнала
+                // не должна приводить к вылету игры.
             }
+        }
+
+        // ==========================================
+        // ОГРАНИЧЕНИЕ РАЗМЕРА ОДНОЙ ЗАПИСИ
+        // ==========================================
+
+        private static string LimitMessageLength(
+            string message)
+        {
+            if (message == null)
+                return string.Empty;
+
+            if (message.Length <=
+                MaximumMessageLength)
+            {
+                return message;
+            }
+
+            return message.Substring(
+                       0,
+                       MaximumMessageLength) +
+                   Environment.NewLine +
+                   "[Сообщение сокращено]";
+        }
+
+        // ==========================================
+        // РОТАЦИЯ ЖУРНАЛА
+        // ==========================================
+
+        private static void RotateIfNecessary(
+            string path,
+            int incomingSize)
+        {
+            if (!File.Exists(path))
+                return;
+
+            FileInfo fileInfo =
+                new FileInfo(path);
+
+            long currentSize =
+                fileInfo.Length;
+
+            // Если после добавления новой записи
+            // размер останется допустимым,
+            // продолжаем использовать текущий файл.
+
+            if (currentSize + incomingSize <=
+                MaximumLogSize)
+            {
+                return;
+            }
+
+            string previousPath =
+                PreviousLogPath;
+
+            // ======================================
+            // СОХРАНЕНИЕ ПРЕДЫДУЩЕГО ЖУРНАЛА
+            // ======================================
+
+            if (File.Exists(previousPath))
+            {
+                // Заменяем предыдущий архив
+                // текущим журналом.
+
+                File.Replace(
+                    path,
+                    previousPath,
+                    null);
+            }
+            else
+            {
+                // При первой ротации просто
+                // перемещаем текущий журнал.
+
+                File.Move(
+                    path,
+                    previousPath);
+            }
+
+            // Новый основной журнал будет создан
+            // при следующем File.AppendAllText.
         }
     }
 }

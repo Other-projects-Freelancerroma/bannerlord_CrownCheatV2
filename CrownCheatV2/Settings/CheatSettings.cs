@@ -7,6 +7,8 @@ using CrownCheatV2.Logic.Behaviors;
 using CrownCheatV2.Logic.Patches.Player;
 using CrownCheatV2.Core;
 
+using TaleWorlds.CampaignSystem;
+
 namespace CrownCheatV2.Settings
 {
     public static class CheatSettings
@@ -38,12 +40,6 @@ namespace CrownCheatV2.Settings
                 IntegerValues =
                     new Dictionary<string, int>(
                         StringComparer.Ordinal);
-
-                // Преобразуем настройки только
-                // при создании нового снимка.
-                //
-                // После публикации словари
-                // больше не изменяются.
 
                 foreach (var pair in Values)
                 {
@@ -77,9 +73,19 @@ namespace CrownCheatV2.Settings
         private static readonly object SyncRoot =
             new object();
 
-        private static volatile SettingsSnapshot _snapshot;
+        private static volatile SettingsSnapshot
+            _snapshot;
 
         private static bool _canSave;
+
+        // ==========================================
+        // ИЗМЕНЕНИЯ ПРИ НЕДОСТУПНОМ ФАЙЛЕ
+        // ==========================================
+
+        private static readonly Dictionary<string, string>
+            PendingOverrides =
+                new Dictionary<string, string>(
+                    StringComparer.Ordinal);
 
         // ==========================================
         // ОТЛОЖЕННОЕ СОХРАНЕНИЕ
@@ -93,117 +99,217 @@ namespace CrownCheatV2.Settings
 
         private static long _nextSaveTimestamp;
 
+        private static long _nextLoadTimestamp;
+
         // ==========================================
         // ИНИЦИАЛИЗАЦИЯ
         // ==========================================
 
         public static void Initialize()
         {
-            // После первоначальной загрузки
-            // не выполняем блокировку.
-
             if (_snapshot != null)
                 return;
 
             lock (SyncRoot)
             {
-                // Повторная проверка необходима,
-                // если другой поток уже успел
-                // загрузить настройки.
-
                 if (_snapshot != null)
                     return;
 
-                Dictionary<string, string> settings =
-                    CheatRegistry.CreateDefaults();
-
-                bool needsSave = false;
-
-                try
+                if (TryLoadSettings(
+                        out Dictionary<string, string> settings,
+                        out bool needsSave))
                 {
-                    bool exists =
-                        SettingsStorage.Exists();
-
-                    needsSave = !exists;
-
-                    if (exists)
-                    {
-                        var loadedSettings =
-                            SettingsStorage.Load();
-
-                        foreach (var pair in loadedSettings)
-                        {
-                            // Не загружаем устаревшие
-                            // или неизвестные параметры.
-
-                            if (!CheatRegistry.TryGet(
-                                    pair.Key,
-                                    out CheatDefinition definition))
-                            {
-                                needsSave = true;
-
-                                continue;
-                            }
-
-                            // Проверяем допустимость
-                            // сохранённого значения.
-
-                            string normalized =
-                                definition.Normalize(
-                                    pair.Value);
-
-                            settings[pair.Key] =
-                                normalized;
-
-                            if (normalized != pair.Value)
-                            {
-                                needsSave = true;
-                            }
-                        }
-
-                        if (loadedSettings.Count !=
-                            settings.Count)
-                        {
-                            needsSave = true;
-                        }
-                    }
+                    _snapshot =
+                        new SettingsSnapshot(settings);
 
                     _canSave = true;
-                }
-                catch (Exception ex)
-                {
-                    _canSave = false;
 
-                    CheatLogger.Error(
-                        "Не удалось загрузить настройки.",
-                        ex);
-                }
+                    _savePending = needsSave;
 
-                // Публикуем полностью готовый снимок.
-
-                _snapshot =
-                    new SettingsSnapshot(settings);
-
-                if (_canSave)
-                {
-                    if (needsSave)
+                    if (_savePending)
                     {
-                        _savePending = true;
-
                         SaveInternal();
                     }
 
                     CheatLogger.Info(
                         "Настройки загружены.");
                 }
+                else
+                {
+                    // Если исходный файл недоступен,
+                    // временно используем ванильные
+                    // настройки.
+
+                    _snapshot =
+                        new SettingsSnapshot(
+                            CheatRegistry.CreateDefaults());
+
+                    // Запрещаем запись, пока исходный
+                    // файл не будет успешно прочитан.
+
+                    _canSave = false;
+
+                    _savePending = false;
+
+                    ScheduleLoadRetry();
+
+                    CheatLogger.Warning(
+                        "Временно используются настройки " +
+                        "по умолчанию. Исходный файл " +
+                        "не будет перезаписан.");
+                }
             }
+        }
+
+        // ==========================================
+        // ЗАГРУЗКА И НОРМАЛИЗАЦИЯ НАСТРОЕК
+        // ==========================================
+
+        private static bool TryLoadSettings(
+            out Dictionary<string, string> settings,
+            out bool needsSave)
+        {
+            settings = null;
+
+            needsSave = false;
+
+            try
+            {
+                Dictionary<string, string> loadedSettings =
+                    SettingsStorage.Load(
+                        out bool exists);
+
+                Dictionary<string, string> normalizedSettings =
+                    CheatRegistry.CreateDefaults();
+
+                needsSave = !exists;
+
+                foreach (var pair in loadedSettings)
+                {
+                    // Не загружаем устаревшие
+                    // или неизвестные параметры.
+
+                    if (!CheatRegistry.TryGet(
+                            pair.Key,
+                            out CheatDefinition definition))
+                    {
+                        needsSave = true;
+
+                        continue;
+                    }
+
+                    string normalized =
+                        definition.Normalize(
+                            pair.Value);
+
+                    normalizedSettings[pair.Key] =
+                        normalized;
+
+                    if (normalized != pair.Value)
+                    {
+                        needsSave = true;
+                    }
+                }
+
+                if (loadedSettings.Count !=
+                    normalizedSettings.Count)
+                {
+                    needsSave = true;
+                }
+
+                settings = normalizedSettings;
+
+                return true;
+            }
+            catch (Exception ex)
+            {
+                CheatLogger.Error(
+                    "Не удалось загрузить настройки.",
+                    ex);
+
+                return false;
+            }
+        }
+
+        // ==========================================
+        // ВОССТАНОВЛЕНИЕ ПОСЛЕ ОШИБКИ ЧТЕНИЯ
+        // ==========================================
+
+        private static void TryRecoverLoad(
+            bool ignoreDelay = false)
+        {
+            if (_canSave)
+                return;
+
+            // Не восстанавливаем старые настройки
+            // непосредственно во время кампании.
+            //
+            // Это исключает внезапное включение
+            // ранее сохранённых читов в битве.
+
+            if (Campaign.Current != null)
+                return;
+
+            if (!ignoreDelay &&
+                Stopwatch.GetTimestamp() <
+                _nextLoadTimestamp)
+            {
+                return;
+            }
+
+            if (!TryLoadSettings(
+                    out Dictionary<string, string> settings,
+                    out bool needsSave))
+            {
+                ScheduleLoadRetry();
+
+                return;
+            }
+
+            // Объединяем восстановленные настройки
+            // с изменениями, сделанными пользователем
+            // в период недоступности файла.
+
+            foreach (var pair in PendingOverrides)
+            {
+                if (!settings.TryGetValue(
+                        pair.Key,
+                        out string oldValue) ||
+                    oldValue != pair.Value)
+                {
+                    settings[pair.Key] =
+                        pair.Value;
+
+                    needsSave = true;
+                }
+            }
+
+            // Публикуем новый готовый снимок.
+
+            _snapshot =
+                new SettingsSnapshot(settings);
+
+            PendingOverrides.Clear();
+
+            _canSave = true;
+
+            _savePending = needsSave;
+
+            _nextLoadTimestamp = 0;
+
+            _nextSaveTimestamp = 0;
+
+            CheatLogger.Info(
+                "Доступ к файлу настроек восстановлен. " +
+                "Ожидающие изменения учтены.");
         }
 
         // ==========================================
         // ЧТЕНИЕ ГАЛОЧКИ
         // ==========================================
 
-        public static bool Get(string key)
+        public static bool Get(
+            string key)
         {
             Initialize();
 
@@ -297,45 +403,58 @@ namespace CrownCheatV2.Settings
                 SettingsSnapshot currentSnapshot =
                     _snapshot;
 
-                // Если значение не изменилось,
-                // новый снимок не создаём.
-
-                if (currentSnapshot.Values.TryGetValue(
+                bool valueChanged =
+                    !currentSnapshot.Values.TryGetValue(
                         key,
-                        out string oldValue) &&
-                    oldValue == value)
+                        out string oldValue) ||
+                    oldValue != value;
+
+                // При доступном файле одинаковые
+                // значения не требуют обработки.
+
+                if (!valueChanged &&
+                    _canSave)
                 {
                     return;
                 }
 
-                // Создаём копию текущих настроек.
-                //
-                // Опубликованный снимок никогда
-                // не изменяется напрямую.
+                if (valueChanged)
+                {
+                    Dictionary<string, string> nextSettings =
+                        new Dictionary<string, string>(
+                            currentSnapshot.Values,
+                            StringComparer.Ordinal);
 
-                Dictionary<string, string> nextSettings =
-                    new Dictionary<string, string>(
-                        currentSnapshot.Values,
-                        StringComparer.Ordinal);
+                    nextSettings[key] = value;
 
-                nextSettings[key] = value;
+                    _snapshot =
+                        new SettingsSnapshot(
+                            nextSettings);
+                }
 
-                // Атомарно заменяем весь снимок.
+                // Если первоначальное чтение
+                // не удалось, запоминаем только
+                // явно изменённую настройку.
 
-                _snapshot =
-                    new SettingsSnapshot(nextSettings);
+                if (!_canSave)
+                {
+                    PendingOverrides[key] = value;
+                }
 
                 _savePending = true;
 
                 if (saveImmediately)
                 {
-                    SaveInternal();
+                    if (_canSave)
+                    {
+                        SaveInternal();
+                    }
 
                     CheatLogger.Info(
                         "Настройка изменена: " +
                         key + " = " + value);
                 }
-                else
+                else if (_canSave)
                 {
                     ScheduleSave(
                         SaveDelaySeconds);
@@ -357,7 +476,19 @@ namespace CrownCheatV2.Settings
         }
 
         // ==========================================
-        // ПРОВЕРКА ОТЛОЖЕННОГО СОХРАНЕНИЯ
+        // ПЛАНИРОВАНИЕ ПОВТОРНОГО ЧТЕНИЯ
+        // ==========================================
+
+        private static void ScheduleLoadRetry()
+        {
+            _nextLoadTimestamp =
+                Stopwatch.GetTimestamp() +
+                (long)(RetryDelaySeconds *
+                       Stopwatch.Frequency);
+        }
+
+        // ==========================================
+        // ПРОВЕРКА ОТЛОЖЕННЫХ ОПЕРАЦИЙ
         // ==========================================
 
         public static void UpdatePendingSave()
@@ -367,11 +498,20 @@ namespace CrownCheatV2.Settings
 
             lock (SyncRoot)
             {
-                if (!_canSave ||
-                    !_savePending)
+                // Если исходный файл не удалось
+                // прочитать, сначала пытаемся
+                // восстановить доступ к нему.
+
+                if (!_canSave)
                 {
-                    return;
+                    TryRecoverLoad();
+
+                    if (!_canSave)
+                        return;
                 }
+
+                if (!_savePending)
+                    return;
 
                 if (Stopwatch.GetTimestamp() <
                     _nextSaveTimestamp)
@@ -394,10 +534,6 @@ namespace CrownCheatV2.Settings
 
             SettingsSnapshot snapshot =
                 _snapshot;
-
-            // Возвращаем независимую копию,
-            // чтобы внешние классы не могли
-            // изменить внутренний снимок.
 
             return new Dictionary<string, string>(
                 snapshot.Values,
@@ -422,9 +558,6 @@ namespace CrownCheatV2.Settings
         {
             Initialize();
 
-            // Начинаем с полностью ванильной
-            // конфигурации.
-
             Dictionary<string, string> nextSettings =
                 CheatRegistry.CreateDefaults();
 
@@ -445,8 +578,6 @@ namespace CrownCheatV2.Settings
                 }
             }
 
-            // Заранее создаём готовый снимок.
-
             SettingsSnapshot nextSnapshot =
                 new SettingsSnapshot(nextSettings);
 
@@ -466,9 +597,6 @@ namespace CrownCheatV2.Settings
                     out bool enabled) &&
                 enabled;
 
-            // Перед выключением сохраняем точный
-            // замороженный возраст персонажа.
-
             if (oldNoAging &&
                 !newNoAging &&
                 ageBehavior != null)
@@ -482,18 +610,32 @@ namespace CrownCheatV2.Settings
 
             lock (SyncRoot)
             {
-                // Все настройки становятся
-                // доступными одновременно.
-
                 _snapshot = nextSnapshot;
+
+                // Применение конфигурации или сброс
+                // заменяют все настройки целиком.
+                //
+                // Поэтому при недоступном файле
+                // запоминаем все значения.
+
+                if (!_canSave)
+                {
+                    PendingOverrides.Clear();
+
+                    foreach (var pair in nextSettings)
+                    {
+                        PendingOverrides.Add(
+                            pair.Key,
+                            pair.Value);
+                    }
+                }
 
                 _savePending = true;
             }
 
             try
             {
-                // Актуализируем состояние заморозки
-                // после применения конфигурации.
+                // Актуализируем заморозку возраста.
 
                 if (oldNoAging != newNoAging &&
                     ageBehavior != null)
@@ -501,8 +643,7 @@ namespace CrownCheatV2.Settings
                     ageBehavior.RefreshAge();
                 }
 
-                // При загрузке конфигурации с защитой
-                // от болезни учитываем уже начавшуюся
+                // Учитываем уже начавшуюся
                 // смертельную болезнь.
 
                 if (PatchManager.IsPlayerIllnessAvailable &&
@@ -513,15 +654,13 @@ namespace CrownCheatV2.Settings
             }
             finally
             {
-                // Все настройки записываются
-                // одной операцией.
-
                 SaveSettings();
             }
 
             lock (SyncRoot)
             {
-                return !_savePending;
+                return _canSave &&
+                       !_savePending;
             }
         }
 
@@ -535,6 +674,22 @@ namespace CrownCheatV2.Settings
 
             lock (SyncRoot)
             {
+                // При явном запросе сохранения
+                // разрешаем повторное чтение
+                // без ожидания таймера.
+                //
+                // Ограничение активной кампании
+                // при этом сохраняется.
+
+                if (!_canSave)
+                {
+                    TryRecoverLoad(
+                        ignoreDelay: true);
+
+                    if (!_canSave)
+                        return;
+                }
+
                 if (!_savePending)
                     return;
 
@@ -548,8 +703,11 @@ namespace CrownCheatV2.Settings
 
         private static void SaveInternal()
         {
-            if (!_canSave)
+            if (!_canSave ||
+                !_savePending)
+            {
                 return;
+            }
 
             try
             {
@@ -560,6 +718,7 @@ namespace CrownCheatV2.Settings
                     snapshot.Values);
 
                 _savePending = false;
+
                 _nextSaveTimestamp = 0;
 
                 CheatLogger.Info(
@@ -567,13 +726,19 @@ namespace CrownCheatV2.Settings
             }
             catch (Exception ex)
             {
+                // При ошибке записи не запрещаем
+                // дальнейшее сохранение.
+                //
+                // Все изменения остаются в памяти.
+
                 _savePending = true;
 
                 ScheduleSave(
                     RetryDelaySeconds);
 
                 CheatLogger.Error(
-                    "Не удалось сохранить настройки.",
+                    "Не удалось сохранить настройки. " +
+                    "Будет выполнена повторная попытка.",
                     ex);
             }
         }

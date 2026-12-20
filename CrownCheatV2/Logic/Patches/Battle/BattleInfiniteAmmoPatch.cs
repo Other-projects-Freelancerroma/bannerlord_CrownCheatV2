@@ -26,6 +26,10 @@ namespace CrownCheatV2.Logic.Patches.Battle
         [ThreadStatic]
         private static bool _restoringAmount;
 
+        // ==========================================
+        // СОСТОЯНИЕ МИССИЙ
+        // ==========================================
+
         private static readonly
             ConditionalWeakTable<Mission, RefreshState>
             MissionStates =
@@ -107,9 +111,6 @@ namespace CrownCheatV2.Logic.Patches.Battle
             // определения результата сражения,
             // даже если игрок ещё находится
             // на поле боя.
-            //
-            // Пополняем боеприпасы до момента
-            // фактического завершения миссии.
 
             if (mission.CurrentState !=
                 Mission.State.Continuing)
@@ -118,7 +119,7 @@ namespace CrownCheatV2.Logic.Patches.Battle
             }
 
             // Не изменяем экипировку во время
-            // непосредственной обработки завершения.
+            // непосредственного завершения миссии.
 
             if (mission.MissionIsEnding)
                 return false;
@@ -136,6 +137,12 @@ namespace CrownCheatV2.Logic.Patches.Battle
             bool playerEnabled,
             bool partyEnabled)
         {
+            if (!playerEnabled &&
+                !partyEnabled)
+            {
+                return false;
+            }
+
             if (agent == null ||
                 !agent.IsHuman ||
                 !agent.IsActive())
@@ -148,32 +155,49 @@ namespace CrownCheatV2.Logic.Patches.Battle
 
             // Главный герой имеет отдельную настройку.
 
-            if (BattlePartyProtectionBehavior
-                .IsPlayerHero(agent))
+            if (playerEnabled &&
+                BattlePartyProtectionBehavior
+                    .IsPlayerHero(agent))
             {
-                return playerEnabled;
+                return true;
             }
 
-            // Только бойцы собственного отряда.
+            // IsPartyMember самостоятельно исключает
+            // главного героя из числа бойцов отряда.
 
             return partyEnabled &&
                    BattlePartyProtectionBehavior
                        .IsPartyMember(agent);
         }
 
-        private static bool HasInfiniteAmmo(Agent agent)
+        private static bool HasInfiniteAmmo(
+            Agent agent)
         {
-            if (agent == null ||
-                !IsSupportedMission(agent.Mission))
-            {
+            if (agent == null)
                 return false;
-            }
+
+            // Сначала проверяем настройки.
+            //
+            // Если читы выключены, не выполняем
+            // дополнительные проверки миссии.
 
             bool playerEnabled =
                 CheatSettings.Get(PlayerKey);
 
             bool partyEnabled =
                 CheatSettings.Get(PartyKey);
+
+            if (!playerEnabled &&
+                !partyEnabled)
+            {
+                return false;
+            }
+
+            if (!IsSupportedMission(
+                    agent.Mission))
+            {
+                return false;
+            }
 
             return HasInfiniteAmmo(
                 agent,
@@ -219,19 +243,16 @@ namespace CrownCheatV2.Logic.Patches.Battle
             }
         }
 
-        private static bool IsSupportedConsumable(
+        // ==========================================
+        // ПРОВЕРКА РЕЖИМОВ ИСПОЛЬЗОВАНИЯ
+        // ==========================================
+
+        private static bool HasSupportedAmmoUsage(
             MissionWeapon weapon)
         {
-            if (weapon.IsEmpty ||
-                !weapon.IsAnyConsumable())
-            {
-                return false;
-            }
-
-            // Проверяем все режимы использования.
-            // Это необходимо для оружия, которое
-            // можно одновременно метать и использовать
-            // в ближнем бою.
+            // Вызывается после проверки того,
+            // что предмет не пустой, расходуемый
+            // и действительно требует пополнения.
 
             for (int i = 0; i < weapon.WeaponsCount; i++)
             {
@@ -244,8 +265,11 @@ namespace CrownCheatV2.Logic.Patches.Battle
                     continue;
                 }
 
-                if (IsSupportedAmmo(usage.WeaponClass))
+                if (IsSupportedAmmo(
+                        usage.WeaponClass))
+                {
                     return true;
+                }
             }
 
             return false;
@@ -282,7 +306,8 @@ namespace CrownCheatV2.Logic.Patches.Battle
         // ПОЛНОЕ ПОПОЛНЕНИЕ БОЕПРИПАСОВ
         // ==========================================
 
-        private static void RefillAgentAmmo(Agent agent)
+        private static void RefillAgentAmmo(
+            Agent agent)
         {
             if (agent == null ||
                 agent.Equipment == null)
@@ -301,11 +326,20 @@ namespace CrownCheatV2.Logic.Patches.Battle
                 MissionWeapon weapon =
                     agent.Equipment[slot];
 
-                if (!IsSupportedConsumable(weapon))
+                // Исключаем пустые слоты
+                // и нерасходуемые предметы.
+
+                if (weapon.IsEmpty ||
+                    !weapon.IsAnyConsumable())
+                {
                     continue;
+                }
 
                 short maximumAmount =
                     weapon.ModifiedMaxAmount;
+
+                // Если боеприпасы уже заполнены,
+                // не проверяем режимы использования.
 
                 if (maximumAmount <= 0 ||
                     weapon.Amount >= maximumAmount)
@@ -313,10 +347,110 @@ namespace CrownCheatV2.Logic.Patches.Battle
                     continue;
                 }
 
+                if (!HasSupportedAmmoUsage(weapon))
+                    continue;
+
                 RestoreAmount(
                     agent,
                     slot,
                     maximumAmount);
+            }
+        }
+
+        // ==========================================
+        // ПОПОЛНЕНИЕ БОЕПРИПАСОВ ГЛАВНОГО ГЕРОЯ
+        // ==========================================
+
+        private static void RefillPlayerAmmo(
+            Mission mission)
+        {
+            // В обычной ситуации получаем главного
+            // героя напрямую, без обхода всех агентов.
+
+            Agent playerAgent =
+                Agent.Main;
+
+            if (HasInfiniteAmmo(
+                    playerAgent,
+                    true,
+                    false))
+            {
+                RefillAgentAmmo(
+                    playerAgent);
+
+                return;
+            }
+
+            // Резервный поиск.
+            //
+            // Agent.Main не всегда является
+            // главным героем, например при передаче
+            // управления другому персонажу.
+
+            foreach (Agent agent in mission.Agents)
+            {
+                if (!HasInfiniteAmmo(
+                        agent,
+                        true,
+                        false))
+                {
+                    continue;
+                }
+
+                RefillAgentAmmo(agent);
+            }
+        }
+
+        // ==========================================
+        // ПОПОЛНЕНИЕ БОЕПРИПАСОВ ОТРЯДА
+        // ==========================================
+
+        private static void RefillPartyAmmo(
+            Mission mission,
+            bool playerEnabled)
+        {
+            // Обходим агентов только тогда,
+            // когда включены боеприпасы отряда.
+            //
+            // При одновременном включении
+            // обоих читов выполняем один обход.
+
+            foreach (Agent agent in mission.Agents)
+            {
+                if (!HasInfiniteAmmo(
+                        agent,
+                        playerEnabled,
+                        true))
+                {
+                    continue;
+                }
+
+                RefillAgentAmmo(agent);
+            }
+        }
+
+        // ==========================================
+        // СБРОС СОСТОЯНИЯ ПОПОЛНЕНИЯ
+        // ==========================================
+
+        private static void ResetRefreshState(
+            Mission mission)
+        {
+            if (mission == null)
+                return;
+
+            // Не создаём состояние миссии,
+            // если читы никогда не включались.
+
+            if (MissionStates.TryGetValue(
+                    mission,
+                    out RefreshState state))
+            {
+                state.Timer = 0f;
+
+                state.PlayerEnabled = false;
+
+                state.PartyEnabled = false;
             }
         }
 
@@ -329,8 +463,11 @@ namespace CrownCheatV2.Logic.Patches.Battle
             Mission __instance,
             float dt)
         {
-            if (!IsSupportedMission(__instance))
+            if (__instance == null)
                 return;
+
+            // Читаем обе настройки один раз
+            // за обновление миссии.
 
             bool playerEnabled =
                 CheatSettings.Get(PlayerKey);
@@ -338,10 +475,26 @@ namespace CrownCheatV2.Logic.Patches.Battle
             bool partyEnabled =
                 CheatSettings.Get(PartyKey);
 
+            // Если оба чита выключены,
+            // прекращаем дальнейшую обработку.
+
+            if (!playerEnabled &&
+                !partyEnabled)
+            {
+                ResetRefreshState(__instance);
+
+                return;
+            }
+
+            if (!IsSupportedMission(__instance))
+                return;
+
             RefreshState state =
                 MissionStates.GetValue(
                     __instance,
                     mission => new RefreshState());
+
+            // Определяем включение любого из читов.
 
             bool activated =
                 (playerEnabled && !state.PlayerEnabled) ||
@@ -351,16 +504,10 @@ namespace CrownCheatV2.Logic.Patches.Battle
 
             state.PartyEnabled = partyEnabled;
 
-            if (!playerEnabled && !partyEnabled)
-            {
-                state.Timer = 0f;
-
-                return;
-            }
-
             state.Timer += dt;
 
-            // При включении не ждём истечения таймера.
+            // При включении выполняем пополнение
+            // сразу, не ожидая окончания интервала.
 
             if (!activated &&
                 state.Timer < RefreshInterval)
@@ -370,17 +517,28 @@ namespace CrownCheatV2.Logic.Patches.Battle
 
             state.Timer = 0f;
 
-            foreach (Agent agent in __instance.Agents)
-            {
-                if (!HasInfiniteAmmo(
-                        agent,
-                        playerEnabled,
-                        partyEnabled))
-                {
-                    continue;
-                }
+            // ======================================
+            // ВЫБОР СПОСОБА ПОПОЛНЕНИЯ
+            // ======================================
 
-                RefillAgentAmmo(agent);
+            if (partyEnabled)
+            {
+                // Отряд либо одновременно
+                // отряд и главный герой.
+
+                RefillPartyAmmo(
+                    __instance,
+                    playerEnabled);
+            }
+            else if (playerEnabled)
+            {
+                // Только главный герой.
+                //
+                // При доступном Agent.Main
+                // общий обход не выполняется.
+
+                RefillPlayerAmmo(
+                    __instance);
             }
         }
 
@@ -412,7 +570,9 @@ namespace CrownCheatV2.Logic.Patches.Battle
             if (!IsWeaponSlot(wieldedIndex))
                 return false;
 
-            // Стрелы и арбалетные болты.
+            // ======================================
+            // СТРЕЛЫ И АРБАЛЕТНЫЕ БОЛТЫ
+            // ======================================
 
             if (usage.IsAmmo)
             {
@@ -435,7 +595,9 @@ namespace CrownCheatV2.Logic.Patches.Battle
                        usage.WeaponClass;
             }
 
-            // Метательное оружие.
+            // ======================================
+            // МЕТАТЕЛЬНОЕ ОРУЖИЕ
+            // ======================================
 
             return usage.IsRangedWeapon &&
                    wieldedIndex == slotIndex;
@@ -453,9 +615,16 @@ namespace CrownCheatV2.Logic.Patches.Battle
         {
             __state = default(AmmoState);
 
+            // Сначала выполняем простые проверки.
+
             if (_restoringAmount ||
-                !HasInfiniteAmmo(__instance) ||
-                !IsWeaponSlot(slotIndex) ||
+                amount < 0 ||
+                !IsWeaponSlot(slotIndex))
+            {
+                return;
+            }
+
+            if (!HasInfiniteAmmo(__instance) ||
                 __instance.Equipment == null)
             {
                 return;
@@ -464,6 +633,18 @@ namespace CrownCheatV2.Logic.Patches.Battle
             MissionWeapon weapon =
                 __instance.Equipment[slotIndex];
 
+            if (weapon.IsEmpty ||
+                weapon.Amount <= 0)
+            {
+                return;
+            }
+
+            // Нас интересует только реальный
+            // расход одной единицы боеприпасов.
+
+            if (weapon.Amount != amount + 1)
+                return;
+
             if (!CanRestoreSlot(
                     __instance,
                     slotIndex,
@@ -471,14 +652,6 @@ namespace CrownCheatV2.Logic.Patches.Battle
             {
                 return;
             }
-
-            if (weapon.Amount <= 0 || amount < 0)
-                return;
-
-            // Реальный расход одной единицы.
-
-            if (weapon.Amount != amount + 1)
-                return;
 
             short maximumAmount =
                 weapon.ModifiedMaxAmount;
@@ -505,7 +678,12 @@ namespace CrownCheatV2.Logic.Patches.Battle
         {
             if (!__state.ShouldRestore ||
                 _restoringAmount ||
-                !HasInfiniteAmmo(__instance) ||
+                !IsWeaponSlot(slotIndex))
+            {
+                return;
+            }
+
+            if (!HasInfiniteAmmo(__instance) ||
                 __instance.Equipment == null)
             {
                 return;
