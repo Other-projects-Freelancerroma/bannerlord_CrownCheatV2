@@ -14,9 +14,14 @@ namespace CrownCheatV2.UI.Components
             "увеличиваться по обычным правилам. " +
             "Не защищает от других причин смерти.";
 
-        public PlayerIllnessOptionVM()
+        // ==========================================
+        // КОНСТРУКТОР
+        // ==========================================
+
+        public PlayerIllnessOptionVM(
+            string name)
         {
-            _name = "Без смертельной болезни";
+            _name = name;
         }
 
         // ==========================================
@@ -39,7 +44,7 @@ namespace CrownCheatV2.UI.Components
             get
             {
                 return CheatSettings.Get(
-                    PlayerIllnessPatch.SettingKey);
+                    CheatKeys.PlayerNoFatalIllness);
             }
 
             set
@@ -48,8 +53,11 @@ namespace CrownCheatV2.UI.Components
                     return;
 
                 CheatSettings.Set(
-                    PlayerIllnessPatch.SettingKey,
+                    CheatKeys.PlayerNoFatalIllness,
                     value);
+
+                // При включении прекращаем
+                // уже начавшуюся смертельную болезнь.
 
                 if (value)
                 {

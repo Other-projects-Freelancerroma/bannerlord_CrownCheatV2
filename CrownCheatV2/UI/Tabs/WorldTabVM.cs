@@ -1,5 +1,4 @@
-﻿using CrownCheatV2.Core;
-using CrownCheatV2.Logic.Patches.World;
+﻿using CrownCheatV2.Settings;
 using CrownCheatV2.UI.Components;
 
 using TaleWorlds.Library;
@@ -18,40 +17,22 @@ namespace CrownCheatV2.UI.Tabs
             items.Add(
                 new HeaderVM("Взаимодействия"));
 
-            if (PatchManager.IsNoRelationLossAvailable)
-            {
-                items.Add(
-                    new OptionVM(
-                        "Без потери отношений",
-                        "Предотвращает ухудшение отношений " +
-                        "с главным героем вследствие игровых действий. " +
-                        "Повышение отношений и ручное изменение " +
-                        "через чит-меню остаются доступными.",
-                        NoRelationLossPatch.SettingKey));
-            }
-            else
-            {
-                items.Add(
-                    new HeaderVM(
-                        "Защита отношений недоступна"));
-            }
+            CheatControlBuilder.Add(
+                items,
+                CheatKeys.GlobalNoRelationLoss,
+                "Предотвращает ухудшение отношений " +
+                "с главным героем вследствие игровых действий. " +
+                "Повышение отношений и ручное изменение " +
+                "через чит-меню остаются доступными.",
+                "Защита отношений недоступна");
 
-            if (PatchManager.IsAlwaysPersuadeAvailable)
-            {
-                items.Add(
-                    new OptionVM(
-                        "Всегда убеждать",
-                        "Гарантирует успешное убеждение в диалогах. " +
-                        "Аргументы, допускающие критический успех, " +
-                        "всегда завершаются критическим успехом.",
-                        AlwaysPersuadePatch.SettingKey));
-            }
-            else
-            {
-                items.Add(
-                    new HeaderVM(
-                        "Гарантированное убеждение недоступно"));
-            }
+            CheatControlBuilder.Add(
+                items,
+                CheatKeys.GlobalAlwaysPersuade,
+                "Гарантирует успешное убеждение в диалогах. " +
+                "Аргументы, допускающие критический успех, " +
+                "всегда завершаются критическим успехом.",
+                "Гарантированное убеждение недоступно");
 
             // ======================================
             // ПРЕСТУПНОСТЬ
@@ -63,23 +44,14 @@ namespace CrownCheatV2.UI.Tabs
             items.Add(
                 new CrimeManagerVM());
 
-            if (PatchManager.IsNoCrimeAvailable)
-            {
-                items.Add(
-                    new OptionVM(
-                        "Без авторитета преступника",
-                        "Преступный рейтинг главного героя " +
-                        "не увеличивается ни у одной фракции. " +
-                        "Естественное снижение рейтинга " +
-                        "остаётся ванильным.",
-                        NoCrimePatch.SettingKey));
-            }
-            else
-            {
-                items.Add(
-                    new HeaderVM(
-                        "Защита от преступного рейтинга недоступна"));
-            }
+            CheatControlBuilder.Add(
+                items,
+                CheatKeys.GlobalNoCrime,
+                "Преступный рейтинг главного героя " +
+                "не увеличивается ни у одной фракции. " +
+                "Естественное снижение рейтинга " +
+                "остаётся ванильным.",
+                "Защита от преступного рейтинга недоступна");
 
             // ======================================
             // ОТНОШЕНИЯ СО ЗНАТНЫМИ
@@ -98,41 +70,23 @@ namespace CrownCheatV2.UI.Tabs
             items.Add(
                 new HeaderVM("Торговля"));
 
-            if (PatchManager.IsTradeExperienceAvailable)
-            {
-                items.Add(
-                    new SliderVM(
-                        "Опыт от торговли",
-                        "Множитель опыта торговли главного героя, " +
-                        "получаемого за прибыльные торговые сделки. " +
-                        "1 — ванильное обучение. " +
-                        "Деньги и стоимость товаров не изменяются.",
-                        TradePatch.ExperienceKey));
-            }
-            else
-            {
-                items.Add(
-                    new HeaderVM(
-                        "Ускоренное обучение торговле недоступно"));
-            }
+            CheatControlBuilder.Add(
+                items,
+                CheatKeys.GlobalTradeExperienceMultiplier,
+                "Множитель опыта торговли главного героя, " +
+                "получаемого за прибыльные торговые сделки. " +
+                "1 — ванильное обучение. " +
+                "Деньги и стоимость товаров не изменяются.",
+                "Ускоренное обучение торговле недоступно");
 
-            if (PatchManager.IsNoTradePenaltyAvailable)
-            {
-                items.Add(
-                    new OptionVM(
-                        "Без торгового штрафа",
-                        "Убирает торговую наценку при покупке " +
-                        "и штраф при продаже товаров главным героем. " +
-                        "Спрос, предложение и рыночные цены " +
-                        "продолжают рассчитываться по ванильным правилам.",
-                        TradePatch.NoPenaltyKey));
-            }
-            else
-            {
-                items.Add(
-                    new HeaderVM(
-                        "Отмена торгового штрафа недоступна"));
-            }
+            CheatControlBuilder.Add(
+                items,
+                CheatKeys.GlobalNoTradePenalty,
+                "Убирает торговую наценку при покупке " +
+                "и штраф при продаже товаров главным героем. " +
+                "Спрос, предложение и рыночные цены " +
+                "продолжают рассчитываться по ванильным правилам.",
+                "Отмена торгового штрафа недоступна");
         }
     }
 }

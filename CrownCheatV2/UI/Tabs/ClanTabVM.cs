@@ -1,6 +1,4 @@
-﻿using CrownCheatV2.Core;
-using CrownCheatV2.Logic.Patches.ClanProtection;
-using CrownCheatV2.Logic.Patches.Settlements;
+﻿using CrownCheatV2.Settings;
 using CrownCheatV2.UI.Components;
 
 using TaleWorlds.Library;
@@ -35,23 +33,22 @@ namespace CrownCheatV2.UI.Tabs
             items.Add(
                 new HeaderVM("Безопасность клана"));
 
-            if (PatchManager.IsClanPartyProtectionAvailable)
+            if (CheatControlBuilder.IsAvailable(
+                    CheatKeys.ClanPartiesSafe))
             {
-                items.Add(
-                    new OptionVM(
-                        "Безопасные отряды клана",
-                        "Вражеские отряды не выбирают целью " +
-                        "отряды членов вашего клана и не начинают " +
-                        "новые нападения на них.",
-                        ClanPartyProtectionPatch.PartiesKey));
+                CheatControlBuilder.Add(
+                    items,
+                    CheatKeys.ClanPartiesSafe,
+                    "Вражеские отряды не выбирают целью " +
+                    "отряды членов вашего клана и не начинают " +
+                    "новые нападения на них.");
 
-                items.Add(
-                    new OptionVM(
-                        "Безопасные караваны",
-                        "Вражеские отряды не выбирают целью " +
-                        "ваши караваны и не начинают " +
-                        "новые нападения на них.",
-                        ClanPartyProtectionPatch.CaravansKey));
+                CheatControlBuilder.Add(
+                    items,
+                    CheatKeys.ClanCaravansSafe,
+                    "Вражеские отряды не выбирают целью " +
+                    "ваши караваны и не начинают " +
+                    "новые нападения на них.");
             }
             else
             {
@@ -60,26 +57,17 @@ namespace CrownCheatV2.UI.Tabs
                         "Защита отрядов недоступна"));
             }
 
-            // Защита деревень подключается независимо
-            // от защиты отрядов и караванов.
+            // Защита деревень подключается
+            // независимо от защиты отрядов.
 
-            if (PatchManager.IsClanVillageProtectionAvailable)
-            {
-                items.Add(
-                    new OptionVM(
-                        "Безопасные деревни",
-                        "Вражеские отряды не выбирают деревни " +
-                        "вашего клана целью набега и не начинают " +
-                        "их разграбление. Уже начатые набеги " +
-                        "не прерываются.",
-                        ClanVillageProtectionPatch.SettingKey));
-            }
-            else
-            {
-                items.Add(
-                    new HeaderVM(
-                        "Защита деревень недоступна"));
-            }
+            CheatControlBuilder.Add(
+                items,
+                CheatKeys.ClanVillagesSafe,
+                "Вражеские отряды не выбирают деревни " +
+                "вашего клана целью набега и не начинают " +
+                "их разграбление. Уже начатые набеги " +
+                "не прерываются.",
+                "Защита деревень недоступна");
 
             // ======================================
             // ПОСЕЛЕНИЯ КЛАНА
@@ -88,90 +76,49 @@ namespace CrownCheatV2.UI.Tabs
             items.Add(
                 new HeaderVM("Поселения клана"));
 
-            AddSlider(
+            CheatControlBuilder.Add(
                 items,
-                PatchManager.IsSettlementConstructionAvailable,
-                "Скорость строительства",
+                CheatKeys.ClanConstructionSlider,
                 "Множитель скорости строительства " +
                 "в городах и замках вашего клана. " +
-                "0 и 1 — ванильная скорость.",
-                SettlementEconomyPatch.ConstructionKey);
+                "0 и 1 — ванильная скорость.");
 
-            AddSlider(
+            CheatControlBuilder.Add(
                 items,
-                PatchManager.IsSettlementFoodAvailable,
-                "Продовольствие в день",
+                CheatKeys.ClanExtraTownFood,
                 "Дополнительное продовольствие в городах " +
-                "и замках вашего клана.",
-                SettlementGrowthPatch.FoodKey);
+                "и замках вашего клана.");
 
-            AddSlider(
+            CheatControlBuilder.Add(
                 items,
-                PatchManager.IsSettlementLoyaltyAvailable,
-                "Верность в день",
+                CheatKeys.ClanExtraTownLoyalty,
                 "Дополнительный ежедневный прирост " +
-                "верности в городах и замках вашего клана.",
-                SettlementGrowthPatch.LoyaltyKey);
+                "верности в городах и замках вашего клана.");
 
-            AddSlider(
+            CheatControlBuilder.Add(
                 items,
-                PatchManager.IsSettlementSecurityAvailable,
-                "Безопасность в день",
+                CheatKeys.ClanExtraTownSecurity,
                 "Дополнительный ежедневный прирост " +
-                "безопасности в городах и замках вашего клана.",
-                SettlementGrowthPatch.SecurityKey);
+                "безопасности в городах и замках вашего клана.");
 
-            AddSlider(
+            CheatControlBuilder.Add(
                 items,
-                PatchManager.IsSettlementProsperityAvailable,
-                "Благополучие в день",
+                CheatKeys.ClanExtraTownProsperity,
                 "Дополнительное благополучие городов и замков. " +
-                "Деревни получают 20% бонуса в виде очагов.",
-                SettlementGrowthPatch.ProsperityKey);
+                "Деревни получают 20% бонуса в виде очагов.");
 
-            AddSlider(
+            CheatControlBuilder.Add(
                 items,
-                PatchManager.IsSettlementMilitiaAvailable,
-                "Ополчение в день",
+                CheatKeys.ClanExtraTownMilitia,
                 "Дополнительное ежедневное ополчение " +
-                "в городах, замках и деревнях вашего клана.",
-                SettlementGrowthPatch.MilitiaKey);
+                "в городах, замках и деревнях вашего клана.");
 
-            AddSlider(
+            CheatControlBuilder.Add(
                 items,
-                PatchManager.IsSettlementTaxAvailable,
-                "Множитель налогов",
+                CheatKeys.ClanSettlementTaxMultiplier,
                 "Увеличивает доходы от налогов городов, " +
                 "замков и деревень вашего клана. " +
-                "0 и 1 — ванильный доход.",
-                SettlementEconomyPatch.TaxKey);
-        }
-
-        // ==========================================
-        // ДОБАВЛЕНИЕ ПОЛЗУНКА
-        // ==========================================
-
-        private static void AddSlider(
-            MBBindingList<ItemVM> items,
-            bool available,
-            string name,
-            string description,
-            string settingKey)
-        {
-            if (!available)
-            {
-                items.Add(
-                    new HeaderVM(
-                        name + " — недоступно"));
-
-                return;
-            }
-
-            items.Add(
-                new SliderVM(
-                    name,
-                    description,
-                    settingKey));
+                "0 и 1 — ванильный доход.");
         }
     }
 }

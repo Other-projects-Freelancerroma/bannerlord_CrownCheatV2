@@ -198,6 +198,7 @@
     <Compile Include="Settings\SettingsStorage.cs" />
     <Compile Include="UI\Components\AgeManagerVM.cs" />
     <Compile Include="UI\Components\CharacterPointsVM.cs" />
+    <Compile Include="UI\Components\CheatControlBuilder.cs" />
     <Compile Include="UI\Components\CheatProfilesVM.cs" />
     <Compile Include="UI\Components\ClanHeroManagerVM.cs" />
     <Compile Include="UI\Components\CrimeManagerVM.cs" />

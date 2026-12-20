@@ -1,5 +1,4 @@
-﻿using CrownCheatV2.Core;
-using CrownCheatV2.Logic.Patches.Naval;
+﻿using CrownCheatV2.Settings;
 using CrownCheatV2.UI.Components;
 
 using TaleWorlds.Library;
@@ -18,25 +17,16 @@ namespace CrownCheatV2.UI.Tabs
             items.Add(
                 new HeaderVM("Морские сражения"));
 
-            if (PatchManager.IsNavalShipInvulnerabilityAvailable)
-            {
-                items.Add(
-                    new OptionVM(
-                        "Неуязвимость личного флота",
-                        "Корабли личного отряда не получают " +
-                        "повреждений корпуса и парусов, " +
-                        "в том числе от огня и таранов. " +
-                        "Работает только в реальных " +
-                        "морских сражениях. Не распространяется " +
-                        "на союзников и автобитвы.",
-                        NavalShipInvulnerabilityPatch.SettingKey));
-            }
-            else
-            {
-                items.Add(
-                    new HeaderVM(
-                        "Неуязвимость флота недоступна"));
-            }
+            CheatControlBuilder.Add(
+                items,
+                CheatKeys.NavalShipInvulnerability,
+                "Корабли личного отряда не получают " +
+                "повреждений корпуса и парусов, " +
+                "в том числе от огня и таранов. " +
+                "Работает только в реальных " +
+                "морских сражениях. Не распространяется " +
+                "на союзников и автобитвы.",
+                "Неуязвимость флота недоступна");
 
             // ======================================
             // УЛУЧШЕНИЯ КОРАБЛЕЙ
@@ -48,23 +38,14 @@ namespace CrownCheatV2.UI.Tabs
             items.Add(
                 new FigureheadUnlockVM());
 
-            if (PatchManager.IsNavalAllUpgradePiecesAvailable)
-            {
-                items.Add(
-                    new OptionVM(
-                        "Все детали в любом порту",
-                        "Позволяет устанавливать все совместимые " +
-                        "торговые детали кораблей независимо " +
-                        "от культуры поселения и уровня верфи. " +
-                        "Стоимость улучшений не изменяется.",
-                        NavalAllUpgradePiecesPatch.SettingKey));
-            }
-            else
-            {
-                items.Add(
-                    new HeaderVM(
-                        "Доступность деталей недоступна"));
-            }
+            CheatControlBuilder.Add(
+                items,
+                CheatKeys.NavalAllUpgradePieces,
+                "Позволяет устанавливать все совместимые " +
+                "торговые детали кораблей независимо " +
+                "от культуры поселения и уровня верфи. " +
+                "Стоимость улучшений не изменяется.",
+                "Доступность деталей недоступна");
         }
     }
 }
