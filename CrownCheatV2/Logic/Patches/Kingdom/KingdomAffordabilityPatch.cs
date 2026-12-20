@@ -2,8 +2,12 @@
 using System.Collections.Generic;
 using System.Reflection;
 using System.Reflection.Emit;
+
 using HarmonyLib;
+
+using CrownCheatV2.Core;
 using CrownCheatV2.Settings;
+
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.CampaignBehaviors;
 using TaleWorlds.CampaignSystem.Party;
@@ -29,6 +33,10 @@ namespace CrownCheatV2.Logic.Patches.Kingdom
         private static MethodInfo _effectiveArmyInfluence;
         private static MethodInfo _effectiveSupportInfluence;
 
+        // ==========================================
+        // РЕГИСТРАЦИЯ HARMONY
+        // ==========================================
+
         internal static void Install(Harmony harmony)
         {
             Targets.Clear();
@@ -49,9 +57,9 @@ namespace CrownCheatV2.Logic.Patches.Kingdom
                 typeof(KingdomAffordabilityPatch),
                 nameof(GetEffectiveSupportInfluence));
 
-            // ========================================
+            // ======================================
             // ГОЛОСОВАНИЯ
-            // ========================================
+            // ======================================
 
             AddTarget(
                 typeof(DecisionOptionVM),
@@ -63,18 +71,18 @@ namespace CrownCheatV2.Logic.Patches.Kingdom
                 "RefreshCanChooseOption",
                 2);
 
-            // ========================================
+            // ======================================
             // ЗАКОНЫ
-            // ========================================
+            // ======================================
 
             AddTarget(
                 typeof(KingdomPoliciesVM),
                 "GetCanProposeOrDisavowPolicyWithReason",
                 1);
 
-            // ========================================
+            // ======================================
             // ВЛАДЕНИЯ
-            // ========================================
+            // ======================================
 
             AddTarget(
                 typeof(KingdomSettlementVM),
@@ -86,9 +94,9 @@ namespace CrownCheatV2.Logic.Patches.Kingdom
                 "ExecuteAnnex",
                 1);
 
-            // ========================================
+            // ======================================
             // КЛАНЫ
-            // ========================================
+            // ======================================
 
             AddTarget(
                 typeof(KingdomClanVM),
@@ -115,9 +123,9 @@ namespace CrownCheatV2.Logic.Patches.Kingdom
                 "OnSupportedByClan",
                 1);
 
-            // ========================================
+            // ======================================
             // РОСПУСК АРМИЙ
-            // ========================================
+            // ======================================
 
             AddTarget(
                 typeof(KingdomArmyVM),
@@ -134,9 +142,9 @@ namespace CrownCheatV2.Logic.Patches.Kingdom
                 "DisbandCurrentArmy",
                 1);
 
-            // ========================================
+            // ======================================
             // УПРАВЛЕНИЕ АРМИЕЙ
-            // ========================================
+            // ======================================
 
             AddTarget(
                 typeof(ArmyManagementVM),
@@ -153,18 +161,18 @@ namespace CrownCheatV2.Logic.Patches.Kingdom
                 "BoostCohesionWithInfluence",
                 1);
 
-            // ========================================
+            // ======================================
             // ПРИГЛАШЕНИЕ ЧЕРЕЗ ДИАЛОГ
-            // ========================================
+            // ======================================
 
             AddTarget(
                 typeof(LordConversationsCampaignBehavior),
                 "player_ask_to_join_players_army_on_clickable_condition",
                 1);
 
-            // ========================================
+            // ======================================
             // РЕГИСТРАЦИЯ ПАТЧЕЙ
-            // ========================================
+            // ======================================
 
             MethodInfo transpiler = RequireMethod(
                 typeof(KingdomAffordabilityPatch),
@@ -178,12 +186,17 @@ namespace CrownCheatV2.Logic.Patches.Kingdom
             }
         }
 
-        // Проверка принадлежности игроку
+        // ==========================================
+        // ПРОВЕРКА АКТИВНОСТИ ЧИТА
+        // ==========================================
 
         private static bool IsEnabledFor(Clan clan)
         {
-            if (!CheatSettings.Get(SettingKey))
+            if (!PatchManager.IsInfiniteInfluenceAvailable ||
+                !CheatSettings.Get(SettingKey))
+            {
                 return false;
+            }
 
             if (Campaign.Current == null)
                 return false;
@@ -195,8 +208,9 @@ namespace CrownCheatV2.Logic.Patches.Kingdom
                 && clan == playerClan;
         }
 
-        // Влияние исключительно для проверки
-        // доступности бесплатного действия
+        // ==========================================
+        // ПРОВЕРКА ДОСТУПНОСТИ ДЕЙСТВИЯ
+        // ==========================================
 
         private static float GetEffectiveInfluence(Clan clan)
         {
@@ -208,7 +222,9 @@ namespace CrownCheatV2.Logic.Patches.Kingdom
             return Math.Max(0f, influence);
         }
 
-        // Проверка доступности повышения сплочённости
+        // ==========================================
+        // ПРОВЕРКА ПОВЫШЕНИЯ СПЛОЧЁННОСТИ
+        // ==========================================
 
         private static float GetEffectiveArmyInfluence(
             float influence,
@@ -227,7 +243,9 @@ namespace CrownCheatV2.Logic.Patches.Kingdom
             return Math.Max(0f, influence);
         }
 
-        // Проверка доступности поддержки другого клана
+        // ==========================================
+        // ПРОВЕРКА ПОДДЕРЖКИ ДРУГОГО КЛАНА
+        // ==========================================
 
         private static float GetEffectiveSupportInfluence(
             float influence,
@@ -247,7 +265,9 @@ namespace CrownCheatV2.Logic.Patches.Kingdom
             return Math.Max(0f, influence);
         }
 
-        // Замена конкретных проверок влияния
+        // ==========================================
+        // ЗАМЕНА КОНКРЕТНЫХ ПРОВЕРОК ВЛИЯНИЯ
+        // ==========================================
 
         private static IEnumerable<CodeInstruction>
             ReplaceAffordabilityChecks(
@@ -297,7 +317,7 @@ namespace CrownCheatV2.Logic.Patches.Kingdom
 
                 // Первое чтение влияния в OnRefresh
                 // используется для отображения баланса.
-                // Его категорически не меняем.
+                // Его не изменяем.
 
                 if (isArmyRefresh && found == 1)
                 {
@@ -306,7 +326,7 @@ namespace CrownCheatV2.Logic.Patches.Kingdom
                     continue;
                 }
 
-                // Фактическое повышение сплочённости
+                // Фактическое повышение сплочённости.
 
                 if (isCohesionBoost)
                 {
@@ -321,7 +341,7 @@ namespace CrownCheatV2.Logic.Patches.Kingdom
                             _effectiveArmyInfluence));
                 }
 
-                // Фактическая поддержка другого клана
+                // Фактическая поддержка другого клана.
 
                 else if (isClanSupport)
                 {
@@ -339,7 +359,7 @@ namespace CrownCheatV2.Logic.Patches.Kingdom
                             _effectiveSupportInfluence));
                 }
 
-                // Остальные проверки интерфейса
+                // Остальные проверки интерфейса.
 
                 else
                 {
@@ -383,6 +403,10 @@ namespace CrownCheatV2.Logic.Patches.Kingdom
             return result;
         }
 
+        // ==========================================
+        // ДОБАВЛЕНИЕ МЕТОДА ДЛЯ ПАТЧА
+        // ==========================================
+
         private static void AddTarget(
             Type type,
             string name,
@@ -394,6 +418,10 @@ namespace CrownCheatV2.Logic.Patches.Kingdom
 
             Targets.Add(method, expectedCalls);
         }
+
+        // ==========================================
+        // ПРОВЕРКА ИГРОВЫХ МЕТОДОВ
+        // ==========================================
 
         private static MethodInfo RequireMethod(
             Type type,

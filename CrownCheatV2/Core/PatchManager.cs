@@ -155,6 +155,14 @@ namespace CrownCheatV2.Core
 
         public static bool IsKingdomAffordabilityAvailable { get; private set; }
 
+        public static bool IsInfiniteInfluenceAvailable =>
+            IsInitialized &&
+            IsFreeVotingAvailable &&
+            IsFreeProposalAvailable &&
+            IsKingdomActionCostsAvailable &&
+            IsArmyInfluenceAvailable &&
+            IsKingdomAffordabilityAvailable;
+
         public static bool IsDailyInfluenceAvailable { get; private set; }
 
         // ==========================================

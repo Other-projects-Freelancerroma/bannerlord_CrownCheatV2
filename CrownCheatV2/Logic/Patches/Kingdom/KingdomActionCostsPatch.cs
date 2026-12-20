@@ -2,8 +2,12 @@
 using System.Collections.Generic;
 using System.Reflection;
 using System.Reflection.Emit;
+
 using HarmonyLib;
+
+using CrownCheatV2.Core;
 using CrownCheatV2.Settings;
+
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.ComponentInterfaces;
 using TaleWorlds.CampaignSystem.ViewModelCollection.KingdomManagement.Clans;
@@ -26,6 +30,10 @@ namespace CrownCheatV2.Logic.Patches.Kingdom
         private static MethodInfo _supportClanCost;
         private static MethodInfo _uiCostReplacement;
         private static MethodInfo _supportCostReplacement;
+
+        // ==========================================
+        // РЕГИСТРАЦИЯ HARMONY
+        // ==========================================
 
         internal static void Install(Harmony harmony)
         {
@@ -80,7 +88,9 @@ namespace CrownCheatV2.Logic.Patches.Kingdom
                 typeof(Clan),
                 typeof(Clan));
 
-            // Кланы
+            // ======================================
+            // КЛАНЫ
+            // ======================================
 
             UITargets.Add(
                 RequireConstructor(typeof(KingdomClanVM)),
@@ -92,7 +102,9 @@ namespace CrownCheatV2.Logic.Patches.Kingdom
                     "SetCurrentSelectedClan"),
                 2);
 
-            // Владения
+            // ======================================
+            // ВЛАДЕНИЯ
+            // ======================================
 
             UITargets.Add(
                 RequireConstructor(typeof(KingdomSettlementVM)),
@@ -104,7 +116,9 @@ namespace CrownCheatV2.Logic.Patches.Kingdom
                     "SetCurrentSelectedSettlement"),
                 1);
 
-            // Дипломатия
+            // ======================================
+            // ДИПЛОМАТИЯ
+            // ======================================
 
             UITargets.Add(
                 RequireNamedMethod(
@@ -118,7 +132,9 @@ namespace CrownCheatV2.Logic.Patches.Kingdom
                     "OnSetPeaceItem"),
                 3);
 
-            // Регистрация патчей интерфейса
+            // ======================================
+            // РЕГИСТРАЦИЯ ПАТЧЕЙ ИНТЕРФЕЙСА
+            // ======================================
 
             MethodInfo uiTranspiler = RequireMethod(
                 typeof(KingdomActionCostsPatch),
@@ -133,7 +149,9 @@ namespace CrownCheatV2.Logic.Patches.Kingdom
                     transpiler: new HarmonyMethod(uiTranspiler));
             }
 
-            // Фактическая стоимость поддержки клана
+            // ======================================
+            // ФАКТИЧЕСКАЯ СТОИМОСТЬ ПОДДЕРЖКИ КЛАНА
+            // ======================================
 
             MethodInfo supportClan = RequireMethod(
                 typeof(Clan),
@@ -150,10 +168,17 @@ namespace CrownCheatV2.Logic.Patches.Kingdom
                 transpiler: new HarmonyMethod(supportTranspiler));
         }
 
+        // ==========================================
+        // ПРОВЕРКА АКТИВНОСТИ ЧИТА
+        // ==========================================
+
         private static bool IsEnabled()
         {
-            if (!CheatSettings.Get(SettingKey))
+            if (!PatchManager.IsInfiniteInfluenceAvailable ||
+                !CheatSettings.Get(SettingKey))
+            {
                 return false;
+            }
 
             if (Campaign.Current == null)
                 return false;
@@ -164,6 +189,10 @@ namespace CrownCheatV2.Logic.Patches.Kingdom
                 && playerClan.Kingdom != null;
         }
 
+        // ==========================================
+        // СТОИМОСТЬ ДЕЙСТВИЙ В ИНТЕРФЕЙСЕ
+        // ==========================================
+
         private static int GetEffectiveUICost(int vanillaCost)
         {
             if (IsEnabled())
@@ -171,6 +200,10 @@ namespace CrownCheatV2.Logic.Patches.Kingdom
 
             return vanillaCost;
         }
+
+        // ==========================================
+        // СТОИМОСТЬ ПОДДЕРЖКИ КЛАНА
+        // ==========================================
 
         private static int GetEffectiveSupportCost(
             int vanillaCost,
@@ -196,6 +229,10 @@ namespace CrownCheatV2.Logic.Patches.Kingdom
 
             return 0;
         }
+
+        // ==========================================
+        // ЗАМЕНА СТОИМОСТИ В ИНТЕРФЕЙСЕ
+        // ==========================================
 
         private static IEnumerable<CodeInstruction> ReplaceUICosts(
             IEnumerable<CodeInstruction> instructions,
@@ -255,6 +292,10 @@ namespace CrownCheatV2.Logic.Patches.Kingdom
             return result;
         }
 
+        // ==========================================
+        // ЗАМЕНА СТОИМОСТИ ПОДДЕРЖКИ КЛАНА
+        // ==========================================
+
         private static IEnumerable<CodeInstruction> ReplaceSupportCost(
             IEnumerable<CodeInstruction> instructions)
         {
@@ -282,12 +323,12 @@ namespace CrownCheatV2.Logic.Patches.Kingdom
                 if (!calledMethod.Equals(_supportClanCost))
                     continue;
 
-                // Получатель поддержки
+                // Получатель поддержки.
 
                 result.Add(
                     new CodeInstruction(OpCodes.Ldarg_0));
 
-                // Клан, оказывающий поддержку
+                // Клан, оказывающий поддержку.
 
                 result.Add(
                     new CodeInstruction(OpCodes.Ldarg_1));
@@ -309,6 +350,10 @@ namespace CrownCheatV2.Logic.Patches.Kingdom
 
             return result;
         }
+
+        // ==========================================
+        // ПРОВЕРКА ИГРОВЫХ МЕТОДОВ
+        // ==========================================
 
         private static ConstructorInfo RequireConstructor(Type type)
         {
@@ -350,10 +395,11 @@ namespace CrownCheatV2.Logic.Patches.Kingdom
             string name,
             params Type[] parameters)
         {
-            MethodInfo method = AccessTools.DeclaredMethod(
-                type,
-                name,
-                parameters);
+            MethodInfo method =
+                AccessTools.DeclaredMethod(
+                    type,
+                    name,
+                    parameters);
 
             if (method == null)
             {

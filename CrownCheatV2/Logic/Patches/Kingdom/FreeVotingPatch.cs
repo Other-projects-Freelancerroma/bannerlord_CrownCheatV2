@@ -2,8 +2,12 @@
 using System.Collections.Generic;
 using System.Reflection;
 using System.Reflection.Emit;
+
 using HarmonyLib;
+
+using CrownCheatV2.Core;
 using CrownCheatV2.Settings;
+
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.Election;
 using TaleWorlds.CampaignSystem.ViewModelCollection.KingdomManagement.Decisions;
@@ -21,6 +25,10 @@ namespace CrownCheatV2.Logic.Patches.Kingdom
 
         private static MethodInfo _replacementUICost;
         private static MethodInfo _replacementVotingCost;
+
+        // ==========================================
+        // РЕГИСТРАЦИЯ HARMONY
+        // ==========================================
 
         internal static void Install(Harmony harmony)
         {
@@ -87,10 +95,17 @@ namespace CrownCheatV2.Logic.Patches.Kingdom
             }
         }
 
+        // ==========================================
+        // ПРОВЕРКА АКТИВНОСТИ ЧИТА
+        // ==========================================
+
         private static bool ShouldBeFree(Clan clan)
         {
-            if (!CheatSettings.Get(SettingKey))
+            if (!PatchManager.IsInfiniteInfluenceAvailable ||
+                !CheatSettings.Get(SettingKey))
+            {
                 return false;
+            }
 
             if (Campaign.Current == null)
                 return false;
@@ -100,6 +115,10 @@ namespace CrownCheatV2.Logic.Patches.Kingdom
             return playerClan != null
                 && clan == playerClan;
         }
+
+        // ==========================================
+        // СТОИМОСТЬ ГОЛОСОВАНИЯ
+        // ==========================================
 
         private static int GetUICost(
             KingdomElection election,
@@ -130,6 +149,10 @@ namespace CrownCheatV2.Logic.Patches.Kingdom
                 clan,
                 weight);
         }
+
+        // ==========================================
+        // ЗАМЕНА ВЫЗОВОВ ИГРОВЫХ МЕТОДОВ
+        // ==========================================
 
         private static IEnumerable<CodeInstruction> ReplaceVotingCosts(
             IEnumerable<CodeInstruction> instructions,
@@ -207,6 +230,10 @@ namespace CrownCheatV2.Logic.Patches.Kingdom
 
             return result;
         }
+
+        // ==========================================
+        // ПРОВЕРКА ИГРОВЫХ МЕТОДОВ
+        // ==========================================
 
         private static MethodInfo RequireMethod(
             Type type,

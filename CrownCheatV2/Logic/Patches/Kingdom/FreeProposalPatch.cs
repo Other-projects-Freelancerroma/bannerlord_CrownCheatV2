@@ -2,8 +2,12 @@
 using System.Collections.Generic;
 using System.Reflection;
 using System.Reflection.Emit;
+
 using HarmonyLib;
+
+using CrownCheatV2.Core;
 using CrownCheatV2.Settings;
+
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.Election;
 using TaleWorlds.CampaignSystem.ViewModelCollection.KingdomManagement.Policies;
@@ -17,6 +21,10 @@ namespace CrownCheatV2.Logic.Patches.Kingdom
 
         private static MethodInfo _originalProposalCost;
         private static MethodInfo _replacementProposalCost;
+
+        // ==========================================
+        // РЕГИСТРАЦИЯ HARMONY
+        // ==========================================
 
         internal static void Install(Harmony harmony)
         {
@@ -69,10 +77,17 @@ namespace CrownCheatV2.Logic.Patches.Kingdom
                 prefix: new HarmonyMethod(policyPrefix));
         }
 
+        // ==========================================
+        // ПРОВЕРКА АКТИВНОСТИ ЧИТА
+        // ==========================================
+
         private static bool ShouldBeFree(Clan clan)
         {
-            if (!CheatSettings.Get(SettingKey))
+            if (!PatchManager.IsInfiniteInfluenceAvailable ||
+                !CheatSettings.Get(SettingKey))
+            {
                 return false;
+            }
 
             if (Campaign.Current == null)
                 return false;
@@ -83,6 +98,10 @@ namespace CrownCheatV2.Logic.Patches.Kingdom
                 && playerClan.Kingdom != null
                 && clan == playerClan;
         }
+
+        // ==========================================
+        // СТОИМОСТЬ ПРЕДЛОЖЕНИЯ
+        // ==========================================
 
         private static int GetProposalCost(
             KingdomDecision decision,
@@ -98,6 +117,10 @@ namespace CrownCheatV2.Logic.Patches.Kingdom
 
             return decision.GetInfluenceCost(clan);
         }
+
+        // ==========================================
+        // ЗАМЕНА СТОИМОСТИ ПРЕДЛОЖЕНИЯ
+        // ==========================================
 
         private static IEnumerable<CodeInstruction> ReplaceProposalCost(
             IEnumerable<CodeInstruction> instructions)
@@ -140,6 +163,10 @@ namespace CrownCheatV2.Logic.Patches.Kingdom
             return result;
         }
 
+        // ==========================================
+        // ОБНОВЛЕНИЕ СТОИМОСТИ ЗАКОНОВ
+        // ==========================================
+
         private static void RefreshPolicyProposalPrice(
             KingdomPoliciesVM __instance)
         {
@@ -169,6 +196,10 @@ namespace CrownCheatV2.Logic.Patches.Kingdom
                     .GetInfluenceCostOfPolicyProposalAndDisavowal(
                         playerClan);
         }
+
+        // ==========================================
+        // ПРОВЕРКА ИГРОВЫХ МЕТОДОВ
+        // ==========================================
 
         private static MethodInfo RequireMethod(
             Type type,

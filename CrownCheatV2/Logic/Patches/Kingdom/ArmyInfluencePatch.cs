@@ -2,9 +2,12 @@
 using System.Collections.Generic;
 using System.Reflection;
 using System.Reflection.Emit;
+
 using HarmonyLib;
+
 using CrownCheatV2.Core;
 using CrownCheatV2.Settings;
+
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.Actions;
 using TaleWorlds.CampaignSystem.CampaignBehaviors;
@@ -24,15 +27,19 @@ namespace CrownCheatV2.Logic.Patches.Kingdom
         private static MethodInfo _abandonCost;
         private static MethodInfo _effectiveCost;
 
+        // ==========================================
+        // РЕГИСТРАЦИЯ HARMONY
+        // ==========================================
+
         internal static void Install(Harmony harmony)
         {
-            // Основная модель Bannerlord
+            // Основная модель Bannerlord.
 
             InstallArmyModel(
                 harmony,
                 typeof(DefaultArmyManagementCalculationModel));
 
-            // Дополнительная модель War Sails
+            // Дополнительная модель War Sails.
 
             Type navalArmyModel = AccessTools.TypeByName(
                 "NavalDLC.GameComponents." +
@@ -54,7 +61,7 @@ namespace CrownCheatV2.Logic.Patches.Kingdom
                     "Using the base army model.");
             }
 
-            // Фактическое восстановление сплочённости
+            // Фактическое восстановление сплочённости.
 
             MethodInfo boostCohesion = RequireMethod(
                 typeof(Army),
@@ -73,7 +80,7 @@ namespace CrownCheatV2.Logic.Patches.Kingdom
                 prefix: new HarmonyMethod(boostPrefix));
 
             // Методы расчёта стоимости роспуска
-            // и покидания армии
+            // и покидания армии.
 
             _disbandCost = RequireMethod(
                 typeof(DiplomacyModel),
@@ -96,7 +103,7 @@ namespace CrownCheatV2.Logic.Patches.Kingdom
 
             MethodBase[] actionTargets =
             {
-                // Отображение стоимости роспуска
+                // Отображение стоимости роспуска.
 
                 RequireConstructor(
                     typeof(KingdomArmyVM)),
@@ -105,13 +112,13 @@ namespace CrownCheatV2.Logic.Patches.Kingdom
                     typeof(KingdomArmyVM),
                     "RefreshCurrentArmyVisuals"),
 
-                // Фактический роспуск
+                // Фактический роспуск.
 
                 RequireNamedMethod(
                     typeof(DisbandArmyAction),
                     "ApplyInternal"),
 
-                // Покидание армии на глобальной карте
+                // Покидание армии на глобальной карте.
 
                 RequireNamedMethod(
                     typeof(PlayerArmyWaitBehavior),
@@ -121,7 +128,7 @@ namespace CrownCheatV2.Logic.Patches.Kingdom
                     typeof(PlayerArmyWaitBehavior),
                     "wait_menu_army_abandon_on_consequence"),
 
-                // Покидание армии во время грабежа
+                // Покидание армии во время грабежа.
 
                 RequireNamedMethod(
                     typeof(VillageHostileActionCampaignBehavior),
@@ -132,12 +139,7 @@ namespace CrownCheatV2.Logic.Patches.Kingdom
                     "wait_menu_end_raiding_at_army_by_abandoning_on_consequence")
             };
 
-            foreach (MethodBase target in actionTargets)
-            {
-                harmony.Patch(
-                    target,
-                    transpiler: new HarmonyMethod(transpiler));
-            }
+            // Каждый метод регистрируется только один раз.
 
             foreach (MethodBase target in actionTargets)
             {
@@ -145,8 +147,11 @@ namespace CrownCheatV2.Logic.Patches.Kingdom
                     target,
                     transpiler: new HarmonyMethod(transpiler));
             }
-
         }
+
+        // ==========================================
+        // РЕГИСТРАЦИЯ МОДЕЛЕЙ АРМИЙ
+        // ==========================================
 
         private static void InstallArmyModel(
             Harmony harmony,
@@ -186,10 +191,17 @@ namespace CrownCheatV2.Logic.Patches.Kingdom
                 postfix: new HarmonyMethod(cohesionPostfix));
         }
 
+        // ==========================================
+        // ПРОВЕРКА АКТИВНОСТИ ЧИТА
+        // ==========================================
+
         private static bool IsEnabled()
         {
-            if (!CheatSettings.Get(SettingKey))
+            if (!PatchManager.IsInfiniteInfluenceAvailable ||
+                !CheatSettings.Get(SettingKey))
+            {
                 return false;
+            }
 
             if (Campaign.Current == null)
                 return false;
@@ -199,6 +211,10 @@ namespace CrownCheatV2.Logic.Patches.Kingdom
             return playerClan != null
                 && playerClan.Kingdom != null;
         }
+
+        // ==========================================
+        // ПРОВЕРКА ПРИНАДЛЕЖНОСТИ ИГРОКУ
+        // ==========================================
 
         private static bool IsPlayerParty(MobileParty party)
         {
@@ -215,8 +231,9 @@ namespace CrownCheatV2.Logic.Patches.Kingdom
                 && IsPlayerParty(army.LeaderParty);
         }
 
-        // Бесплатный сбор армии
-        // и приглашение дополнительных отрядов
+        // ==========================================
+        // БЕСПЛАТНЫЙ СБОР АРМИИ
+        // ==========================================
 
         private static void PartyInfluenceCostPostfix(
             MobileParty __0,
@@ -238,7 +255,9 @@ namespace CrownCheatV2.Logic.Patches.Kingdom
             }
         }
 
-        // Бесплатная стоимость повышения сплочённости
+        // ==========================================
+        // БЕСПЛАТНОЕ ПОВЫШЕНИЕ СПЛОЧЁННОСТИ
+        // ==========================================
 
         private static void CohesionCostPostfix(
             Army __0,
@@ -256,8 +275,6 @@ namespace CrownCheatV2.Logic.Patches.Kingdom
             }
         }
 
-        // Дополнительная защита на этапе списания
-
         private static void BoostCohesionPrefix(
             Army __instance,
             ref int __1)
@@ -274,7 +291,9 @@ namespace CrownCheatV2.Logic.Patches.Kingdom
             }
         }
 
-        // Бесплатный роспуск и покидание армии
+        // ==========================================
+        // БЕСПЛАТНЫЙ РОСПУСК И ПОКИДАНИЕ АРМИИ
+        // ==========================================
 
         private static int GetEffectiveArmyActionCost(
             int vanillaCost)
@@ -342,6 +361,10 @@ namespace CrownCheatV2.Logic.Patches.Kingdom
             return result;
         }
 
+        // ==========================================
+        // ПРОВЕРКА ИГРОВЫХ МЕТОДОВ
+        // ==========================================
+
         private static ConstructorInfo RequireConstructor(
             Type type)
         {
@@ -385,10 +408,11 @@ namespace CrownCheatV2.Logic.Patches.Kingdom
             string name,
             params Type[] parameters)
         {
-            MethodInfo method = AccessTools.DeclaredMethod(
-                type,
-                name,
-                parameters);
+            MethodInfo method =
+                AccessTools.DeclaredMethod(
+                    type,
+                    name,
+                    parameters);
 
             if (method == null)
             {

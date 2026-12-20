@@ -10,17 +10,13 @@ namespace CrownCheatV2.Settings
 {
     internal static class CheatRegistry
     {
-        // ==========================================
-        // РЕЕСТР ПОСТОЯННЫХ ЧИТОВ
-        // ==========================================
-
         public static IReadOnlyList<CheatDefinition> All { get; } =
             Array.AsReadOnly(
                 new CheatDefinition[]
                 {
-                    // ==============================
+                    // ==================================
                     // ПЕРСОНАЖ
-                    // ==============================
+                    // ==================================
 
                     Toggle("Player_NoAging",
                         "Без старения",
@@ -42,9 +38,9 @@ namespace CrownCheatV2.Settings
                         CheatTabId.Player,
                         () => PatchManager.IsSmithingMaterialsAvailable),
 
-                    // ==============================
+                    // ==================================
                     // ОТРЯД
-                    // ==============================
+                    // ==================================
 
                     Toggle("Party_EnemiesIgnore",
                         "Враги игнорируют отряд",
@@ -81,9 +77,9 @@ namespace CrownCheatV2.Settings
                         CheatTabId.Party,
                         () => PatchManager.IsPartyHideoutAvailable),
 
-                    // ==============================
+                    // ==================================
                     // КЛАН
-                    // ==============================
+                    // ==================================
 
                     Toggle("Clan_PartiesSafe",
                         "Безопасные отряды клана",
@@ -142,19 +138,14 @@ namespace CrownCheatV2.Settings
                         0, 50, 0, 1,
                         () => PatchManager.IsSettlementTaxAvailable),
 
-                    // ==============================
+                    // ==================================
                     // КОРОЛЕВСТВО
-                    // ==============================
+                    // ==================================
 
                     Toggle("Kingdom_InfiniteInfluence",
                         "Бесконечное влияние",
                         CheatTabId.Kingdom,
-                        () =>
-                            PatchManager.IsFreeVotingAvailable &&
-                            PatchManager.IsFreeProposalAvailable &&
-                            PatchManager.IsKingdomActionCostsAvailable &&
-                            PatchManager.IsArmyInfluenceAvailable &&
-                            PatchManager.IsKingdomAffordabilityAvailable),
+                        () => PatchManager.IsInfiniteInfluenceAvailable),
 
                     Toggle("Kingdom_AbsoluteSupport",
                         "Абсолютная поддержка",
@@ -167,9 +158,9 @@ namespace CrownCheatV2.Settings
                         0, 100, 0, 0,
                         () => PatchManager.IsDailyInfluenceAvailable),
 
-                    // ==============================
+                    // ==================================
                     // ОКРУЖЕНИЕ
-                    // ==============================
+                    // ==================================
 
                     Toggle("Global_NoRelationLoss",
                         "Без потери отношений",
@@ -197,9 +188,9 @@ namespace CrownCheatV2.Settings
                         CheatTabId.World,
                         () => PatchManager.IsNoTradePenaltyAvailable),
 
-                    // ==============================
+                    // ==================================
                     // БИТВА
-                    // ==============================
+                    // ==================================
 
                     Toggle("Player_Invulnerable",
                         "Бессмертие главного героя",
@@ -266,9 +257,9 @@ namespace CrownCheatV2.Settings
                         CheatTabId.Battle,
                         () => PatchManager.IsBattleStealthAvailable),
 
-                    // ==============================
+                    // ==================================
                     // ФЛОТ
-                    // ==============================
+                    // ==================================
 
                     Toggle("Naval_ShipInvulnerability",
                         "Неуязвимость личного флота",

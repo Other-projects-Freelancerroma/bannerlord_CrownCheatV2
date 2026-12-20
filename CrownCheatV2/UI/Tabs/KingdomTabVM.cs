@@ -22,11 +22,7 @@ namespace CrownCheatV2.UI.Tabs
             // бесконечного влияния.
 
             bool infiniteInfluenceAvailable =
-                PatchManager.IsFreeVotingAvailable &&
-                PatchManager.IsFreeProposalAvailable &&
-                PatchManager.IsKingdomActionCostsAvailable &&
-                PatchManager.IsArmyInfluenceAvailable &&
-                PatchManager.IsKingdomAffordabilityAvailable;
+                PatchManager.IsInfiniteInfluenceAvailable;
 
             if (infiniteInfluenceAvailable)
             {
