@@ -15,6 +15,8 @@ namespace CrownCheatV2.UI.Components
             string,
             Dictionary<string, string>> _profiles;
 
+        private readonly SettingsManagerVM _settingsManager;
+
         private readonly Action _refreshCounts;
 
         private int _selectedProfileIndex = -1;
@@ -33,9 +35,15 @@ namespace CrownCheatV2.UI.Components
         // ==========================================
 
         public CheatProfilesVM(
-            Action refreshCounts)
+            SettingsManagerVM settingsManager)
         {
-            _refreshCounts = refreshCounts;
+            _settingsManager = settingsManager;
+
+            _refreshCounts =
+                settingsManager.RefreshCounts;
+
+            _settingsManager.ActiveConfigurationChanged +=
+                OnActiveConfigurationChanged;
 
             ProfileOptions =
                 new MBBindingList<DropdownOptionVM>();
@@ -75,6 +83,20 @@ namespace CrownCheatV2.UI.Components
 
         [DataSourceProperty]
         public override bool IsProfileManager => true;
+
+        // ==========================================
+        // ТЕКУЩАЯ КОНФИГУРАЦИЯ
+        // ==========================================
+
+        [DataSourceProperty]
+        public string ActiveConfigurationText =>
+            _settingsManager.ActiveConfigurationText;
+
+        private void OnActiveConfigurationChanged()
+        {
+            OnPropertyChanged(
+                nameof(ActiveConfigurationText));
+        }
 
         // ==========================================
         // ВЫПАДАЮЩИЙ СПИСОК

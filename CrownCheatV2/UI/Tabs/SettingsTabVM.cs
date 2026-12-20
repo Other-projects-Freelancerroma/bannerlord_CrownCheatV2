@@ -32,7 +32,7 @@ namespace CrownCheatV2.UI.Tabs
 
             items.Add(
                 new CheatProfilesVM(
-                    settingsManager.RefreshCounts));
+                    settingsManager));
         }
     }
 }

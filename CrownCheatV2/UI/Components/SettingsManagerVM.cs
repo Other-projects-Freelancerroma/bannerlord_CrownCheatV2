@@ -72,6 +72,8 @@ namespace CrownCheatV2.UI.Components
         private bool _hasUnavailable;
         private bool _isConfirming;
 
+        internal event Action ActiveConfigurationChanged;
+
         // ======================================
         // КОНСТРУКТОР
         // ======================================
@@ -272,9 +274,6 @@ namespace CrownCheatV2.UI.Components
             OnPropertyChanged(
                 nameof(UnavailableText));
 
-            // Актуализируем название действующей
-            // конфигурации.
-
             RefreshActiveConfiguration();
         }
 
@@ -302,6 +301,11 @@ namespace CrownCheatV2.UI.Components
 
             OnPropertyChanged(
                 nameof(ActiveConfigurationText));
+
+            // Уведомляем блок конфигураций
+            // об изменении текущего состояния.
+
+            ActiveConfigurationChanged?.Invoke();
         }
 
         // ======================================
