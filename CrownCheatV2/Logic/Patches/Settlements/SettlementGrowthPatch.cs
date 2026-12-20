@@ -1,7 +1,10 @@
 ﻿using System;
 using System.Reflection;
+
 using HarmonyLib;
+
 using CrownCheatV2.Settings;
+
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.GameComponents;
 using TaleWorlds.CampaignSystem.Settlements;
@@ -11,9 +14,6 @@ namespace CrownCheatV2.Logic.Patches.Settlements
 {
     internal static class SettlementGrowthPatch
     {
-        internal const int MinValue = 0;
-        internal const int MaxValue = 50;
-
         internal const string FoodKey =
             "Clan_ExtraTownFood";
 
@@ -48,10 +48,11 @@ namespace CrownCheatV2.Logic.Patches.Settlements
             new TextObject("{=!}CrownCheat: ополчение");
 
         // ==========================================
-        // РЕГИСТРАЦИЯ ПАТЧЕЙ
+        // РЕГИСТРАЦИЯ ПРОДОВОЛЬСТВИЯ
         // ==========================================
 
-        internal static void InstallFood(Harmony harmony)
+        internal static void InstallFood(
+            Harmony harmony)
         {
             InstallPostfix(
                 harmony,
@@ -63,7 +64,12 @@ namespace CrownCheatV2.Logic.Patches.Settlements
                 typeof(bool));
         }
 
-        internal static void InstallLoyalty(Harmony harmony)
+        // ==========================================
+        // РЕГИСТРАЦИЯ ВЕРНОСТИ
+        // ==========================================
+
+        internal static void InstallLoyalty(
+            Harmony harmony)
         {
             InstallPostfix(
                 harmony,
@@ -74,7 +80,12 @@ namespace CrownCheatV2.Logic.Patches.Settlements
                 typeof(bool));
         }
 
-        internal static void InstallSecurity(Harmony harmony)
+        // ==========================================
+        // РЕГИСТРАЦИЯ БЕЗОПАСНОСТИ
+        // ==========================================
+
+        internal static void InstallSecurity(
+            Harmony harmony)
         {
             InstallPostfix(
                 harmony,
@@ -85,7 +96,12 @@ namespace CrownCheatV2.Logic.Patches.Settlements
                 typeof(bool));
         }
 
-        internal static void InstallProsperity(Harmony harmony)
+        // ==========================================
+        // РЕГИСТРАЦИЯ БЛАГОПОЛУЧИЯ
+        // ==========================================
+
+        internal static void InstallProsperity(
+            Harmony harmony)
         {
             InstallPostfix(
                 harmony,
@@ -104,7 +120,12 @@ namespace CrownCheatV2.Logic.Patches.Settlements
                 typeof(bool));
         }
 
-        internal static void InstallMilitia(Harmony harmony)
+        // ==========================================
+        // РЕГИСТРАЦИЯ ОПОЛЧЕНИЯ
+        // ==========================================
+
+        internal static void InstallMilitia(
+            Harmony harmony)
         {
             InstallPostfix(
                 harmony,
@@ -183,15 +204,23 @@ namespace CrownCheatV2.Logic.Patches.Settlements
                 ref __result);
         }
 
+        // ==========================================
+        // ОЧАГИ ДЕРЕВЕНЬ
+        // ==========================================
+
         private static void HearthPostfix(
             Village __0,
             ref ExplainedNumber __result)
         {
             if (__0 == null ||
-                !IsPlayerSettlement(__0.Settlement))
+                !IsPlayerSettlement(
+                    __0.Settlement))
             {
                 return;
             }
+
+            // Деревни получают 20% бонуса
+            // благополучия в виде очагов.
 
             AddBonus(
                 ProsperityKey,
@@ -218,21 +247,24 @@ namespace CrownCheatV2.Logic.Patches.Settlements
         }
 
         // ==========================================
-        // ОБЩИЕ МЕТОДЫ
+        // ПРОВЕРКА ВЛАДЕЛЬЦА
         // ==========================================
 
-        private static bool IsPlayerClan(Clan clan)
+        private static bool IsPlayerClan(
+            Clan clan)
         {
             if (Campaign.Current == null)
                 return false;
 
-            Clan playerClan = Clan.PlayerClan;
+            Clan playerClan =
+                Clan.PlayerClan;
 
             return playerClan != null &&
                    clan == playerClan;
         }
 
-        private static bool IsPlayerTown(Town town)
+        private static bool IsPlayerTown(
+            Town town)
         {
             return town != null &&
                    IsPlayerClan(town.OwnerClan);
@@ -245,25 +277,36 @@ namespace CrownCheatV2.Logic.Patches.Settlements
                    IsPlayerClan(settlement.OwnerClan);
         }
 
+        // ==========================================
+        // ДОБАВЛЕНИЕ БОНУСА
+        // ==========================================
+
         private static void AddBonus(
             string settingKey,
             TextObject description,
             ref ExplainedNumber result,
             float multiplier = 1f)
         {
-            int value = CheatSettings.GetInt(settingKey);
+            int value =
+                CheatSettings.GetInt(settingKey);
 
-            value = Math.Max(
-                MinValue,
-                Math.Min(MaxValue, value));
+            // Диапазон уже проверен
+            // при записи настройки.
+            //
+            // Добавляем исключительно
+            // положительный бонус.
 
-            if (value == 0)
+            if (value <= 0)
                 return;
 
             result.Add(
                 value * multiplier,
                 description);
         }
+
+        // ==========================================
+        // БЕЗОПАСНАЯ РЕГИСТРАЦИЯ
+        // ==========================================
 
         private static void InstallPostfix(
             Harmony harmony,
@@ -272,22 +315,25 @@ namespace CrownCheatV2.Logic.Patches.Settlements
             string postfixName,
             params Type[] parameters)
         {
-            MethodInfo target = AccessTools.DeclaredMethod(
-                targetType,
-                targetName,
-                parameters);
+            MethodInfo target =
+                AccessTools.DeclaredMethod(
+                    targetType,
+                    targetName,
+                    parameters);
 
             if (target == null ||
-                target.ReturnType != typeof(ExplainedNumber))
+                target.ReturnType !=
+                    typeof(ExplainedNumber))
             {
                 throw new MissingMethodException(
                     targetType.FullName,
                     targetName);
             }
 
-            MethodInfo postfix = AccessTools.DeclaredMethod(
-                typeof(SettlementGrowthPatch),
-                postfixName);
+            MethodInfo postfix =
+                AccessTools.DeclaredMethod(
+                    typeof(SettlementGrowthPatch),
+                    postfixName);
 
             if (postfix == null)
             {

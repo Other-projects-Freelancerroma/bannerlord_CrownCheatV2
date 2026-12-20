@@ -1,7 +1,10 @@
 ﻿using System;
 using System.Reflection;
+
 using HarmonyLib;
+
 using CrownCheatV2.Settings;
+
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.GameComponents;
 using TaleWorlds.CampaignSystem.Settlements;
@@ -11,13 +14,10 @@ namespace CrownCheatV2.Logic.Patches.Settlements
 {
     internal static class SettlementEconomyPatch
     {
-        internal const int MinValue = 0;
-        internal const int MaxValue = 50;
-
-        internal const string ConstructionKey =
+        public const string ConstructionKey =
             "Clan_ConstructionSlider";
 
-        internal const string TaxKey =
+        public const string TaxKey =
             "Clan_SettlementTaxMultiplier";
 
         private static readonly TextObject ConstructionDescription =
@@ -27,10 +27,11 @@ namespace CrownCheatV2.Logic.Patches.Settlements
             new TextObject("{=!}CrownCheat: налоги");
 
         // ==========================================
-        // РЕГИСТРАЦИЯ ПАТЧЕЙ
+        // РЕГИСТРАЦИЯ СТРОИТЕЛЬСТВА
         // ==========================================
 
-        internal static void InstallConstruction(Harmony harmony)
+        internal static void InstallConstruction(
+            Harmony harmony)
         {
             InstallPostfix(
                 harmony,
@@ -50,7 +51,12 @@ namespace CrownCheatV2.Logic.Patches.Settlements
                 typeof(Town));
         }
 
-        internal static void InstallTax(Harmony harmony)
+        // ==========================================
+        // РЕГИСТРАЦИЯ НАЛОГОВ
+        // ==========================================
+
+        internal static void InstallTax(
+            Harmony harmony)
         {
             InstallPostfix(
                 harmony,
@@ -83,8 +89,8 @@ namespace CrownCheatV2.Logic.Patches.Settlements
             if (!IsPlayerTown(__0))
                 return;
 
-            int multiplier = GetMultiplier(
-                ConstructionKey);
+            int multiplier =
+                GetMultiplier(ConstructionKey);
 
             ApplyMultiplier(
                 ref __result,
@@ -99,8 +105,8 @@ namespace CrownCheatV2.Logic.Patches.Settlements
             if (!IsPlayerTown(__0))
                 return;
 
-            int multiplier = GetMultiplier(
-                ConstructionKey);
+            int multiplier =
+                GetMultiplier(ConstructionKey);
 
             __result = MultiplyInteger(
                 __result,
@@ -118,8 +124,8 @@ namespace CrownCheatV2.Logic.Patches.Settlements
             if (!IsPlayerTown(__0))
                 return;
 
-            int multiplier = GetMultiplier(
-                TaxKey);
+            int multiplier =
+                GetMultiplier(TaxKey);
 
             ApplyMultiplier(
                 ref __result,
@@ -146,13 +152,13 @@ namespace CrownCheatV2.Logic.Patches.Settlements
             }
 
             if (!IsPlayerClan(
-                __1.Settlement.OwnerClan))
+                    __1.Settlement.OwnerClan))
             {
                 return;
             }
 
-            int multiplier = GetMultiplier(
-                TaxKey);
+            int multiplier =
+                GetMultiplier(TaxKey);
 
             __result = MultiplyInteger(
                 __result,
@@ -163,36 +169,48 @@ namespace CrownCheatV2.Logic.Patches.Settlements
         // ПРОВЕРКА ВЛАДЕЛЬЦА
         // ==========================================
 
-        private static bool IsPlayerClan(Clan clan)
+        private static bool IsPlayerClan(
+            Clan clan)
         {
             if (Campaign.Current == null)
                 return false;
 
-            Clan playerClan = Clan.PlayerClan;
+            Clan playerClan =
+                Clan.PlayerClan;
 
             return playerClan != null &&
                    clan == playerClan;
         }
 
-        private static bool IsPlayerTown(Town town)
+        private static bool IsPlayerTown(
+            Town town)
         {
             return town != null &&
                    IsPlayerClan(town.OwnerClan);
         }
 
         // ==========================================
-        // МНОЖИТЕЛИ
+        // ПОЛУЧЕНИЕ МНОЖИТЕЛЯ
         // ==========================================
 
-        private static int GetMultiplier(string settingKey)
+        private static int GetMultiplier(
+            string settingKey)
         {
-            int value = CheatSettings.GetInt(
-                settingKey);
+            int value =
+                CheatSettings.GetInt(settingKey);
 
-            return Math.Max(
-                1,
-                Math.Min(MaxValue, value));
+            // Диапазон настройки уже проверен
+            // в CheatSettings.
+            //
+            // Значения 0 и 1 означают
+            // ванильный множитель 1.
+
+            return Math.Max(1, value);
         }
+
+        // ==========================================
+        // ПРИМЕНЕНИЕ МНОЖИТЕЛЯ
+        // ==========================================
 
         private static void ApplyMultiplier(
             ref ExplainedNumber result,
@@ -206,7 +224,8 @@ namespace CrownCheatV2.Logic.Patches.Settlements
                 return;
 
             float bonus =
-                result.BaseNumber * (multiplier - 1);
+                result.BaseNumber *
+                (multiplier - 1);
 
             if (float.IsNaN(bonus) ||
                 float.IsInfinity(bonus))
@@ -219,14 +238,25 @@ namespace CrownCheatV2.Logic.Patches.Settlements
                 description);
         }
 
+        // ==========================================
+        // УМНОЖЕНИЕ ЦЕЛОГО ЧИСЛА
+        // ==========================================
+
         private static int MultiplyInteger(
             int value,
             int multiplier)
         {
-            if (value <= 0 || multiplier <= 1)
+            if (value <= 0 ||
+                multiplier <= 1)
+            {
                 return value;
+            }
 
-            long result = (long)value * multiplier;
+            // Используем long для предотвращения
+            // переполнения при умножении.
+
+            long result =
+                (long)value * multiplier;
 
             return (int)Math.Min(
                 int.MaxValue,
@@ -245,10 +275,11 @@ namespace CrownCheatV2.Logic.Patches.Settlements
             Type returnType,
             params Type[] parameters)
         {
-            MethodInfo target = AccessTools.DeclaredMethod(
-                targetType,
-                targetName,
-                parameters);
+            MethodInfo target =
+                AccessTools.DeclaredMethod(
+                    targetType,
+                    targetName,
+                    parameters);
 
             if (target == null ||
                 target.ReturnType != returnType)
@@ -258,9 +289,10 @@ namespace CrownCheatV2.Logic.Patches.Settlements
                     targetName);
             }
 
-            MethodInfo postfix = AccessTools.DeclaredMethod(
-                typeof(SettlementEconomyPatch),
-                postfixName);
+            MethodInfo postfix =
+                AccessTools.DeclaredMethod(
+                    typeof(SettlementEconomyPatch),
+                    postfixName);
 
             if (postfix == null)
             {
