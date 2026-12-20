@@ -11,12 +11,74 @@ namespace CrownCheatV2.Settings
 {
     public static class CheatSettings
     {
-        private static readonly object SyncRoot = new object();
+        // ==========================================
+        // СНИМОК НАСТРОЕК
+        // ==========================================
 
-        private static Dictionary<string, string> _settings =
-            new Dictionary<string, string>(StringComparer.Ordinal);
+        private sealed class SettingsSnapshot
+        {
+            public readonly Dictionary<string, string>
+                Values;
 
-        private static bool _initialized;
+            public readonly Dictionary<string, bool>
+                BooleanValues;
+
+            public readonly Dictionary<string, int>
+                IntegerValues;
+
+            public SettingsSnapshot(
+                Dictionary<string, string> values)
+            {
+                Values = values;
+
+                BooleanValues =
+                    new Dictionary<string, bool>(
+                        StringComparer.Ordinal);
+
+                IntegerValues =
+                    new Dictionary<string, int>(
+                        StringComparer.Ordinal);
+
+                // Преобразуем настройки только
+                // при создании нового снимка.
+                //
+                // После публикации словари
+                // больше не изменяются.
+
+                foreach (var pair in Values)
+                {
+                    if (bool.TryParse(
+                            pair.Value,
+                            out bool booleanValue))
+                    {
+                        BooleanValues.Add(
+                            pair.Key,
+                            booleanValue);
+                    }
+
+                    if (int.TryParse(
+                            pair.Value,
+                            NumberStyles.Integer,
+                            CultureInfo.InvariantCulture,
+                            out int integerValue))
+                    {
+                        IntegerValues.Add(
+                            pair.Key,
+                            integerValue);
+                    }
+                }
+            }
+        }
+
+        // ==========================================
+        // ВНУТРЕННЕЕ СОСТОЯНИЕ
+        // ==========================================
+
+        private static readonly object SyncRoot =
+            new object();
+
+        private static volatile SettingsSnapshot _snapshot;
+
         private static bool _canSave;
 
         // ==========================================
@@ -24,9 +86,11 @@ namespace CrownCheatV2.Settings
         // ==========================================
 
         private const double SaveDelaySeconds = 0.5;
+
         private const double RetryDelaySeconds = 5.0;
 
         private static bool _savePending;
+
         private static long _nextSaveTimestamp;
 
         // ==========================================
@@ -35,20 +99,32 @@ namespace CrownCheatV2.Settings
 
         public static void Initialize()
         {
+            // После первоначальной загрузки
+            // не выполняем блокировку.
+
+            if (_snapshot != null)
+                return;
+
             lock (SyncRoot)
             {
-                if (_initialized)
+                // Повторная проверка необходима,
+                // если другой поток уже успел
+                // загрузить настройки.
+
+                if (_snapshot != null)
                     return;
 
-                _settings =
+                Dictionary<string, string> settings =
                     CheatRegistry.CreateDefaults();
+
+                bool needsSave = false;
 
                 try
                 {
                     bool exists =
                         SettingsStorage.Exists();
 
-                    bool needsSave = !exists;
+                    needsSave = !exists;
 
                     if (exists)
                     {
@@ -76,7 +152,7 @@ namespace CrownCheatV2.Settings
                                 definition.Normalize(
                                     pair.Value);
 
-                            _settings[pair.Key] =
+                            settings[pair.Key] =
                                 normalized;
 
                             if (normalized != pair.Value)
@@ -86,15 +162,30 @@ namespace CrownCheatV2.Settings
                         }
 
                         if (loadedSettings.Count !=
-                            _settings.Count)
+                            settings.Count)
                         {
                             needsSave = true;
                         }
                     }
 
                     _canSave = true;
-                    _initialized = true;
+                }
+                catch (Exception ex)
+                {
+                    _canSave = false;
 
+                    CheatLogger.Error(
+                        "Не удалось загрузить настройки.",
+                        ex);
+                }
+
+                // Публикуем полностью готовый снимок.
+
+                _snapshot =
+                    new SettingsSnapshot(settings);
+
+                if (_canSave)
+                {
                     if (needsSave)
                     {
                         _savePending = true;
@@ -104,15 +195,6 @@ namespace CrownCheatV2.Settings
 
                     CheatLogger.Info(
                         "Настройки загружены.");
-                }
-                catch (Exception ex)
-                {
-                    _initialized = true;
-                    _canSave = false;
-
-                    CheatLogger.Error(
-                        "Не удалось загрузить настройки.",
-                        ex);
                 }
             }
         }
@@ -125,23 +207,22 @@ namespace CrownCheatV2.Settings
         {
             Initialize();
 
-            lock (SyncRoot)
-            {
-                return _settings.TryGetValue(
-                           key,
-                           out string value) &&
-                       bool.TryParse(
-                           value,
-                           out bool result) &&
-                       result;
-            }
+            SettingsSnapshot snapshot =
+                _snapshot;
+
+            return snapshot.BooleanValues.TryGetValue(
+                       key,
+                       out bool value) &&
+                   value;
         }
 
         // ==========================================
         // ИЗМЕНЕНИЕ ГАЛОЧКИ
         // ==========================================
 
-        public static void Set(string key, bool value)
+        public static void Set(
+            string key,
+            bool value)
         {
             SetValue(
                 key,
@@ -159,19 +240,14 @@ namespace CrownCheatV2.Settings
         {
             Initialize();
 
-            lock (SyncRoot)
+            SettingsSnapshot snapshot =
+                _snapshot;
+
+            if (snapshot.IntegerValues.TryGetValue(
+                    key,
+                    out int value))
             {
-                if (_settings.TryGetValue(
-                        key,
-                        out string value) &&
-                    int.TryParse(
-                        value,
-                        NumberStyles.Integer,
-                        CultureInfo.InvariantCulture,
-                        out int result))
-                {
-                    return result;
-                }
+                return value;
             }
 
             return defaultValue;
@@ -181,7 +257,9 @@ namespace CrownCheatV2.Settings
         // ИЗМЕНЕНИЕ ЧИСЛОВОГО ЗНАЧЕНИЯ
         // ==========================================
 
-        public static void SetInt(string key, int value)
+        public static void SetInt(
+            string key,
+            int value)
         {
             SetValue(
                 key,
@@ -213,9 +291,16 @@ namespace CrownCheatV2.Settings
                     return;
                 }
 
-                value = definition.Normalize(value);
+                value =
+                    definition.Normalize(value);
 
-                if (_settings.TryGetValue(
+                SettingsSnapshot currentSnapshot =
+                    _snapshot;
+
+                // Если значение не изменилось,
+                // новый снимок не создаём.
+
+                if (currentSnapshot.Values.TryGetValue(
                         key,
                         out string oldValue) &&
                     oldValue == value)
@@ -223,7 +308,22 @@ namespace CrownCheatV2.Settings
                     return;
                 }
 
-                _settings[key] = value;
+                // Создаём копию текущих настроек.
+                //
+                // Опубликованный снимок никогда
+                // не изменяется напрямую.
+
+                Dictionary<string, string> nextSettings =
+                    new Dictionary<string, string>(
+                        currentSnapshot.Values,
+                        StringComparer.Ordinal);
+
+                nextSettings[key] = value;
+
+                // Атомарно заменяем весь снимок.
+
+                _snapshot =
+                    new SettingsSnapshot(nextSettings);
 
                 _savePending = true;
 
@@ -262,10 +362,12 @@ namespace CrownCheatV2.Settings
 
         public static void UpdatePendingSave()
         {
+            if (_snapshot == null)
+                return;
+
             lock (SyncRoot)
             {
-                if (!_initialized ||
-                    !_canSave ||
+                if (!_canSave ||
                     !_savePending)
                 {
                     return;
@@ -285,16 +387,21 @@ namespace CrownCheatV2.Settings
         // ПОЛУЧЕНИЕ ТЕКУЩЕЙ КОНФИГУРАЦИИ
         // ==========================================
 
-        internal static Dictionary<string, string> GetSnapshot()
+        internal static Dictionary<string, string>
+            GetSnapshot()
         {
             Initialize();
 
-            lock (SyncRoot)
-            {
-                return new Dictionary<string, string>(
-                    _settings,
-                    StringComparer.Ordinal);
-            }
+            SettingsSnapshot snapshot =
+                _snapshot;
+
+            // Возвращаем независимую копию,
+            // чтобы внешние классы не могли
+            // изменить внутренний снимок.
+
+            return new Dictionary<string, string>(
+                snapshot.Values,
+                StringComparer.Ordinal);
         }
 
         // ==========================================
@@ -318,7 +425,7 @@ namespace CrownCheatV2.Settings
             // Начинаем с полностью ванильной
             // конфигурации.
 
-            var nextSettings =
+            Dictionary<string, string> nextSettings =
                 CheatRegistry.CreateDefaults();
 
             if (configuration != null)
@@ -333,9 +440,15 @@ namespace CrownCheatV2.Settings
                     }
 
                     nextSettings[pair.Key] =
-                        definition.Normalize(pair.Value);
+                        definition.Normalize(
+                            pair.Value);
                 }
             }
+
+            // Заранее создаём готовый снимок.
+
+            SettingsSnapshot nextSnapshot =
+                new SettingsSnapshot(nextSettings);
 
             // ======================================
             // ОБРАБОТКА ЗАМОРОЗКИ ВОЗРАСТА
@@ -348,8 +461,10 @@ namespace CrownCheatV2.Settings
                 Get(PlayerAgeBehavior.NoAgingKey);
 
             bool newNoAging =
-                nextSettings[PlayerAgeBehavior.NoAgingKey] ==
-                "true";
+                nextSnapshot.BooleanValues.TryGetValue(
+                    PlayerAgeBehavior.NoAgingKey,
+                    out bool enabled) &&
+                enabled;
 
             // Перед выключением сохраняем точный
             // замороженный возраст персонажа.
@@ -367,7 +482,10 @@ namespace CrownCheatV2.Settings
 
             lock (SyncRoot)
             {
-                _settings = nextSettings;
+                // Все настройки становятся
+                // доступными одновременно.
+
+                _snapshot = nextSnapshot;
 
                 _savePending = true;
             }
@@ -403,8 +521,6 @@ namespace CrownCheatV2.Settings
 
             lock (SyncRoot)
             {
-                // Возвращаем результат сохранения.
-
                 return !_savePending;
             }
         }
@@ -437,7 +553,11 @@ namespace CrownCheatV2.Settings
 
             try
             {
-                SettingsStorage.Save(_settings);
+                SettingsSnapshot snapshot =
+                    _snapshot;
+
+                SettingsStorage.Save(
+                    snapshot.Values);
 
                 _savePending = false;
                 _nextSaveTimestamp = 0;
