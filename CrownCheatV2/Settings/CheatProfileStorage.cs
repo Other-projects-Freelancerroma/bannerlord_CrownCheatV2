@@ -174,6 +174,126 @@ namespace CrownCheatV2.Settings
         }
 
         // ==========================================
+        // ОПРЕДЕЛЕНИЕ ТЕКУЩЕЙ КОНФИГУРАЦИИ
+        // ==========================================
+
+        internal static string GetCurrentConfigurationName()
+        {
+            var current =
+                CheatSettings.GetSnapshot();
+
+            var profiles =
+                LoadAll();
+
+            var matchingNames =
+                new List<string>();
+
+            foreach (var profile in profiles)
+            {
+                bool matches = true;
+
+                foreach (CheatDefinition definition
+                         in CheatRegistry.All)
+                {
+                    string currentValue =
+                        GetComparableValue(
+                            definition,
+                            current);
+
+                    string profileValue =
+                        GetComparableValue(
+                            definition,
+                            profile.Value);
+
+                    if (currentValue != profileValue)
+                    {
+                        matches = false;
+                        break;
+                    }
+                }
+
+                if (matches)
+                {
+                    matchingNames.Add(
+                        profile.Key);
+                }
+            }
+
+            // Найдена сохранённая конфигурация
+            // с такими же настройками.
+
+            if (matchingNames.Count > 0)
+            {
+                matchingNames.Sort(
+                    NameComparer);
+
+                if (matchingNames.Count == 1)
+                {
+                    return matchingNames[0];
+                }
+
+                return matchingNames[0] +
+                       " (+" +
+                       (matchingNames.Count - 1) +
+                       ")";
+            }
+
+            // Проверяем наличие активных читов.
+
+            foreach (CheatDefinition definition
+                     in CheatRegistry.All)
+            {
+                if (definition.IsActive())
+                {
+                    return "Изменённая";
+                }
+            }
+
+            return "Без читов";
+        }
+
+        // ==========================================
+        // ЗНАЧЕНИЕ ДЛЯ СРАВНЕНИЯ КОНФИГУРАЦИЙ
+        // ==========================================
+
+        private static string GetComparableValue(
+            CheatDefinition definition,
+            IDictionary<string, string> configuration)
+        {
+            string value;
+
+            if (!configuration.TryGetValue(
+                    definition.Key,
+                    out value))
+            {
+                value =
+                    definition.GetDefaultValue();
+            }
+
+            value =
+                definition.Normalize(value);
+
+            // Учитываем ползунки, у которых
+            // несколько нейтральных значений.
+
+            if (definition.IsSlider)
+            {
+                int number = int.Parse(
+                    value,
+                    System.Globalization
+                        .CultureInfo.InvariantCulture);
+
+                if (number <=
+                    definition.InactiveMaxValue)
+                {
+                    return definition.GetDefaultValue();
+                }
+            }
+
+            return value;
+        }
+
+        // ==========================================
         // СОХРАНЕНИЕ ВСЕХ КОНФИГУРАЦИЙ
         // ==========================================
 

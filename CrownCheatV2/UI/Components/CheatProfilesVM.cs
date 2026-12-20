@@ -312,6 +312,11 @@ namespace CrownCheatV2.UI.Components
             _profiles = nextProfiles;
 
             RefreshProfiles(preferredName);
+
+            // Обновляем счётчики и название
+            // действующей конфигурации.
+
+            _refreshCounts?.Invoke();
         }
 
         // ==========================================

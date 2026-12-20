@@ -67,6 +67,7 @@ namespace CrownCheatV2.UI.Components
         private string _breakdownText;
         private string _unavailableText;
         private string _statusText;
+        private string _activeConfigurationText;
 
         private bool _hasUnavailable;
         private bool _isConfirming;
@@ -134,6 +135,14 @@ namespace CrownCheatV2.UI.Components
         {
             get;
         }
+
+        // ======================================
+        // ТЕКУЩАЯ КОНФИГУРАЦИЯ
+        // ======================================
+
+        [DataSourceProperty]
+        public string ActiveConfigurationText =>
+            _activeConfigurationText;
 
         // ======================================
         // ОБЩИЕ СЧЁТЧИКИ
@@ -262,6 +271,37 @@ namespace CrownCheatV2.UI.Components
 
             OnPropertyChanged(
                 nameof(UnavailableText));
+
+            // Актуализируем название действующей
+            // конфигурации.
+
+            RefreshActiveConfiguration();
+        }
+
+        // ======================================
+        // ОБНОВЛЕНИЕ ТЕКУЩЕЙ КОНФИГУРАЦИИ
+        // ======================================
+
+        private void RefreshActiveConfiguration()
+        {
+            try
+            {
+                _activeConfigurationText =
+                    CheatProfileStorage
+                        .GetCurrentConfigurationName();
+            }
+            catch (Exception ex)
+            {
+                _activeConfigurationText =
+                    "Не удалось определить";
+
+                CheatLogger.Error(
+                    "Ошибка определения текущей конфигурации.",
+                    ex);
+            }
+
+            OnPropertyChanged(
+                nameof(ActiveConfigurationText));
         }
 
         // ======================================
