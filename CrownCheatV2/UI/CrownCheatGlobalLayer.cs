@@ -8,6 +8,10 @@ namespace CrownCheatV2.UI
     {
         public GauntletLayer GauntletLayer { get; }
 
+        // ==========================================
+        // СОЗДАНИЕ ГЛОБАЛЬНОГО СЛОЯ
+        // ==========================================
+
         public CrownCheatGlobalLayer(
             string name,
             int localOrder = 0)
@@ -23,11 +27,27 @@ namespace CrownCheatV2.UI
                     "GenericPanelGameKeyCategory"));
         }
 
-        protected override void OnTick(float dt)
+        // ==========================================
+        // ОБНОВЛЕНИЕ ГЛОБАЛЬНОГО СЛОЯ
+        // ==========================================
+
+        protected override void OnTick(
+            float dt)
         {
             base.OnTick(dt);
 
-            var focusedLayer = ScreenManager.FocusedLayer;
+            // Устаревший или закрывающийся слой
+            // не должен перехватывать управление.
+
+            if (!CrownCheatUI.IsActiveLayer(this))
+                return;
+
+            // ======================================
+            // ВОССТАНОВЛЕНИЕ ФОКУСА
+            // ======================================
+
+            var focusedLayer =
+                ScreenManager.FocusedLayer;
 
             if (focusedLayer != GauntletLayer &&
                 (focusedLayer == null ||
@@ -36,6 +56,10 @@ namespace CrownCheatV2.UI
                 ScreenManager.TrySetFocus(
                     GauntletLayer);
             }
+
+            // ======================================
+            // ЗАКРЫТИЕ ПО ESCAPE
+            // ======================================
 
             if (ScreenManager.FocusedLayer == GauntletLayer &&
                 GauntletLayer.Input.IsHotKeyReleased("Exit"))

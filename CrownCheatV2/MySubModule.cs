@@ -16,6 +16,8 @@ namespace CrownCheatV2
 {
     public class MySubModule : MBSubModuleBase
     {
+        private bool _campaignActive;
+
         // ==========================================
         // ЗАГРУЗКА МОДУЛЯ
         // ==========================================
@@ -44,6 +46,27 @@ namespace CrownCheatV2
         }
 
         // ==========================================
+        // ВЫГРУЗКА МОДУЛЯ
+        // ==========================================
+
+        protected override void OnSubModuleUnloaded()
+        {
+            _campaignActive = false;
+
+            try
+            {
+                CrownCheatUI.Shutdown();
+
+                CheatLogger.Info(
+                    "========== Завершение CrownCheat V2 ==========");
+            }
+            finally
+            {
+                base.OnSubModuleUnloaded();
+            }
+        }
+
+        // ==========================================
         // ЗАПУСК КАМПАНИИ
         // ==========================================
 
@@ -51,12 +74,21 @@ namespace CrownCheatV2
             Game game,
             IGameStarter gameStarterObject)
         {
+            _campaignActive = false;
+
+            // Удаляем возможные остатки состояния
+            // предыдущей кампании.
+
+            CrownCheatUI.Shutdown();
+
             base.OnGameStart(
                 game,
                 gameStarterObject);
 
             if (!(game.GameType is Campaign))
                 return;
+
+            _campaignActive = true;
 
             // ======================================
             // РЕГИСТРАЦИЯ ОБРАБОТЧИКОВ КАМПАНИИ
@@ -101,6 +133,38 @@ namespace CrownCheatV2
                         "CrownCheat V2: " +
                         PatchManager.StatusMessage,
                         Colors.Red));
+            }
+        }
+
+        // ==========================================
+        // ЗАВЕРШЕНИЕ КАМПАНИИ
+        // ==========================================
+
+        public override void OnGameEnd(
+            Game game)
+        {
+            try
+            {
+                if (_campaignActive ||
+                    (game != null &&
+                     game.GameType is Campaign))
+                {
+                    _campaignActive = false;
+
+                    // Закрываем меню, освобождаем
+                    // ресурсы интерфейса и сохраняем
+                    // оставшиеся изменения настроек.
+
+                    CrownCheatUI.Shutdown();
+
+                    CheatLogger.Info(
+                        "Кампания завершена. " +
+                        "Интерфейс очищен.");
+                }
+            }
+            finally
+            {
+                base.OnGameEnd(game);
             }
         }
 
@@ -151,13 +215,18 @@ namespace CrownCheatV2
         // ОБНОВЛЕНИЕ ПРИЛОЖЕНИЯ
         // ==========================================
 
-        protected override void OnApplicationTick(float dt)
+        protected override void OnApplicationTick(
+            float dt)
         {
             base.OnApplicationTick(dt);
 
             CheatSettings.UpdatePendingSave();
 
-            if (Campaign.Current == null)
+            // Дополнительная защита на случай,
+            // если игровая кампания уже завершилась.
+
+            if (!_campaignActive ||
+                Campaign.Current == null)
             {
                 CrownCheatUI.CancelCatalogReturn();
 
@@ -169,22 +238,46 @@ namespace CrownCheatV2
                 return;
             }
 
+            // Проверяем, относится ли открытое
+            // меню к текущему игровому состоянию.
+
+            if (CrownCheatUI.CloseIfContextChanged())
+            {
+                return;
+            }
+
+            bool isMapScreen =
+                ScreenManager.TopScreen is MapScreen;
+
+            // ======================================
+            // ОТЛОЖЕННАЯ ИНИЦИАЛИЗАЦИЯ БИТВЫ
+            // ======================================
+
             if (PatchManager.IsInitialized &&
                 !PatchManager.BattleInitializationAttempted &&
-                ScreenManager.TopScreen is MapScreen)
+                isMapScreen)
             {
                 CheatLogger.Info(
-                    "Campaign map reached. Loading battle patches.");
+                    "Campaign map reached. " +
+                    "Loading battle patches.");
 
                 PatchManager.InitializeBattlePatches();
             }
 
+            // ======================================
+            // ВОЗВРАТ ИЗ КАТАЛОГОВ
+            // ======================================
+
             if (CrownCheatUI.UpdateCatalogReturn(
-                dt,
-                ScreenManager.TopScreen is MapScreen))
+                    dt,
+                    isMapScreen))
             {
                 return;
             }
+
+            // ======================================
+            // УПРАВЛЕНИЕ ЧИТ-МЕНЮ
+            // ======================================
 
             if (!Input.IsKeyPressed(InputKey.F11))
                 return;
@@ -192,10 +285,11 @@ namespace CrownCheatV2
             if (CrownCheatUI.IsOpen)
             {
                 CrownCheatUI.Close();
+
                 return;
             }
 
-            if (ScreenManager.TopScreen is MapScreen ||
+            if (isMapScreen ||
                 Mission.Current != null)
             {
                 CrownCheatUI.Open();

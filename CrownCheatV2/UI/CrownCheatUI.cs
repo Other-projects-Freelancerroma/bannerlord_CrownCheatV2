@@ -18,6 +18,10 @@ namespace CrownCheatV2.UI
 {
     public static class CrownCheatUI
     {
+        // ==========================================
+        // РЕСУРСЫ ИНТЕРФЕЙСА
+        // ==========================================
+
         private static CrownCheatGlobalLayer _globalLayer;
 
         private static GauntletMovieIdentifier _movie;
@@ -26,11 +30,30 @@ namespace CrownCheatV2.UI
 
         private static GameStateManager _stateManager;
 
+        // ==========================================
+        // КОНТЕКСТ ИНТЕРФЕЙСА
+        // ==========================================
+
+        private static Campaign _ownerCampaign;
+
+        private static GameState _ownerState;
+
+        // ==========================================
+        // СОСТОЯНИЕ ИНТЕРФЕЙСА
+        // ==========================================
+
+        private static bool _isOpening;
+
+        private static bool _isClosing;
+
         private static bool _isPausedByUs;
 
         private static bool _layerRegistered;
 
         private static bool _stateDisabled;
+
+        public static bool IsOpen =>
+            _globalLayer != null;
 
         // ==========================================
         // АВТОМАТИЧЕСКИЙ ВОЗВРАТ ИЗ КАТАЛОГОВ
@@ -46,26 +69,49 @@ namespace CrownCheatV2.UI
 
         private const float CatalogOpenTimeout = 3f;
 
-        public static bool IsOpen => _globalLayer != null;
-
         // ==========================================
         // ОТКРЫТИЕ ЧИТ-МЕНЮ
         // ==========================================
 
         public static void Open()
         {
-            if (IsOpen)
+            if (IsOpen ||
+                _isOpening ||
+                _isClosing ||
+                Campaign.Current == null)
+            {
                 return;
+            }
 
             CancelCatalogReturn();
 
+            _isOpening = true;
+
             try
             {
-                _viewModel = new CrownCheatViewModel();
+                // Запоминаем владельца интерфейса
+                // до создания ресурсов.
 
-                _globalLayer = new CrownCheatGlobalLayer(
-                    "CrownCheatV2Layer",
-                    250);
+                _ownerCampaign =
+                    Campaign.Current;
+
+                _stateManager =
+                    GameStateManager.Current;
+
+                _ownerState =
+                    _stateManager?.ActiveState;
+
+                // ==================================
+                // СОЗДАНИЕ ИНТЕРФЕЙСА
+                // ==================================
+
+                _viewModel =
+                    new CrownCheatViewModel();
+
+                _globalLayer =
+                    new CrownCheatGlobalLayer(
+                        "CrownCheatV2Layer",
+                        250);
 
                 GauntletLayer layer =
                     _globalLayer.GauntletLayer;
@@ -82,6 +128,10 @@ namespace CrownCheatV2.UI
                         "Не удалось загрузить CrownCheatV2Panel.");
                 }
 
+                // ==================================
+                // УПРАВЛЕНИЕ И ФОКУС
+                // ==================================
+
                 layer.InputRestrictions.SetInputRestrictions(
                     true,
                     InputUsageMask.All);
@@ -94,8 +144,9 @@ namespace CrownCheatV2.UI
 
                 ScreenManager.TrySetFocus(layer);
 
-                _stateManager =
-                    GameStateManager.Current;
+                // ==================================
+                // БЛОКИРОВКА ИГРОВОГО СОСТОЯНИЯ
+                // ==================================
 
                 if (_stateManager != null)
                 {
@@ -105,6 +156,10 @@ namespace CrownCheatV2.UI
                         _globalLayer);
                 }
 
+                // ==================================
+                // ПАУЗА
+                // ==================================
+
                 if (!MBCommon.IsPaused)
                 {
                     _isPausedByUs = true;
@@ -112,7 +167,8 @@ namespace CrownCheatV2.UI
                     MBCommon.PauseGameEngine();
                 }
 
-                CheatLogger.Info("Меню открыто.");
+                CheatLogger.Info(
+                    "Меню открыто.");
             }
             catch (Exception ex)
             {
@@ -120,13 +176,92 @@ namespace CrownCheatV2.UI
                     "Ошибка открытия меню.",
                     ex);
 
+                // Освобождаем даже частично
+                // созданные ресурсы.
+
                 Close();
 
-                InformationManager.DisplayMessage(
-                    new InformationMessage(
-                        "CrownCheat V2: ошибка открытия меню.",
-                        Colors.Red));
+                TryCleanup(
+                    "Сообщение об ошибке открытия",
+                    () => InformationManager.DisplayMessage(
+                        new InformationMessage(
+                            "CrownCheat V2: ошибка открытия меню.",
+                            Colors.Red)));
             }
+            finally
+            {
+                _isOpening = false;
+            }
+        }
+
+        // ==========================================
+        // ПРОВЕРКА КОНТЕКСТА ИНТЕРФЕЙСА
+        // ==========================================
+
+        private static bool IsCurrentContext()
+        {
+            if (_ownerCampaign == null ||
+                !ReferenceEquals(
+                    Campaign.Current,
+                    _ownerCampaign))
+            {
+                return false;
+            }
+
+            if (!ReferenceEquals(
+                    GameStateManager.Current,
+                    _stateManager))
+            {
+                return false;
+            }
+
+            GameState activeState =
+                GameStateManager.Current?.ActiveState;
+
+            return ReferenceEquals(
+                activeState,
+                _ownerState);
+        }
+
+        // ==========================================
+        // ПРОВЕРКА ПРИНАДЛЕЖНОСТИ СЛОЯ
+        // ==========================================
+
+        internal static bool IsActiveLayer(
+            CrownCheatGlobalLayer layer)
+        {
+            return layer != null &&
+                   !_isOpening &&
+                   !_isClosing &&
+                   ReferenceEquals(
+                       layer,
+                       _globalLayer) &&
+                   IsCurrentContext();
+        }
+
+        // ==========================================
+        // ЗАКРЫТИЕ ПРИ СМЕНЕ КОНТЕКСТА
+        // ==========================================
+
+        internal static bool CloseIfContextChanged()
+        {
+            if (!IsOpen ||
+                _isOpening ||
+                _isClosing)
+            {
+                return false;
+            }
+
+            if (IsCurrentContext())
+                return false;
+
+            CheatLogger.Info(
+                "Игровое состояние изменилось. " +
+                "Закрытие чит-меню.");
+
+            Close();
+
+            return true;
         }
 
         // ==========================================
@@ -156,7 +291,7 @@ namespace CrownCheatV2.UI
             CancelCatalogReturn();
 
             // Закрываем чит-меню и освобождаем
-            // его фокус перед открытием экрана игры.
+            // управление перед открытием экрана игры.
 
             Close();
 
@@ -175,9 +310,6 @@ namespace CrownCheatV2.UI
 
                 GameState activeState =
                     GameStateManager.Current?.ActiveState;
-
-                // Если экран уже открылся,
-                // сразу запоминаем его состояние.
 
                 if (IsCatalogState(activeState))
                 {
@@ -203,18 +335,22 @@ namespace CrownCheatV2.UI
             float dt,
             bool isMapScreen)
         {
-            // Если каталог не открывали,
-            // никаких дополнительных действий.
-
             if (_returnCampaign == null)
                 return false;
 
-            if (Campaign.Current !=
-                    _returnCampaign ||
+            if (!ReferenceEquals(
+                    Campaign.Current,
+                    _returnCampaign) ||
                 IsOpen)
             {
                 CancelCatalogReturn();
 
+                return false;
+            }
+
+            if (_isOpening ||
+                _isClosing)
+            {
                 return false;
             }
 
@@ -240,8 +376,8 @@ namespace CrownCheatV2.UI
                     if (_catalogOpenTimeout <= 0f)
                     {
                         CheatLogger.Warning(
-                            "Каталог не открылся. "
-                            + "Автоматический возврат отменён.");
+                            "Каталог не открылся. " +
+                            "Автоматический возврат отменён.");
 
                         CancelCatalogReturn();
                     }
@@ -250,8 +386,8 @@ namespace CrownCheatV2.UI
                 return false;
             }
 
-            // Не открываем меню, пока ванильный
-            // экран ещё остаётся активным.
+            // Пока ванильный экран активен,
+            // чит-меню не открываем.
 
             if (ReferenceEquals(
                     activeState,
@@ -260,8 +396,8 @@ namespace CrownCheatV2.UI
                 return false;
             }
 
-            // При смене состояния карты не
-            // восстанавливаем старый запрос.
+            // Не восстанавливаем старый запрос
+            // после смены состояния карты.
 
             if (activeState is MapState &&
                 !ReferenceEquals(
@@ -300,8 +436,8 @@ namespace CrownCheatV2.UI
         private static bool IsCatalogState(
             GameState state)
         {
-            return state is InventoryState
-                || state is PartyState;
+            return state is InventoryState ||
+                   state is PartyState;
         }
 
         // ==========================================
@@ -320,94 +456,174 @@ namespace CrownCheatV2.UI
         }
 
         // ==========================================
+        // ЗАВЕРШЕНИЕ РАБОТЫ ИНТЕРФЕЙСА
+        // ==========================================
+
+        internal static void Shutdown()
+        {
+            CancelCatalogReturn();
+
+            if (IsOpen ||
+                _isOpening)
+            {
+                Close();
+            }
+            else
+            {
+                // Даже если меню уже закрыто,
+                // сохраняем ожидающие изменения.
+
+                TryCleanup(
+                    "Сохранение настроек",
+                    () => CheatSettings.SaveSettings());
+            }
+        }
+
+        // ==========================================
         // ЗАКРЫТИЕ ЧИТ-МЕНЮ
         // ==========================================
 
         public static void Close()
         {
-            CheatSettings.SaveSettings();
+            if (_isClosing)
+                return;
 
-            CrownCheatGlobalLayer globalLayer =
-                _globalLayer;
-
-            GauntletMovieIdentifier movie =
-                _movie;
-
-            GameStateManager stateManager =
-                _stateManager;
-
-            bool layerRegistered =
-                _layerRegistered;
-
-            bool stateDisabled =
-                _stateDisabled;
-
-            bool pausedByUs =
-                _isPausedByUs;
-
-            _globalLayer = null;
-            _movie = null;
-            _viewModel = null;
-            _stateManager = null;
-
-            _layerRegistered = false;
-            _stateDisabled = false;
-            _isPausedByUs = false;
-
-            TryCleanup(
-                "Скрытие подсказки",
-                () => InformationManager.HideTooltip());
-
-            if (globalLayer != null)
+            if (!IsOpen &&
+                !_isOpening)
             {
-                GauntletLayer layer =
-                    globalLayer.GauntletLayer;
-
-                TryCleanup(
-                    "Снятие ограничений ввода",
-                    () => layer.InputRestrictions
-                        .ResetInputRestrictions());
-
-                TryCleanup(
-                    "Снятие фокуса",
-                    () => ScreenManager.TryLoseFocus(layer));
-
-                if (movie != null)
-                {
-                    TryCleanup(
-                        "Освобождение интерфейса",
-                        () => layer.ReleaseMovie(movie));
-                }
-
-                if (layerRegistered)
-                {
-                    TryCleanup(
-                        "Удаление глобального слоя",
-                        () => ScreenManager.RemoveGlobalLayer(
-                            globalLayer,
-                            true));
-                }
-
-                if (stateDisabled &&
-                    stateManager != null)
-                {
-                    TryCleanup(
-                        "Восстановление игрового состояния",
-                        () => stateManager
-                            .UnregisterActiveStateDisableRequest(
-                                globalLayer));
-                }
+                return;
             }
 
-            if (pausedByUs)
-            {
-                TryCleanup(
-                    "Снятие паузы",
-                    () => MBCommon.UnPauseGameEngine());
-            }
+            _isClosing = true;
 
-            CheatLogger.Info("Меню закрыто.");
+            try
+            {
+                CancelCatalogReturn();
+
+                // Сохраняем локальные ссылки,
+                // необходимые для очистки.
+
+                CrownCheatGlobalLayer globalLayer =
+                    _globalLayer;
+
+                GauntletMovieIdentifier movie =
+                    _movie;
+
+                GameStateManager stateManager =
+                    _stateManager;
+
+                bool layerRegistered =
+                    _layerRegistered;
+
+                bool stateDisabled =
+                    _stateDisabled;
+
+                bool pausedByUs =
+                    _isPausedByUs;
+
+                // Сначала исключаем повторное
+                // использование старого интерфейса.
+
+                _globalLayer = null;
+                _movie = null;
+                _viewModel = null;
+                _stateManager = null;
+
+                _ownerCampaign = null;
+                _ownerState = null;
+
+                _layerRegistered = false;
+                _stateDisabled = false;
+                _isPausedByUs = false;
+
+                // Ошибка сохранения не должна
+                // мешать освобождению интерфейса.
+
+                TryCleanup(
+                    "Сохранение настроек",
+                    () => CheatSettings.SaveSettings());
+
+                TryCleanup(
+                    "Скрытие подсказки",
+                    () => InformationManager.HideTooltip());
+
+                // ==================================
+                // ОСВОБОЖДЕНИЕ ИНТЕРФЕЙСА
+                // ==================================
+
+                if (globalLayer != null)
+                {
+                    GauntletLayer layer =
+                        globalLayer.GauntletLayer;
+
+                    TryCleanup(
+                        "Снятие ограничений ввода",
+                        () => layer.InputRestrictions
+                            .ResetInputRestrictions());
+
+                    TryCleanup(
+                        "Отключение фокусного слоя",
+                        () => layer.IsFocusLayer = false);
+
+                    TryCleanup(
+                        "Снятие фокуса",
+                        () => ScreenManager.TryLoseFocus(
+                            layer));
+
+                    if (movie != null)
+                    {
+                        TryCleanup(
+                            "Освобождение интерфейса",
+                            () => layer.ReleaseMovie(
+                                movie));
+                    }
+
+                    if (layerRegistered)
+                    {
+                        TryCleanup(
+                            "Удаление глобального слоя",
+                            () => ScreenManager.RemoveGlobalLayer(
+                                globalLayer,
+                                true));
+                    }
+
+                    if (stateDisabled &&
+                        stateManager != null)
+                    {
+                        TryCleanup(
+                            "Восстановление игрового состояния",
+                            () => stateManager
+                                .UnregisterActiveStateDisableRequest(
+                                    globalLayer));
+                    }
+                }
+
+                // ==================================
+                // ВОССТАНОВЛЕНИЕ ПАУЗЫ
+                // ==================================
+
+                // Снимаем только ту паузу,
+                // которую установил наш мод.
+
+                if (pausedByUs)
+                {
+                    TryCleanup(
+                        "Снятие паузы",
+                        () => MBCommon.UnPauseGameEngine());
+                }
+
+                CheatLogger.Info(
+                    "Меню закрыто.");
+            }
+            finally
+            {
+                _isClosing = false;
+            }
         }
+
+        // ==========================================
+        // БЕЗОПАСНОЕ ОСВОБОЖДЕНИЕ РЕСУРСОВ
+        // ==========================================
 
         private static void TryCleanup(
             string operation,
@@ -420,7 +636,8 @@ namespace CrownCheatV2.UI
             catch (Exception ex)
             {
                 CheatLogger.Error(
-                    "Ошибка закрытия меню: " + operation,
+                    "Ошибка обработки интерфейса: " +
+                    operation,
                     ex);
             }
         }

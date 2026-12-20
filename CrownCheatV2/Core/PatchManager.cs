@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Collections.Generic;
 using System.Reflection;
 using System.Runtime.CompilerServices;
 
@@ -17,8 +18,15 @@ namespace CrownCheatV2.Core
 {
     internal static partial class PatchManager
     {
+        // ==========================================
+        // ИДЕНТИФИКАТОРЫ HARMONY
+        // ==========================================
+
         private const string HarmonyId =
             "CrownCheatV2.Core";
+
+        private const string DropdownInitializationHarmonyId =
+            "CrownCheatV2.UI.DropdownInitialization";
 
         private const string PlayerIllnessHarmonyId =
             "CrownCheatV2.Player.Illness";
@@ -119,7 +127,18 @@ namespace CrownCheatV2.Core
         private const string BattleStealthHarmonyId =
             "CrownCheatV2.Battle.Stealth";
 
+        // ==========================================
+        // ВНУТРЕННЕЕ СОСТОЯНИЕ
+        // ==========================================
+
         private static Harmony _harmony;
+
+        private static bool _initializationAttempted;
+
+        private static bool _isDropdownInitializationAvailable;
+
+        private static readonly List<string> RegisteredHarmonyIds =
+            new List<string>();
 
         public static bool IsInitialized { get; private set; }
 
@@ -128,6 +147,9 @@ namespace CrownCheatV2.Core
             get;
             private set;
         }
+
+        public static string StatusMessage { get; private set; } =
+            "Harmony не инициализирован";
 
         // ==========================================
         // ПЕРСОНАЖ
@@ -228,13 +250,6 @@ namespace CrownCheatV2.Core
         public static bool IsBattleStealthAvailable { get; private set; }
 
         // ==========================================
-        // СОСТОЯНИЕ HARMONY
-        // ==========================================
-
-        public static string StatusMessage { get; private set; } =
-            "Harmony не инициализирован";
-
-        // ==========================================
         // ОСНОВНАЯ ИНИЦИАЛИЗАЦИЯ
         // ==========================================
 
@@ -243,21 +258,26 @@ namespace CrownCheatV2.Core
             if (IsInitialized)
                 return true;
 
+            if (_initializationAttempted)
+                return false;
+
+            _initializationAttempted = true;
+
+            bool compatibilityPassed = false;
+
             try
             {
+                RegisteredHarmonyIds.Add(HarmonyId);
+
                 _harmony = new Harmony(HarmonyId);
 
                 if (!RunCompatibilityTest())
                 {
-                    StatusMessage =
-                        "Ошибка проверки совместимости Harmony";
-
-                    CheatLogger.Error(StatusMessage);
-
-                    return false;
+                    throw new InvalidOperationException(
+                        "Harmony compatibility test failed.");
                 }
 
-                IsInitialized = true;
+                compatibilityPassed = true;
 
                 CheatLogger.Info(
                     "Harmony compatibility test passed.");
@@ -269,15 +289,21 @@ namespace CrownCheatV2.Core
                 InstallPartyPatches();
                 InstallWorldPatches();
 
-                InstallGroup(
-                    "CrownCheatV2.UI.DropdownInitialization",
-                    DropdownInitializationPatch.Install);
+                _isDropdownInitializationAvailable =
+                    InstallGroup(
+                        DropdownInitializationHarmonyId,
+                        DropdownInitializationPatch.Install);
 
-                // Боевые патчи здесь не регистрируем.
-                // Ждём первого выхода на глобальную карту.
+                // Боевые и морские патчи здесь
+                // не регистрируем.
+                //
+                // Ждём первого выхода
+                // на глобальную карту.
 
                 CheatLogger.Info(
                     "Battle patches deferred until campaign map.");
+
+                IsInitialized = true;
 
                 UpdateStatusMessage();
 
@@ -285,12 +311,34 @@ namespace CrownCheatV2.Core
             }
             catch (Exception exception)
             {
-                StatusMessage =
-                    "Ошибка инициализации Harmony";
+                IsInitialized = false;
 
                 CheatLogger.Error(
-                    StatusMessage,
+                    "Harmony initialization failed.",
                     exception);
+
+                bool rollbackSucceeded =
+                    RollbackFrom(0);
+
+                ResetCampaignAvailability();
+                ResetBattleAvailability();
+
+                _harmony = null;
+
+                if (!rollbackSucceeded)
+                {
+                    StatusMessage =
+                        "Ошибка отката Harmony. " +
+                        "Необходим перезапуск игры.";
+                }
+                else
+                {
+                    StatusMessage = compatibilityPassed
+                        ? "Ошибка инициализации Harmony"
+                        : "Ошибка проверки совместимости Harmony";
+                }
+
+                CheatLogger.Error(StatusMessage);
 
                 return false;
             }
@@ -308,22 +356,50 @@ namespace CrownCheatV2.Core
             if (BattleInitializationAttempted)
                 return;
 
-            // Запрещаем повторную регистрацию патчей,
-            // даже если при установке возникнет ошибка.
-
             BattleInitializationAttempted = true;
 
-            CheatLogger.Info(
-                "Deferred battle initialization started.");
+            // Запоминаем границу между кампанийными
+            // и боевыми группами патчей.
 
-            InstallBattlePatches();
+            int rollbackStartIndex =
+                RegisteredHarmonyIds.Count;
 
-            InstallNavalPatches();
+            try
+            {
+                CheatLogger.Info(
+                    "Deferred battle initialization started.");
 
-            UpdateStatusMessage();
+                InstallBattlePatches();
 
-            CheatLogger.Info(
-                "Deferred battle initialization completed.");
+                InstallNavalPatches();
+
+                UpdateStatusMessage();
+
+                CheatLogger.Info(
+                    "Deferred battle initialization completed.");
+            }
+            catch (Exception exception)
+            {
+                CheatLogger.Error(
+                    "Deferred battle initialization failed.",
+                    exception);
+
+                // Откатываем только боевые
+                // и морские группы.
+                //
+                // Кампанийные патчи сохраняются.
+
+                bool rollbackSucceeded =
+                    RollbackFrom(rollbackStartIndex);
+
+                ResetBattleAvailability();
+
+                StatusMessage = rollbackSucceeded
+                    ? "Harmony загружен, боевые и морские читы недоступны"
+                    : "Ошибка отката боевых патчей. Необходим перезапуск игры.";
+
+                CheatLogger.Error(StatusMessage);
+            }
         }
 
         // ==========================================
@@ -509,12 +585,8 @@ namespace CrownCheatV2.Core
             return IsPlayerIllnessAvailable &&
                    IsSmithingStaminaAvailable &&
                    IsSmithingMaterialsAvailable &&
-                   IsFreeVotingAvailable &&
-                   IsFreeProposalAvailable &&
+                   IsInfiniteInfluenceAvailable &&
                    IsAbsoluteSupportAvailable &&
-                   IsKingdomActionCostsAvailable &&
-                   IsArmyInfluenceAvailable &&
-                   IsKingdomAffordabilityAvailable &&
                    IsDailyInfluenceAvailable &&
                    IsSettlementFoodAvailable &&
                    IsSettlementLoyaltyAvailable &&
@@ -535,7 +607,8 @@ namespace CrownCheatV2.Core
                    IsAlwaysPersuadeAvailable &&
                    IsNoCrimeAvailable &&
                    IsTradeExperienceAvailable &&
-                   IsNoTradePenaltyAvailable;
+                   IsNoTradePenaltyAvailable &&
+                   _isDropdownInitializationAvailable;
         }
 
         // ==========================================
@@ -569,7 +642,7 @@ namespace CrownCheatV2.Core
             {
                 StatusMessage = campaignAvailable
                     ? "Harmony загружен, боевые читы ожидают инициализации"
-                    : "Harmony загружен, некоторые читы недоступны";
+                    : "Harmony загружен, некоторые функции недоступны";
             }
             else
             {
@@ -579,7 +652,7 @@ namespace CrownCheatV2.Core
                 StatusMessage =
                     campaignAvailable && battleAvailable
                         ? "Harmony успешно загружен"
-                        : "Harmony загружен, некоторые читы недоступны";
+                        : "Harmony загружен, некоторые функции недоступны";
             }
 
             CheatLogger.Info(StatusMessage);
@@ -593,11 +666,24 @@ namespace CrownCheatV2.Core
             string harmonyId,
             Action<Harmony> installer)
         {
-            Harmony harmony = null;
+            // Регистрируем идентификатор до установки.
+            //
+            // Это позволяет удалить даже частично
+            // установленные патчи.
+
+            if (RegisteredHarmonyIds.Contains(harmonyId))
+            {
+                throw new InvalidOperationException(
+                    "Duplicate Harmony group: " +
+                    harmonyId);
+            }
+
+            RegisteredHarmonyIds.Add(harmonyId);
 
             try
             {
-                harmony = new Harmony(harmonyId);
+                Harmony harmony =
+                    new Harmony(harmonyId);
 
                 installer(harmony);
 
@@ -614,27 +700,172 @@ namespace CrownCheatV2.Core
                     harmonyId,
                     exception);
 
-                if (harmony != null)
+                if (TryRollbackGroup(harmonyId))
                 {
-                    try
-                    {
-                        harmony.UnpatchAll(harmonyId);
+                    RegisteredHarmonyIds.Remove(harmonyId);
 
-                        CheatLogger.Info(
-                            "Patch group rolled back: " +
-                            harmonyId);
-                    }
-                    catch (Exception rollbackException)
-                    {
-                        CheatLogger.Error(
-                            "Patch rollback failed: " +
-                            harmonyId,
-                            rollbackException);
-                    }
+                    return false;
                 }
+
+                // Если отдельную группу не удалось
+                // откатить, прерываем текущий этап.
+                //
+                // Общий механизм отката повторно
+                // попытается удалить эту группу.
+
+                throw new InvalidOperationException(
+                    "Patch group rollback failed: " +
+                    harmonyId,
+                    exception);
+            }
+        }
+
+        // ==========================================
+        // ОТКАТ ОДНОЙ ГРУППЫ
+        // ==========================================
+
+        private static bool TryRollbackGroup(
+            string harmonyId)
+        {
+            try
+            {
+                Harmony harmony =
+                    new Harmony(harmonyId);
+
+                // Удаляем исключительно патчи
+                // с указанным идентификатором.
+
+                harmony.UnpatchAll(harmonyId);
+
+                CheatLogger.Info(
+                    "Patch group rolled back: " +
+                    harmonyId);
+
+                return true;
+            }
+            catch (Exception exception)
+            {
+                CheatLogger.Error(
+                    "Patch rollback failed: " +
+                    harmonyId,
+                    exception);
 
                 return false;
             }
+        }
+
+        // ==========================================
+        // ОТКАТ ГРУПП ПО ЭТАПАМ
+        // ==========================================
+
+        private static bool RollbackFrom(
+            int startIndex)
+        {
+            bool rollbackSucceeded = true;
+
+            // Удаляем группы в порядке,
+            // обратном порядку их регистрации.
+
+            for (int i = RegisteredHarmonyIds.Count - 1;
+                 i >= startIndex;
+                 i--)
+            {
+                string harmonyId =
+                    RegisteredHarmonyIds[i];
+
+                if (TryRollbackGroup(harmonyId))
+                {
+                    RegisteredHarmonyIds.RemoveAt(i);
+                }
+                else
+                {
+                    rollbackSucceeded = false;
+                }
+            }
+
+            return rollbackSucceeded;
+        }
+
+        // ==========================================
+        // СБРОС ДОСТУПНОСТИ КАМПАНИЙНЫХ ЧИТОВ
+        // ==========================================
+
+        private static void ResetCampaignAvailability()
+        {
+            // Персонаж.
+
+            IsPlayerIllnessAvailable = false;
+            IsSmithingStaminaAvailable = false;
+            IsSmithingMaterialsAvailable = false;
+
+            // Королевство.
+
+            IsFreeVotingAvailable = false;
+            IsFreeProposalAvailable = false;
+            IsAbsoluteSupportAvailable = false;
+            IsKingdomActionCostsAvailable = false;
+            IsArmyInfluenceAvailable = false;
+            IsKingdomAffordabilityAvailable = false;
+            IsDailyInfluenceAvailable = false;
+
+            // Поселения.
+
+            IsSettlementFoodAvailable = false;
+            IsSettlementLoyaltyAvailable = false;
+            IsSettlementSecurityAvailable = false;
+            IsSettlementProsperityAvailable = false;
+            IsSettlementMilitiaAvailable = false;
+            IsSettlementConstructionAvailable = false;
+            IsSettlementTaxAvailable = false;
+
+            // Клан.
+
+            IsClanPartyProtectionAvailable = false;
+            IsClanVillageProtectionAvailable = false;
+
+            // Отряд.
+
+            IsPartyFoodConsumptionAvailable = false;
+            IsPartySiegeConstructionAvailable = false;
+            IsPartyEscapeLossesAvailable = false;
+            IsPartyRecruitmentAvailable = false;
+            IsPartyAutoBattleAvailable = false;
+            IsPartyHideoutAvailable = false;
+
+            // Окружение.
+
+            IsNoRelationLossAvailable = false;
+            IsAlwaysPersuadeAvailable = false;
+            IsNoCrimeAvailable = false;
+            IsTradeExperienceAvailable = false;
+            IsNoTradePenaltyAvailable = false;
+
+            // Интерфейс.
+
+            _isDropdownInitializationAvailable = false;
+        }
+
+        // ==========================================
+        // СБРОС ДОСТУПНОСТИ БОЕВЫХ ЧИТОВ
+        // ==========================================
+
+        private static void ResetBattleAvailability()
+        {
+            // Битва.
+
+            IsBattleInvulnerabilityAvailable = false;
+            IsBattleNoDeathAvailable = false;
+            IsBattleOneHitKillAvailable = false;
+            IsBattleBlockPenetrationAvailable = false;
+            IsBattleCleaveAvailable = false;
+            IsBattleInfiniteAmmoAvailable = false;
+            IsBattleSiegeAmmoAvailable = false;
+            IsBattleStealthAvailable = false;
+
+            // Флот.
+
+            IsNavalShipInvulnerabilityAvailable = false;
+            IsNavalAllUpgradePiecesAvailable = false;
         }
 
         // ==========================================
@@ -643,13 +874,15 @@ namespace CrownCheatV2.Core
 
         private static bool RunCompatibilityTest()
         {
-            MethodInfo original = AccessTools.DeclaredMethod(
-                typeof(PatchManager),
-                nameof(TestMethod));
+            MethodInfo original =
+                AccessTools.DeclaredMethod(
+                    typeof(PatchManager),
+                    nameof(TestMethod));
 
-            MethodInfo prefix = AccessTools.DeclaredMethod(
-                typeof(PatchManager),
-                nameof(TestPrefix));
+            MethodInfo prefix =
+                AccessTools.DeclaredMethod(
+                    typeof(PatchManager),
+                    nameof(TestPrefix));
 
             if (original == null || prefix == null)
                 return false;
