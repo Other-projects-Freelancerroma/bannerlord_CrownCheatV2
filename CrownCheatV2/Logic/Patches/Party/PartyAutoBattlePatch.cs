@@ -17,7 +17,7 @@ namespace CrownCheatV2.Logic.Patches.Party
     internal static class PartyAutoBattlePatch
     {
         internal const string SettingKey =
-            "Party_AlwaysWinAutoBattle";
+            CheatKeys.PartyAlwaysWinAutoBattle;
 
         private static MethodInfo _originalTroopHit;
         private static MethodInfo _originalShipHit;

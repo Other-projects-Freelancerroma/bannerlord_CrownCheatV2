@@ -13,10 +13,10 @@ namespace CrownCheatV2.Logic.Patches.Battle
     internal static class BattleOneHitKillPatch
     {
         public const string PlayerKey =
-            "Player_OneHitKill";
+            CheatKeys.PlayerOneHitKill;
 
         public const string PartyKey =
-            "Party_OneHitKill";
+            CheatKeys.PartyOneHitKill;
 
         // ==========================================
         // РЕГИСТРАЦИЯ

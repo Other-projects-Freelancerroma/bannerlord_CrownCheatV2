@@ -18,22 +18,22 @@ namespace CrownCheatV2.Settings
                     // ПЕРСОНАЖ
                     // ==================================
 
-                    Toggle("Player_NoAging",
+                    Toggle(CheatKeys.PlayerNoAging,
                         "Без старения",
                         CheatTabId.Player,
                         () => PlayerAgeBehavior.GetCurrent() != null),
 
-                    Toggle("Player_NoFatalIllness",
+                    Toggle(CheatKeys.PlayerNoFatalIllness,
                         "Без смертельной болезни",
                         CheatTabId.Player,
                         () => PatchManager.IsPlayerIllnessAvailable),
 
-                    Toggle("Smithing_InfiniteStamina",
+                    Toggle(CheatKeys.SmithingInfiniteStamina,
                         "Бесконечная выносливость",
                         CheatTabId.Player,
                         () => PatchManager.IsSmithingStaminaAvailable),
 
-                    Toggle("Smithing_NoMaterialCost",
+                    Toggle(CheatKeys.SmithingNoMaterialCost,
                         "Ковка без расхода материалов",
                         CheatTabId.Player,
                         () => PatchManager.IsSmithingMaterialsAvailable),
@@ -42,37 +42,37 @@ namespace CrownCheatV2.Settings
                     // ОТРЯД
                     // ==================================
 
-                    Toggle("Party_EnemiesIgnore",
+                    Toggle(CheatKeys.PartyEnemiesIgnore,
                         "Враги игнорируют отряд",
                         CheatTabId.Party,
                         () => PatchManager.IsClanPartyProtectionAvailable),
 
-                    Toggle("Party_NoFoodConsumption",
+                    Toggle(CheatKeys.PartyNoFoodConsumption,
                         "Без расхода продовольствия",
                         CheatTabId.Party,
                         () => PatchManager.IsPartyFoodConsumptionAvailable),
 
-                    Toggle("Party_InstantSiegeEngines",
+                    Toggle(CheatKeys.PartyInstantSiegeEngines,
                         "Мгновенное строительство осадных орудий",
                         CheatTabId.Party,
                         () => PatchManager.IsPartySiegeConstructionAvailable),
 
-                    Toggle("Party_NoEscapeLosses",
+                    Toggle(CheatKeys.PartyNoEscapeLosses,
                         "Без потерь при отступлении и осадах",
                         CheatTabId.Party,
                         () => PatchManager.IsPartyEscapeLossesAvailable),
 
-                    Toggle("Party_AllRecruitSlots",
+                    Toggle(CheatKeys.PartyAllRecruitSlots,
                         "Все ячейки найма доступны",
                         CheatTabId.Party,
                         () => PatchManager.IsPartyRecruitmentAvailable),
 
-                    Toggle("Party_AlwaysWinAutoBattle",
+                    Toggle(CheatKeys.PartyAlwaysWinAutoBattle,
                         "Всегда побеждать в автобитве",
                         CheatTabId.Party,
                         () => PatchManager.IsPartyAutoBattleAvailable),
 
-                    Toggle("Party_GuaranteedHideoutClear",
+                    Toggle(CheatKeys.PartyGuaranteedHideoutClear,
                         "Гарантированная зачистка укрытий",
                         CheatTabId.Party,
                         () => PatchManager.IsPartyHideoutAvailable),
@@ -81,58 +81,58 @@ namespace CrownCheatV2.Settings
                     // КЛАН
                     // ==================================
 
-                    Toggle("Clan_PartiesSafe",
+                    Toggle(CheatKeys.ClanPartiesSafe,
                         "Безопасные отряды клана",
                         CheatTabId.Clan,
                         () => PatchManager.IsClanPartyProtectionAvailable),
 
-                    Toggle("Clan_CaravansSafe",
+                    Toggle(CheatKeys.ClanCaravansSafe,
                         "Безопасные караваны",
                         CheatTabId.Clan,
                         () => PatchManager.IsClanPartyProtectionAvailable),
 
-                    Toggle("Clan_VillagesSafe",
+                    Toggle(CheatKeys.ClanVillagesSafe,
                         "Безопасные деревни",
                         CheatTabId.Clan,
                         () => PatchManager.IsClanVillageProtectionAvailable),
 
-                    Slider("Clan_ConstructionSlider",
+                    Slider(CheatKeys.ClanConstructionSlider,
                         "Скорость строительства",
                         CheatTabId.Clan,
                         0, 50, 0, 1,
                         () => PatchManager.IsSettlementConstructionAvailable),
 
-                    Slider("Clan_ExtraTownFood",
+                    Slider(CheatKeys.ClanExtraTownFood,
                         "Продовольствие в день",
                         CheatTabId.Clan,
                         0, 50, 0, 0,
                         () => PatchManager.IsSettlementFoodAvailable),
 
-                    Slider("Clan_ExtraTownLoyalty",
+                    Slider(CheatKeys.ClanExtraTownLoyalty,
                         "Верность в день",
                         CheatTabId.Clan,
                         0, 50, 0, 0,
                         () => PatchManager.IsSettlementLoyaltyAvailable),
 
-                    Slider("Clan_ExtraTownSecurity",
+                    Slider(CheatKeys.ClanExtraTownSecurity,
                         "Безопасность в день",
                         CheatTabId.Clan,
                         0, 50, 0, 0,
                         () => PatchManager.IsSettlementSecurityAvailable),
 
-                    Slider("Clan_ExtraTownProsperity",
+                    Slider(CheatKeys.ClanExtraTownProsperity,
                         "Благополучие в день",
                         CheatTabId.Clan,
                         0, 50, 0, 0,
                         () => PatchManager.IsSettlementProsperityAvailable),
 
-                    Slider("Clan_ExtraTownMilitia",
+                    Slider(CheatKeys.ClanExtraTownMilitia,
                         "Ополчение в день",
                         CheatTabId.Clan,
                         0, 50, 0, 0,
                         () => PatchManager.IsSettlementMilitiaAvailable),
 
-                    Slider("Clan_SettlementTaxMultiplier",
+                    Slider(CheatKeys.ClanSettlementTaxMultiplier,
                         "Множитель налогов",
                         CheatTabId.Clan,
                         0, 50, 0, 1,
@@ -142,17 +142,17 @@ namespace CrownCheatV2.Settings
                     // КОРОЛЕВСТВО
                     // ==================================
 
-                    Toggle("Kingdom_InfiniteInfluence",
+                    Toggle(CheatKeys.KingdomInfiniteInfluence,
                         "Бесконечное влияние",
                         CheatTabId.Kingdom,
                         () => PatchManager.IsInfiniteInfluenceAvailable),
 
-                    Toggle("Kingdom_AbsoluteSupport",
+                    Toggle(CheatKeys.KingdomAbsoluteSupport,
                         "Абсолютная поддержка",
                         CheatTabId.Kingdom,
                         () => PatchManager.IsAbsoluteSupportAvailable),
 
-                    Slider("Kingdom_DailyInfluence",
+                    Slider(CheatKeys.KingdomDailyInfluence,
                         "Влияние в день",
                         CheatTabId.Kingdom,
                         0, 100, 0, 0,
@@ -162,28 +162,28 @@ namespace CrownCheatV2.Settings
                     // ОКРУЖЕНИЕ
                     // ==================================
 
-                    Toggle("Global_NoRelationLoss",
+                    Toggle(CheatKeys.GlobalNoRelationLoss,
                         "Без потери отношений",
                         CheatTabId.World,
                         () => PatchManager.IsNoRelationLossAvailable),
 
-                    Toggle("Global_AlwaysPersuade",
+                    Toggle(CheatKeys.GlobalAlwaysPersuade,
                         "Всегда убеждать",
                         CheatTabId.World,
                         () => PatchManager.IsAlwaysPersuadeAvailable),
 
-                    Toggle("Global_NoCrime",
+                    Toggle(CheatKeys.GlobalNoCrime,
                         "Без авторитета преступника",
                         CheatTabId.World,
                         () => PatchManager.IsNoCrimeAvailable),
 
-                    Slider("Global_TradeExperienceMultiplier",
+                    Slider(CheatKeys.GlobalTradeExperienceMultiplier,
                         "Опыт от торговли",
                         CheatTabId.World,
                         1, 10, 1, 1,
                         () => PatchManager.IsTradeExperienceAvailable),
 
-                    Toggle("Global_NoTradePenalty",
+                    Toggle(CheatKeys.GlobalNoTradePenalty,
                         "Без торгового штрафа",
                         CheatTabId.World,
                         () => PatchManager.IsNoTradePenaltyAvailable),
@@ -192,67 +192,67 @@ namespace CrownCheatV2.Settings
                     // БИТВА
                     // ==================================
 
-                    Toggle("Player_Invulnerable",
+                    Toggle(CheatKeys.PlayerInvulnerable,
                         "Бессмертие главного героя",
                         CheatTabId.Battle,
                         () => PatchManager.IsBattleInvulnerabilityAvailable),
 
-                    Toggle("Player_MountInvulnerable",
+                    Toggle(CheatKeys.PlayerMountInvulnerable,
                         "Бессмертие скакуна главного героя",
                         CheatTabId.Battle,
                         () => PatchManager.IsBattleInvulnerabilityAvailable),
 
-                    Toggle("Party_Invulnerable",
+                    Toggle(CheatKeys.PartyInvulnerable,
                         "Бессмертие отряда",
                         CheatTabId.Battle,
                         () => PatchManager.IsBattleInvulnerabilityAvailable),
 
-                    Toggle("Party_NoDeath",
+                    Toggle(CheatKeys.PartyNoDeath,
                         "Оглушение отряда",
                         CheatTabId.Battle,
                         () => PatchManager.IsBattleNoDeathAvailable),
 
-                    Toggle("Player_OneHitKill",
+                    Toggle(CheatKeys.PlayerOneHitKill,
                         "Убийство с одного удара — ГГ",
                         CheatTabId.Battle,
                         () => PatchManager.IsBattleOneHitKillAvailable),
 
-                    Toggle("Party_OneHitKill",
+                    Toggle(CheatKeys.PartyOneHitKill,
                         "Убийство с одного удара — отряд",
                         CheatTabId.Battle,
                         () => PatchManager.IsBattleOneHitKillAvailable),
 
-                    Toggle("Player_CrushThrough",
+                    Toggle(CheatKeys.PlayerCrushThrough,
                         "Пробитие блока — ГГ",
                         CheatTabId.Battle,
                         () => PatchManager.IsBattleBlockPenetrationAvailable),
 
-                    Toggle("Player_Cleave",
+                    Toggle(CheatKeys.PlayerCleave,
                         "Рассечение — ГГ",
                         CheatTabId.Battle,
                         () => PatchManager.IsBattleCleaveAvailable),
 
-                    Toggle("Player_InfiniteAmmo",
+                    Toggle(CheatKeys.PlayerInfiniteAmmo,
                         "Бесконечные боеприпасы — ГГ",
                         CheatTabId.Battle,
                         () => PatchManager.IsBattleInfiniteAmmoAvailable),
 
-                    Toggle("Party_InfiniteAmmo",
+                    Toggle(CheatKeys.PartyInfiniteAmmo,
                         "Бесконечные боеприпасы — отряд",
                         CheatTabId.Battle,
                         () => PatchManager.IsBattleInfiniteAmmoAvailable),
 
-                    Toggle("Party_InfiniteShipAmmo",
+                    Toggle(CheatKeys.PartyInfiniteShipAmmo,
                         "Бесконечные снаряды орудий",
                         CheatTabId.Battle,
                         () => PatchManager.IsBattleSiegeAmmoAvailable),
 
-                    Toggle("Player_LootKilledEnemies",
+                    Toggle(CheatKeys.PlayerLootKilledEnemies,
                         "Полный сбор личных трофеев",
                         CheatTabId.Battle,
                         () => BattleLootBehavior.IsAvailable),
 
-                    Toggle("Player_StealthMode",
+                    Toggle(CheatKeys.PlayerStealthMode,
                         "Режим скрытности — ГГ",
                         CheatTabId.Battle,
                         () => PatchManager.IsBattleStealthAvailable),
@@ -261,12 +261,12 @@ namespace CrownCheatV2.Settings
                     // ФЛОТ
                     // ==================================
 
-                    Toggle("Naval_ShipInvulnerability",
+                    Toggle(CheatKeys.NavalShipInvulnerability,
                         "Неуязвимость личного флота",
                         CheatTabId.Naval,
                         () => PatchManager.IsNavalShipInvulnerabilityAvailable),
 
-                    Toggle("Naval_AllUpgradePieces",
+                    Toggle(CheatKeys.NavalAllUpgradePieces,
                         "Все детали в любом порту",
                         CheatTabId.Naval,
                         () => PatchManager.IsNavalAllUpgradePiecesAvailable)

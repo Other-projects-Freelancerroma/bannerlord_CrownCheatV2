@@ -10,7 +10,7 @@ namespace CrownCheatV2.Logic.Patches.Party
     internal static class PartyRecruitmentPatch
     {
         internal const string SettingKey =
-            "Party_AllRecruitSlots";
+            CheatKeys.PartyAllRecruitSlots;
 
         // ==========================================
         // РЕГИСТРАЦИЯ

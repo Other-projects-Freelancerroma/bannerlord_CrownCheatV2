@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Runtime.CompilerServices;
 
 using CrownCheatV2.Core;
+using CrownCheatV2.Settings;
 
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.Actions;
@@ -17,7 +18,7 @@ namespace CrownCheatV2.Logic.Behaviors
         : CampaignBehaviorBase
     {
         public const string SettingKey =
-            "Player_LootKilledEnemies";
+            CheatKeys.PlayerLootKilledEnemies;
 
         // ==========================================
         // ДАННЫЕ О ТРОФЕЯХ

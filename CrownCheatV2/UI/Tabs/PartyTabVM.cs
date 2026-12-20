@@ -1,6 +1,7 @@
 ﻿using CrownCheatV2.Core;
 using CrownCheatV2.Logic.Patches.Party;
 using CrownCheatV2.UI.Components;
+using CrownCheatV2.Settings;
 using TaleWorlds.Library;
 
 namespace CrownCheatV2.UI.Tabs
@@ -23,7 +24,7 @@ namespace CrownCheatV2.UI.Tabs
                 "Враги игнорируют отряд",
                 "Вражеские отряды, армии, флоты и бандиты " +
                 "не выбирают ваш отряд целью новых нападений.",
-                "Party_EnemiesIgnore");
+                CheatKeys.PartyEnemiesIgnore);
 
             // ======================================
             // СНАБЖЕНИЕ ОТРЯДА
@@ -38,7 +39,7 @@ namespace CrownCheatV2.UI.Tabs
                 "Без расхода продовольствия",
                 "Бойцы вашего отряда не расходуют " +
                 "продовольствие и не страдают от голода.",
-                "Party_NoFoodConsumption");
+                CheatKeys.PartyNoFoodConsumption);
 
             // ======================================
             // ОСАДЫ
@@ -53,7 +54,7 @@ namespace CrownCheatV2.UI.Tabs
                 "Мгновенное строительство осадных орудий",
                 "Ускоряет строительство осадных орудий " +
                 "с участием отряда главного героя.",
-                "Party_InstantSiegeEngines");
+                CheatKeys.PartyInstantSiegeEngines);
 
             AddOption(
                 items,

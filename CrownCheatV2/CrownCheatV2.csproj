@@ -191,6 +191,7 @@
     <Compile Include="MySubModule.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />
     <Compile Include="Settings\CheatDefinition.cs" />
+    <Compile Include="Settings\CheatKeys.cs" />
     <Compile Include="Settings\CheatProfileStorage.cs" />
     <Compile Include="Settings\CheatRegistry.cs" />
     <Compile Include="Settings\CheatSettings.cs" />

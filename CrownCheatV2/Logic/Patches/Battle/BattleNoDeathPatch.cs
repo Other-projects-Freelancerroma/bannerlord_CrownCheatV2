@@ -17,7 +17,7 @@ namespace CrownCheatV2.Logic.Patches.Battle
     internal static class BattleNoDeathPatch
     {
         public const string SettingKey =
-            "Party_NoDeath";
+            CheatKeys.PartyNoDeath;
 
         // ==========================================
         // РЕГИСТРАЦИЯ HARMONY

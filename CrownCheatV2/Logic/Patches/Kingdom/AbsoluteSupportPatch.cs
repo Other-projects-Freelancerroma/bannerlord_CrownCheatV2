@@ -11,7 +11,7 @@ namespace CrownCheatV2.Logic.Patches.Kingdom
     internal static class AbsoluteSupportPatch
     {
         private const string SettingKey =
-            "Kingdom_AbsoluteSupport";
+            CheatKeys.KingdomAbsoluteSupport;
 
         private static Action<DecisionOutcome, float>
             _setTotalSupportPoints;

@@ -13,13 +13,13 @@ namespace CrownCheatV2.Logic.Patches.ClanProtection
     internal static class ClanPartyProtectionPatch
     {
         internal const string MainPartyKey =
-            "Party_EnemiesIgnore";
+            CheatKeys.PartyEnemiesIgnore;
 
         internal const string PartiesKey =
-            "Clan_PartiesSafe";
+            CheatKeys.ClanPartiesSafe;
 
         internal const string CaravansKey =
-            "Clan_CaravansSafe";
+            CheatKeys.ClanCaravansSafe;
 
         private static MethodInfo _originalIgnoreCheck;
         private static MethodInfo _replacementIgnoreCheck;

@@ -13,7 +13,7 @@ namespace CrownCheatV2.Logic.Patches.World
     internal static class NoCrimePatch
     {
         public const string SettingKey =
-            "Global_NoCrime";
+            CheatKeys.GlobalNoCrime;
 
         internal static void Install(Harmony harmony)
         {

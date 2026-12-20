@@ -13,7 +13,7 @@ namespace CrownCheatV2.Logic.Patches.Battle
     internal static class BattleBlockPenetrationPatch
     {
         public const string SettingKey =
-            "Player_CrushThrough";
+            CheatKeys.PlayerCrushThrough;
 
         private static AccessTools.StructFieldRef<
             AttackCollisionData, bool> _backShieldFlag;

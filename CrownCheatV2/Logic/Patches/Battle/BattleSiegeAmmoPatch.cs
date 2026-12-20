@@ -17,7 +17,7 @@ namespace CrownCheatV2.Logic.Patches.Battle
     internal static class BattleSiegeAmmoPatch
     {
         public const string SettingKey =
-            "Party_InfiniteShipAmmo";
+            CheatKeys.PartyInfiniteShipAmmo;
 
         // ==========================================
         // РЕГИСТРАЦИЯ HARMONY

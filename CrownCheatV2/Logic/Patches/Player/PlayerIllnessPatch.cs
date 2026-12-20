@@ -14,7 +14,7 @@ namespace CrownCheatV2.Logic.Patches.Player
     internal static class PlayerIllnessPatch
     {
         public const string SettingKey =
-            "Player_NoFatalIllness";
+            CheatKeys.PlayerNoFatalIllness;
 
         // ==========================================
         // РЕГИСТРАЦИЯ HARMONY

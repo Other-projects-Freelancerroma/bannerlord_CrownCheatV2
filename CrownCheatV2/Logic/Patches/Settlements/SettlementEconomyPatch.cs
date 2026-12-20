@@ -15,10 +15,10 @@ namespace CrownCheatV2.Logic.Patches.Settlements
     internal static class SettlementEconomyPatch
     {
         public const string ConstructionKey =
-            "Clan_ConstructionSlider";
+            CheatKeys.ClanConstructionSlider;
 
         public const string TaxKey =
-            "Clan_SettlementTaxMultiplier";
+            CheatKeys.ClanSettlementTaxMultiplier;
 
         private static readonly TextObject ConstructionDescription =
             new TextObject("{=!}CrownCheat: строительство");

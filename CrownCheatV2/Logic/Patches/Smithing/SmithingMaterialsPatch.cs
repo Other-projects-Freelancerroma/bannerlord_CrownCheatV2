@@ -15,7 +15,7 @@ namespace CrownCheatV2.Logic.Patches.Smithing
     internal static class SmithingMaterialsPatch
     {
         private const string SettingKey =
-            "Smithing_NoMaterialCost";
+            CheatKeys.SmithingNoMaterialCost;
 
         [ThreadStatic]
         private static bool _freeCrafting;

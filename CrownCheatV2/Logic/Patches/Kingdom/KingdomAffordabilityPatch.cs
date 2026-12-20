@@ -23,7 +23,7 @@ namespace CrownCheatV2.Logic.Patches.Kingdom
     internal static class KingdomAffordabilityPatch
     {
         private const string SettingKey =
-            "Kingdom_InfiniteInfluence";
+            CheatKeys.KingdomInfiniteInfluence;
 
         private static readonly Dictionary<MethodBase, int> Targets =
             new Dictionary<MethodBase, int>();

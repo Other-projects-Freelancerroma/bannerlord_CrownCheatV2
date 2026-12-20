@@ -11,7 +11,7 @@ namespace CrownCheatV2.Logic.Patches.Party
     internal static class PartyHideoutPatch
     {
         public const string SettingKey =
-            "Party_GuaranteedHideoutClear";
+            CheatKeys.PartyGuaranteedHideoutClear;
 
         // ==========================================
         // РЕГИСТРАЦИЯ

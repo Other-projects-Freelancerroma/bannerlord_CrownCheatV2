@@ -14,7 +14,7 @@ namespace CrownCheatV2.Logic.Patches.World
     internal static class AlwaysPersuadePatch
     {
         public const string SettingKey =
-            "Global_AlwaysPersuade";
+            CheatKeys.GlobalAlwaysPersuade;
 
         internal static void Install(Harmony harmony)
         {

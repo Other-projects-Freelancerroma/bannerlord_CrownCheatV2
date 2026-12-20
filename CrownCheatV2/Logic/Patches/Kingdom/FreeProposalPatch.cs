@@ -17,7 +17,7 @@ namespace CrownCheatV2.Logic.Patches.Kingdom
     internal static class FreeProposalPatch
     {
         private const string SettingKey =
-            "Kingdom_InfiniteInfluence";
+            CheatKeys.KingdomInfiniteInfluence;
 
         private static MethodInfo _originalProposalCost;
         private static MethodInfo _replacementProposalCost;

@@ -21,7 +21,7 @@ namespace CrownCheatV2.Logic.Patches.Kingdom
     internal static class ArmyInfluencePatch
     {
         private const string SettingKey =
-            "Kingdom_InfiniteInfluence";
+            CheatKeys.KingdomInfiniteInfluence;
 
         private static MethodInfo _disbandCost;
         private static MethodInfo _abandonCost;

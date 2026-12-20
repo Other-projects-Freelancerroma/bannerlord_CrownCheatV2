@@ -14,7 +14,7 @@ namespace CrownCheatV2.Logic.Patches.Party
     internal static class PartyEscapeAvailabilityPatch
     {
         private const string SettingKey =
-            "Party_NoEscapeLosses";
+            CheatKeys.PartyNoEscapeLosses;
 
         private const string NavalModelTypeName =
             "NavalDLC.GameComponents.NavalDLCTroopSacrificeModel";

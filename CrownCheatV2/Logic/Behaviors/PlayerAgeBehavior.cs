@@ -9,7 +9,7 @@ namespace CrownCheatV2.Logic.Behaviors
     internal sealed class PlayerAgeBehavior : CampaignBehaviorBase
     {
         public const string NoAgingKey =
-            "Player_NoAging";
+            CheatKeys.PlayerNoAging;
 
         public const int MinimumAge = 20;
         public const int MaximumAge = 100;

@@ -14,7 +14,7 @@ namespace CrownCheatV2.Logic.Patches.Party
     internal static class PartySiegeConstructionPatch
     {
         internal const string SettingKey =
-            "Party_InstantSiegeEngines";
+            CheatKeys.PartyInstantSiegeEngines;
 
         // ==========================================
         // РЕГИСТРАЦИЯ

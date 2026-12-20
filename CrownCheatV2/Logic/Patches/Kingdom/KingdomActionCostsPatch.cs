@@ -19,7 +19,7 @@ namespace CrownCheatV2.Logic.Patches.Kingdom
     internal static class KingdomActionCostsPatch
     {
         private const string SettingKey =
-            "Kingdom_InfiniteInfluence";
+            CheatKeys.KingdomInfiniteInfluence;
 
         private static readonly HashSet<MethodInfo> UICostMethods =
             new HashSet<MethodInfo>();

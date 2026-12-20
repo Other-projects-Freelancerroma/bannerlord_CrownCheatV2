@@ -16,10 +16,10 @@ namespace CrownCheatV2.Logic.Patches.World
     internal static class TradePatch
     {
         internal const string ExperienceKey =
-            "Global_TradeExperienceMultiplier";
+            CheatKeys.GlobalTradeExperienceMultiplier;
 
         internal const string NoPenaltyKey =
-            "Global_NoTradePenalty";
+            CheatKeys.GlobalNoTradePenalty;
 
         // ==========================================
         // РЕГИСТРАЦИЯ УСКОРЕННОГО ОБУЧЕНИЯ

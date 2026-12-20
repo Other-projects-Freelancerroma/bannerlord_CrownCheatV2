@@ -20,7 +20,7 @@ namespace CrownCheatV2.Logic.Patches.Naval
     internal static class NavalAllUpgradePiecesPatch
     {
         public const string SettingKey =
-            "Naval_AllUpgradePieces";
+            CheatKeys.NavalAllUpgradePieces;
 
         // ==========================================
         // РЕГИСТРАЦИЯ HARMONY

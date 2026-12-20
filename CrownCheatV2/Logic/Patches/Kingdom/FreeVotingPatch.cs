@@ -18,7 +18,7 @@ namespace CrownCheatV2.Logic.Patches.Kingdom
     internal static class FreeVotingPatch
     {
         private const string SettingKey =
-            "Kingdom_InfiniteInfluence";
+            CheatKeys.KingdomInfiniteInfluence;
 
         private static MethodInfo _originalUICost;
         private static MethodInfo _originalVotingCost;

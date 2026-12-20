@@ -14,7 +14,7 @@ namespace CrownCheatV2.Logic.Patches.Kingdom
     internal static class DailyInfluencePatch
     {
         internal const string SettingKey =
-            "Kingdom_DailyInfluence";
+            CheatKeys.KingdomDailyInfluence;
 
         private static readonly TextObject BonusDescription =
             new TextObject("{=!}CrownCheat: ежедневный бонус");

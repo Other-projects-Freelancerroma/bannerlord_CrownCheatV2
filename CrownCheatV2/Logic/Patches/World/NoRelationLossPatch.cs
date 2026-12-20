@@ -16,7 +16,7 @@ namespace CrownCheatV2.Logic.Patches.World
     internal static class NoRelationLossPatch
     {
         public const string SettingKey =
-            "Global_NoRelationLoss";
+            CheatKeys.GlobalNoRelationLoss;
 
         private static MethodInfo _originalMethod;
         private static MethodInfo _replacementMethod;

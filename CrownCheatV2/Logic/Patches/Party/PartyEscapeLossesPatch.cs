@@ -21,7 +21,7 @@ namespace CrownCheatV2.Logic.Patches.Party
     internal static class PartyEscapeLossesPatch
     {
         internal const string SettingKey =
-            "Party_NoEscapeLosses";
+            CheatKeys.PartyNoEscapeLosses;
 
         private static MethodInfo _shipLossMethod;
         private static MethodInfo _shipLossReplacement;

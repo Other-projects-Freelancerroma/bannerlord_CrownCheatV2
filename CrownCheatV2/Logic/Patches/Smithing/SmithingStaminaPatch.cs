@@ -15,7 +15,7 @@ namespace CrownCheatV2.Logic.Patches.Smithing
     internal static class SmithingStaminaPatch
     {
         private const string SettingKey =
-            "Smithing_InfiniteStamina";
+            CheatKeys.SmithingInfiniteStamina;
 
         internal static void Install(Harmony harmony)
         {

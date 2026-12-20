@@ -11,7 +11,7 @@ namespace CrownCheatV2.Logic.Patches.ClanProtection
     internal static class ClanVillageProtectionPatch
     {
         internal const string SettingKey =
-            "Clan_VillagesSafe";
+            CheatKeys.ClanVillagesSafe;
 
         internal static void Install(Harmony harmony)
         {

@@ -1,6 +1,7 @@
 ﻿using CrownCheatV2.Core;
 using CrownCheatV2.Logic.Actions;
 using CrownCheatV2.UI.Components;
+using CrownCheatV2.Settings;
 
 using TaleWorlds.Library;
 
@@ -74,7 +75,7 @@ namespace CrownCheatV2.UI.Tabs
                         "Главный герой может ковать, переплавлять "
                         + "оружие и очищать материалы без расхода "
                         + "выносливости.",
-                        "Smithing_InfiniteStamina"));
+                        CheatKeys.SmithingInfiniteStamina));
             }
             else
             {
@@ -91,7 +92,7 @@ namespace CrownCheatV2.UI.Tabs
                         "Главный герой может создавать оружие "
                         + "и выполнять кузнечные заказы без "
                         + "расхода материалов.",
-                        "Smithing_NoMaterialCost"));
+                        CheatKeys.SmithingNoMaterialCost));
             }
             else
             {

@@ -15,19 +15,19 @@ namespace CrownCheatV2.Logic.Patches.Settlements
     internal static class SettlementGrowthPatch
     {
         internal const string FoodKey =
-            "Clan_ExtraTownFood";
+            CheatKeys.ClanExtraTownFood;
 
         internal const string LoyaltyKey =
-            "Clan_ExtraTownLoyalty";
+            CheatKeys.ClanExtraTownLoyalty;
 
         internal const string SecurityKey =
-            "Clan_ExtraTownSecurity";
+            CheatKeys.ClanExtraTownSecurity;
 
         internal const string ProsperityKey =
-            "Clan_ExtraTownProsperity";
+            CheatKeys.ClanExtraTownProsperity;
 
         internal const string MilitiaKey =
-            "Clan_ExtraTownMilitia";
+            CheatKeys.ClanExtraTownMilitia;
 
         private static readonly TextObject FoodDescription =
             new TextObject("{=!}CrownCheat: продовольствие");

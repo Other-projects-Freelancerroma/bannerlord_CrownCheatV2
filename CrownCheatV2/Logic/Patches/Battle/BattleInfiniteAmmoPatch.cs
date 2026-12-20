@@ -16,10 +16,10 @@ namespace CrownCheatV2.Logic.Patches.Battle
     internal static class BattleInfiniteAmmoPatch
     {
         public const string PlayerKey =
-            "Player_InfiniteAmmo";
+            CheatKeys.PlayerInfiniteAmmo;
 
         public const string PartyKey =
-            "Party_InfiniteAmmo";
+            CheatKeys.PartyInfiniteAmmo;
 
         private const float RefreshInterval = 0.2f;
 

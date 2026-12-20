@@ -11,7 +11,7 @@ namespace CrownCheatV2.Logic.Patches.Battle
     internal static class BattleCleavePatch
     {
         public const string SettingKey =
-            "Player_Cleave";
+            CheatKeys.PlayerCleave;
 
         // ==========================================
         // РЕГИСТРАЦИЯ

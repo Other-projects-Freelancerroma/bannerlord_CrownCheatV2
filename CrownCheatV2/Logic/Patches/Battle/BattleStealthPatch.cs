@@ -15,7 +15,7 @@ namespace CrownCheatV2.Logic.Patches.Battle
     internal static class BattleStealthPatch
     {
         public const string SettingKey =
-            "Player_StealthMode";
+            CheatKeys.PlayerStealthMode;
 
         // ==========================================
         // РЕГИСТРАЦИЯ

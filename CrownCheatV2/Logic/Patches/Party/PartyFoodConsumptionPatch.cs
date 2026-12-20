@@ -13,7 +13,7 @@ namespace CrownCheatV2.Logic.Patches.Party
     internal static class PartyFoodConsumptionPatch
     {
         internal const string SettingKey =
-            "Party_NoFoodConsumption";
+            CheatKeys.PartyNoFoodConsumption;
 
         private static MethodInfo _originalStarvationCheck;
         private static MethodInfo _replacementStarvationCheck;
