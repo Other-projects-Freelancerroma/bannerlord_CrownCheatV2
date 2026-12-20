@@ -2,6 +2,7 @@
 using CrownCheatV2.Logic.Patches.ClanProtection;
 using CrownCheatV2.Logic.Patches.Settlements;
 using CrownCheatV2.UI.Components;
+
 using TaleWorlds.Library;
 
 namespace CrownCheatV2.UI.Tabs
@@ -15,11 +16,17 @@ namespace CrownCheatV2.UI.Tabs
             // ЧЛЕНЫ СЕМЬИ И СПУТНИКИ
             // ======================================
 
-            items.Add(new HeaderVM("Члены семьи"));
-            items.Add(new ClanHeroManagerVM(false));
+            items.Add(
+                new HeaderVM("Члены семьи"));
 
-            items.Add(new HeaderVM("Спутники"));
-            items.Add(new ClanHeroManagerVM(true));
+            items.Add(
+                new ClanHeroManagerVM(false));
+
+            items.Add(
+                new HeaderVM("Спутники"));
+
+            items.Add(
+                new ClanHeroManagerVM(true));
 
             // ======================================
             // БЕЗОПАСНОСТЬ КЛАНА
@@ -88,9 +95,7 @@ namespace CrownCheatV2.UI.Tabs
                 "Множитель скорости строительства " +
                 "в городах и замках вашего клана. " +
                 "0 и 1 — ванильная скорость.",
-                SettlementEconomyPatch.ConstructionKey,
-                SettlementEconomyPatch.MinValue,
-                SettlementEconomyPatch.MaxValue);
+                SettlementEconomyPatch.ConstructionKey);
 
             AddSlider(
                 items,
@@ -98,9 +103,7 @@ namespace CrownCheatV2.UI.Tabs
                 "Продовольствие в день",
                 "Дополнительное продовольствие в городах " +
                 "и замках вашего клана.",
-                SettlementGrowthPatch.FoodKey,
-                SettlementGrowthPatch.MinValue,
-                SettlementGrowthPatch.MaxValue);
+                SettlementGrowthPatch.FoodKey);
 
             AddSlider(
                 items,
@@ -108,9 +111,7 @@ namespace CrownCheatV2.UI.Tabs
                 "Верность в день",
                 "Дополнительный ежедневный прирост " +
                 "верности в городах и замках вашего клана.",
-                SettlementGrowthPatch.LoyaltyKey,
-                SettlementGrowthPatch.MinValue,
-                SettlementGrowthPatch.MaxValue);
+                SettlementGrowthPatch.LoyaltyKey);
 
             AddSlider(
                 items,
@@ -118,9 +119,7 @@ namespace CrownCheatV2.UI.Tabs
                 "Безопасность в день",
                 "Дополнительный ежедневный прирост " +
                 "безопасности в городах и замках вашего клана.",
-                SettlementGrowthPatch.SecurityKey,
-                SettlementGrowthPatch.MinValue,
-                SettlementGrowthPatch.MaxValue);
+                SettlementGrowthPatch.SecurityKey);
 
             AddSlider(
                 items,
@@ -128,9 +127,7 @@ namespace CrownCheatV2.UI.Tabs
                 "Благополучие в день",
                 "Дополнительное благополучие городов и замков. " +
                 "Деревни получают 20% бонуса в виде очагов.",
-                SettlementGrowthPatch.ProsperityKey,
-                SettlementGrowthPatch.MinValue,
-                SettlementGrowthPatch.MaxValue);
+                SettlementGrowthPatch.ProsperityKey);
 
             AddSlider(
                 items,
@@ -138,9 +135,7 @@ namespace CrownCheatV2.UI.Tabs
                 "Ополчение в день",
                 "Дополнительное ежедневное ополчение " +
                 "в городах, замках и деревнях вашего клана.",
-                SettlementGrowthPatch.MilitiaKey,
-                SettlementGrowthPatch.MinValue,
-                SettlementGrowthPatch.MaxValue);
+                SettlementGrowthPatch.MilitiaKey);
 
             AddSlider(
                 items,
@@ -149,19 +144,19 @@ namespace CrownCheatV2.UI.Tabs
                 "Увеличивает доходы от налогов городов, " +
                 "замков и деревень вашего клана. " +
                 "0 и 1 — ванильный доход.",
-                SettlementEconomyPatch.TaxKey,
-                SettlementEconomyPatch.MinValue,
-                SettlementEconomyPatch.MaxValue);
+                SettlementEconomyPatch.TaxKey);
         }
+
+        // ==========================================
+        // ДОБАВЛЕНИЕ ПОЛЗУНКА
+        // ==========================================
 
         private static void AddSlider(
             MBBindingList<ItemVM> items,
             bool available,
             string name,
             string description,
-            string settingKey,
-            int minValue,
-            int maxValue)
+            string settingKey)
         {
             if (!available)
             {
@@ -176,9 +171,7 @@ namespace CrownCheatV2.UI.Tabs
                 new SliderVM(
                     name,
                     description,
-                    settingKey,
-                    minValue,
-                    maxValue));
+                    settingKey));
         }
     }
 }

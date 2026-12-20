@@ -18,13 +18,10 @@ namespace CrownCheatV2.UI.Tabs
             items.Add(
                 new HeaderVM("Внутренняя политика"));
 
-            // Проверяем все группы патчей
-            // бесконечного влияния.
+            // Проверяем совместную доступность
+            // всех групп бесконечного влияния.
 
-            bool infiniteInfluenceAvailable =
-                PatchManager.IsInfiniteInfluenceAvailable;
-
-            if (infiniteInfluenceAvailable)
+            if (PatchManager.IsInfiniteInfluenceAvailable)
             {
                 items.Add(
                     new OptionVM(
@@ -72,9 +69,7 @@ namespace CrownCheatV2.UI.Tabs
                         "Дополнительное влияние, начисляемое " +
                         "клану игрока каждый игровой день. " +
                         "При значении 0 бонус отключён.",
-                        DailyInfluencePatch.SettingKey,
-                        DailyInfluencePatch.MinValue,
-                        DailyInfluencePatch.MaxValue));
+                        DailyInfluencePatch.SettingKey));
             }
             else
             {

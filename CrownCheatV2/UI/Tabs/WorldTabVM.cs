@@ -107,9 +107,7 @@ namespace CrownCheatV2.UI.Tabs
                         "получаемого за прибыльные торговые сделки. " +
                         "1 — ванильное обучение. " +
                         "Деньги и стоимость товаров не изменяются.",
-                        TradePatch.ExperienceKey,
-                        TradePatch.MinMultiplier,
-                        TradePatch.MaxMultiplier));
+                        TradePatch.ExperienceKey));
             }
             else
             {

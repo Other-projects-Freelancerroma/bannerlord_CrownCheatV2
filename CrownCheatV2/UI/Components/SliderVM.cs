@@ -1,6 +1,8 @@
 ﻿using System;
 using System.Globalization;
+
 using CrownCheatV2.Settings;
+
 using TaleWorlds.Library;
 
 namespace CrownCheatV2.UI.Components
@@ -15,12 +17,14 @@ namespace CrownCheatV2.UI.Components
 
         private int _value;
 
+        // ==========================================
+        // КОНСТРУКТОР
+        // ==========================================
+
         public SliderVM(
             string name,
             string description,
-            string settingKey,
-            int minValue,
-            int maxValue)
+            string settingKey)
         {
             if (string.IsNullOrWhiteSpace(settingKey))
             {
@@ -29,30 +33,67 @@ namespace CrownCheatV2.UI.Components
                     nameof(settingKey));
             }
 
-            if (maxValue <= minValue)
+            // Получаем описание настройки
+            // из единого реестра читов.
+
+            if (!CheatRegistry.TryGet(
+                    settingKey,
+                    out CheatDefinition definition))
             {
                 throw new ArgumentException(
-                    "Максимальное значение должно быть больше минимального.");
+                    "Неизвестная настройка: " +
+                    settingKey,
+                    nameof(settingKey));
+            }
+
+            if (!definition.IsSlider)
+            {
+                throw new ArgumentException(
+                    "Настройка не является ползунком: " +
+                    settingKey,
+                    nameof(settingKey));
+            }
+
+            if (definition.MaxValue <=
+                definition.MinValue)
+            {
+                throw new InvalidOperationException(
+                    "Некорректный диапазон ползунка: " +
+                    settingKey);
             }
 
             _name = name;
-            _description = description;
-            _settingKey = settingKey;
 
-            _minValue = minValue;
-            _maxValue = maxValue;
+            _description = description;
+
+            _settingKey = definition.Key;
+
+            // Диапазон определяется исключительно
+            // описанием настройки в реестре.
+
+            _minValue = definition.MinValue;
+
+            _maxValue = definition.MaxValue;
 
             _value = Clamp(
                 CheatSettings.GetInt(
                     _settingKey,
-                    _minValue));
+                    definition.DefaultValue));
         }
+
+        // ==========================================
+        // ТИП ЭЛЕМЕНТА
+        // ==========================================
 
         [DataSourceProperty]
         public override bool IsOption => true;
 
         [DataSourceProperty]
         public override bool IsSlider => true;
+
+        // ==========================================
+        // ДИАПАЗОН ПОЛЗУНКА
+        // ==========================================
 
         [DataSourceProperty]
         public float Min => _minValue;
@@ -63,8 +104,17 @@ namespace CrownCheatV2.UI.Components
         [DataSourceProperty]
         public bool IsDiscrete => true;
 
+        // ==========================================
+        // ОПИСАНИЕ
+        // ==========================================
+
         [DataSourceProperty]
-        public string Description => _description;
+        public string Description =>
+            _description;
+
+        // ==========================================
+        // ЗНАЧЕНИЕ ПОЛЗУНКА
+        // ==========================================
 
         [DataSourceProperty]
         public float Value
@@ -81,7 +131,9 @@ namespace CrownCheatV2.UI.Components
 
                 float clamped = Math.Max(
                     _minValue,
-                    Math.Min(_maxValue, value));
+                    Math.Min(
+                        _maxValue,
+                        value));
 
                 SetValue(
                     (int)Math.Round(
@@ -89,6 +141,10 @@ namespace CrownCheatV2.UI.Components
                         MidpointRounding.AwayFromZero));
             }
         }
+
+        // ==========================================
+        // ТЕКСТОВОЕ ЗНАЧЕНИЕ
+        // ==========================================
 
         [DataSourceProperty]
         public string InputText
@@ -102,10 +158,10 @@ namespace CrownCheatV2.UI.Components
             set
             {
                 if (int.TryParse(
-                    value,
-                    NumberStyles.Integer,
-                    CultureInfo.InvariantCulture,
-                    out int parsed))
+                        value,
+                        NumberStyles.Integer,
+                        CultureInfo.InvariantCulture,
+                        out int parsed))
                 {
                     SetValue(parsed);
                 }
@@ -118,16 +174,29 @@ namespace CrownCheatV2.UI.Components
             }
         }
 
-        private int Clamp(int value)
+        // ==========================================
+        // ОГРАНИЧЕНИЕ ЗНАЧЕНИЯ
+        // ==========================================
+
+        private int Clamp(
+            int value)
         {
             return Math.Max(
                 _minValue,
-                Math.Min(_maxValue, value));
+                Math.Min(
+                    _maxValue,
+                    value));
         }
 
-        private void SetValue(int value)
+        // ==========================================
+        // ИЗМЕНЕНИЕ ЗНАЧЕНИЯ
+        // ==========================================
+
+        private void SetValue(
+            int value)
         {
-            int clamped = Clamp(value);
+            int clamped =
+                Clamp(value);
 
             if (_value == clamped)
                 return;
@@ -138,13 +207,21 @@ namespace CrownCheatV2.UI.Components
                 _settingKey,
                 _value);
 
-            OnPropertyChanged(nameof(Value));
-            OnPropertyChanged(nameof(InputText));
+            OnPropertyChanged(
+                nameof(Value));
+
+            OnPropertyChanged(
+                nameof(InputText));
         }
+
+        // ==========================================
+        // ПОДСКАЗКА
+        // ==========================================
 
         public override void ExecuteBeginHint()
         {
-            if (!string.IsNullOrEmpty(_description))
+            if (!string.IsNullOrEmpty(
+                    _description))
             {
                 InformationManager.ShowTooltip(
                     typeof(string),
