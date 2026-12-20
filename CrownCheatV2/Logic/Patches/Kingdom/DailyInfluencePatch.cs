@@ -1,7 +1,10 @@
 ﻿using System;
 using System.Reflection;
+
 using HarmonyLib;
+
 using CrownCheatV2.Settings;
+
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.GameComponents;
 using TaleWorlds.Localization;
@@ -13,38 +16,54 @@ namespace CrownCheatV2.Logic.Patches.Kingdom
         internal const string SettingKey =
             "Kingdom_DailyInfluence";
 
-        internal const int MinValue = 0;
-        internal const int MaxValue = 100;
-
         private static readonly TextObject BonusDescription =
             new TextObject("{=!}CrownCheat: ежедневный бонус");
 
-        internal static void Install(Harmony harmony)
+        // ==========================================
+        // РЕГИСТРАЦИЯ
+        // ==========================================
+
+        internal static void Install(
+            Harmony harmony)
         {
-            MethodInfo target = AccessTools.DeclaredMethod(
-                typeof(DefaultClanPoliticsModel),
-                "CalculateInfluenceChange",
-                new[]
-                {
-                    typeof(Clan),
-                    typeof(bool)
-                });
+            MethodInfo target =
+                AccessTools.DeclaredMethod(
+                    typeof(DefaultClanPoliticsModel),
+                    "CalculateInfluenceChange",
+                    new[]
+                    {
+                        typeof(Clan),
+                        typeof(bool)
+                    });
 
             if (target == null ||
-                target.ReturnType != typeof(ExplainedNumber))
+                target.ReturnType !=
+                    typeof(ExplainedNumber))
             {
                 throw new MissingMethodException(
                     "DefaultClanPoliticsModel.CalculateInfluenceChange");
             }
 
-            MethodInfo postfix = AccessTools.DeclaredMethod(
-                typeof(DailyInfluencePatch),
-                nameof(Postfix));
+            MethodInfo postfix =
+                AccessTools.DeclaredMethod(
+                    typeof(DailyInfluencePatch),
+                    nameof(Postfix));
+
+            if (postfix == null)
+            {
+                throw new MissingMethodException(
+                    typeof(DailyInfluencePatch).FullName,
+                    nameof(Postfix));
+            }
 
             harmony.Patch(
                 target,
                 postfix: new HarmonyMethod(postfix));
         }
+
+        // ==========================================
+        // ЕЖЕДНЕВНЫЙ ПРИРОСТ ВЛИЯНИЯ
+        // ==========================================
 
         private static void Postfix(
             Clan __0,
@@ -53,21 +72,27 @@ namespace CrownCheatV2.Logic.Patches.Kingdom
             if (Campaign.Current == null)
                 return;
 
-            Clan playerClan = Clan.PlayerClan;
+            Clan playerClan =
+                Clan.PlayerClan;
 
-            if (playerClan == null || __0 != playerClan)
+            if (playerClan == null ||
+                __0 != playerClan)
+            {
+                return;
+            }
+
+            // Получаем уже проверенное
+            // значение из настроек.
+
+            int bonus =
+                CheatSettings.GetInt(SettingKey);
+
+            if (bonus <= 0)
                 return;
 
-            int bonus = CheatSettings.GetInt(SettingKey);
-
-            bonus = Math.Max(
-                MinValue,
-                Math.Min(MaxValue, bonus));
-
-            if (bonus == 0)
-                return;
-
-            __result.Add(bonus, BonusDescription);
+            __result.Add(
+                bonus,
+                BonusDescription);
         }
     }
 }

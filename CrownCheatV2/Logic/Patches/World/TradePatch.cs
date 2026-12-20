@@ -21,9 +21,6 @@ namespace CrownCheatV2.Logic.Patches.World
         internal const string NoPenaltyKey =
             "Global_NoTradePenalty";
 
-        internal const int MinMultiplier = 1;
-        internal const int MaxMultiplier = 10;
-
         // ==========================================
         // РЕГИСТРАЦИЯ УСКОРЕННОГО ОБУЧЕНИЯ
         // ==========================================
@@ -31,17 +28,19 @@ namespace CrownCheatV2.Logic.Patches.World
         internal static void InstallExperience(
             Harmony harmony)
         {
-            MethodInfo target = RequireMethod(
-                typeof(DefaultSkillLevelingManager),
-                "OnTradeProfitMade",
-                typeof(PartyBase),
-                typeof(int));
+            MethodInfo target =
+                RequireMethod(
+                    typeof(DefaultSkillLevelingManager),
+                    "OnTradeProfitMade",
+                    typeof(PartyBase),
+                    typeof(int));
 
-            MethodInfo prefix = RequireMethod(
-                typeof(TradePatch),
-                nameof(TradeExperiencePrefix),
-                typeof(PartyBase),
-                typeof(int).MakeByRefType());
+            MethodInfo prefix =
+                RequireMethod(
+                    typeof(TradePatch),
+                    nameof(TradeExperiencePrefix),
+                    typeof(PartyBase),
+                    typeof(int).MakeByRefType());
 
             harmony.Patch(
                 target,
@@ -55,22 +54,24 @@ namespace CrownCheatV2.Logic.Patches.World
         internal static void InstallNoPenalty(
             Harmony harmony)
         {
-            MethodInfo target = RequireMethod(
-                typeof(DefaultTradeItemPriceFactorModel),
-                "GetTradePenalty",
-                typeof(ItemObject),
-                typeof(MobileParty),
-                typeof(PartyBase),
-                typeof(bool),
-                typeof(float),
-                typeof(float),
-                typeof(float));
+            MethodInfo target =
+                RequireMethod(
+                    typeof(DefaultTradeItemPriceFactorModel),
+                    "GetTradePenalty",
+                    typeof(ItemObject),
+                    typeof(MobileParty),
+                    typeof(PartyBase),
+                    typeof(bool),
+                    typeof(float),
+                    typeof(float),
+                    typeof(float));
 
-            MethodInfo postfix = RequireMethod(
-                typeof(TradePatch),
-                nameof(TradePenaltyPostfix),
-                typeof(MobileParty),
-                typeof(float).MakeByRefType());
+            MethodInfo postfix =
+                RequireMethod(
+                    typeof(TradePatch),
+                    nameof(TradePenaltyPostfix),
+                    typeof(MobileParty),
+                    typeof(float).MakeByRefType());
 
             harmony.Patch(
                 target,
@@ -93,7 +94,9 @@ namespace CrownCheatV2.Logic.Patches.World
             }
 
             // Только торговля главного героя.
-            // Чужие отряды и караваны не затрагиваем.
+            //
+            // Чужие отряды и караваны
+            // не затрагиваем.
 
             if (__0 == null ||
                 __0 != PartyBase.MainParty)
@@ -106,21 +109,22 @@ namespace CrownCheatV2.Logic.Patches.World
             if (__1 <= 0)
                 return;
 
-            int multiplier = CheatSettings.GetInt(
-                ExperienceKey,
-                MinMultiplier);
+            // Настройка уже нормализована
+            // через CheatRegistry.
+            //
+            // Резервное значение 1 соответствует
+            // ванильному обучению.
 
-            multiplier = Math.Max(
-                MinMultiplier,
-                Math.Min(
-                    MaxMultiplier,
-                    multiplier));
+            int multiplier =
+                CheatSettings.GetInt(
+                    ExperienceKey,
+                    1);
 
             if (multiplier <= 1)
                 return;
 
-            // Изменяем прибыль исключительно для
-            // штатного расчёта торгового опыта.
+            // Изменяем прибыль исключительно
+            // для расчёта торгового опыта.
             //
             // Реальные деньги игрока и торговца,
             // стоимость товаров и события кампании
@@ -128,6 +132,10 @@ namespace CrownCheatV2.Logic.Patches.World
 
             long multipliedProfit =
                 (long)__1 * multiplier;
+
+            // Защита от переполнения int
+            // сохраняется независимо от диапазона
+            // настройки в реестре.
 
             __1 = (int)Math.Min(
                 int.MaxValue,
@@ -161,6 +169,7 @@ namespace CrownCheatV2.Logic.Patches.World
             }
 
             // Убираем положительный штраф.
+            //
             // Возможные отрицательные значения,
             // предоставляющие бонус, сохраняем.
 
