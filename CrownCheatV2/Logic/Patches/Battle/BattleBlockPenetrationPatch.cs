@@ -2,7 +2,9 @@
 using System.Collections.Generic;
 using System.Reflection;
 using System.Reflection.Emit;
+
 using HarmonyLib;
+
 using CrownCheatV2.Settings;
 
 using static CrownCheatV2.Core.HarmonyPatchHelper;
@@ -51,11 +53,10 @@ namespace CrownCheatV2.Logic.Patches.Battle
                     "MissileHitCallback local variables mismatch.");
             }
 
-            // Проверяем существование поля щита на спине.
-
-            FieldInfo backShieldField = AccessTools.DeclaredField(
-                typeof(AttackCollisionData),
-                "_collidedWithShieldOnBack");
+            FieldInfo backShieldField =
+                AccessTools.DeclaredField(
+                    typeof(AttackCollisionData),
+                    "_collidedWithShieldOnBack");
 
             if (backShieldField == null ||
                 backShieldField.FieldType != typeof(bool) ||
@@ -66,15 +67,12 @@ namespace CrownCheatV2.Logic.Patches.Battle
                     "Back shield field mismatch.");
             }
 
-            // Создаём типизированный доступ к полю структуры.
-            // Reflection при каждом попадании не используется.
-
             _backShieldFlag =
                 AccessTools.StructFieldRefAccess<
                     AttackCollisionData, bool>(
                         backShieldField);
 
-            // Штатное пробитие активного блока.
+            // Активный блок ближнего боя.
 
             harmony.Patch(
                 defendMethod,
@@ -82,7 +80,7 @@ namespace CrownCheatV2.Logic.Patches.Battle
                     typeof(BattleBlockPenetrationPatch),
                     nameof(DefendCollisionPostfix)));
 
-            // Попадание оружием в щит на спине.
+            // Щит на спине.
 
             harmony.Patch(
                 meleeMethod,
@@ -158,10 +156,7 @@ namespace CrownCheatV2.Logic.Patches.Battle
                 return false;
             }
 
-            if (!attacker.IsEnemyOf(victim))
-                return false;
-
-            return true;
+            return attacker.IsEnemyOf(victim);
         }
 
         // ==========================================
@@ -185,12 +180,6 @@ namespace CrownCheatV2.Logic.Patches.Battle
                 return;
             }
 
-            if (isAlternativeAttack ||
-                attackerWeaponSlotIndex < 0)
-            {
-                return;
-            }
-
             if (collisionResult !=
                     CombatCollisionResult.Blocked &&
                 collisionResult !=
@@ -201,7 +190,18 @@ namespace CrownCheatV2.Logic.Patches.Battle
                 return;
             }
 
-            // Используем штатное пробитие блока.
+            // Допускаем удары оружием,
+            // кулаками и альтернативные атаки.
+
+            if (!IsPersonalMeleeAttack(
+                attackerAgent,
+                attackerWeaponSlotIndex,
+                isAlternativeAttack))
+            {
+                return;
+            }
+
+            // Штатное пробитие блока.
 
             crushedThrough = true;
 
@@ -211,19 +211,25 @@ namespace CrownCheatV2.Logic.Patches.Battle
         }
 
         // ==========================================
-        // ПРОВЕРКА ОРУЖИЯ БЛИЖНЕГО БОЯ
+        // ПРОВЕРКА АТАКИ БЛИЖНЕГО БОЯ
         // ==========================================
 
-        private static bool IsPersonalMeleeWeapon(
+        private static bool IsPersonalMeleeAttack(
             Agent attacker,
-            int weaponSlot)
+            int weaponSlot,
+            bool isAlternativeAttack)
         {
             if (attacker == null)
                 return false;
 
-            if (weaponSlot < 0 ||
-                weaponSlot >=
-                    (int)EquipmentIndex.NumAllWeaponSlots)
+            // Отрицательный индекс означает
+            // атаку без оружия.
+
+            if (weaponSlot < 0)
+                return true;
+
+            if (weaponSlot >=
+                (int)EquipmentIndex.NumAllWeaponSlots)
             {
                 return false;
             }
@@ -231,8 +237,11 @@ namespace CrownCheatV2.Logic.Patches.Battle
             MissionWeapon weapon =
                 attacker.Equipment[weaponSlot];
 
+            // Кулаки и альтернативные атаки
+            // могут не иметь оружия.
+
             if (weapon.IsEmpty)
-                return false;
+                return true;
 
             WeaponComponentData usage =
                 weapon.CurrentUsageItem;
@@ -242,9 +251,15 @@ namespace CrownCheatV2.Logic.Patches.Battle
 
             switch (usage.WeaponClass)
             {
-                case WeaponClass.Undefined:
                 case WeaponClass.SmallShield:
                 case WeaponClass.LargeShield:
+
+                    // Разрешаем удар щитом,
+                    // но только как альтернативную атаку.
+
+                    return isAlternativeAttack;
+
+                case WeaponClass.Undefined:
                 case WeaponClass.Banner:
                 case WeaponClass.Boulder:
                 case WeaponClass.BallistaBoulder:
@@ -351,9 +366,6 @@ namespace CrownCheatV2.Logic.Patches.Battle
         {
             __state = false;
 
-            // Быстрая проверка.
-            // Обычные попадания не изменяем.
-
             if (!collisionData.CollidedWithShieldOnBack)
                 return;
 
@@ -369,8 +381,8 @@ namespace CrownCheatV2.Logic.Patches.Battle
             if (!collisionData.IsColliderAgent)
                 return;
 
-            // Активные щиты и блоки обрабатываются
-            // существующими патчами.
+            // Активная защита обрабатывается
+            // другими существующими патчами.
 
             if (collisionData.AttackBlockedWithShield ||
                 collisionData.MissileBlockedWithWeapon)
@@ -378,12 +390,11 @@ namespace CrownCheatV2.Logic.Patches.Battle
                 return;
             }
 
-            // Не вмешиваемся в падения, столкновения
-            // с лошадьми, удары ногами и щитами.
+            // Падения и столкновения с лошадьми
+            // остаются ванильными.
 
             if (collisionData.IsFallDamage ||
-                collisionData.IsHorseCharge ||
-                collisionData.IsAlternativeAttack)
+                collisionData.IsHorseCharge)
             {
                 return;
             }
@@ -409,9 +420,10 @@ namespace CrownCheatV2.Logic.Patches.Battle
 
             if (collisionData.IsMissile)
             {
-                if (!IsPersonalMissile(
-                    attacker,
-                    weaponIndex))
+                if (collisionData.IsAlternativeAttack ||
+                    !IsPersonalMissile(
+                        attacker,
+                        weaponIndex))
                 {
                     return;
                 }
@@ -424,26 +436,17 @@ namespace CrownCheatV2.Logic.Patches.Battle
                     return;
                 }
 
-                if (!IsPersonalMeleeWeapon(
+                if (!IsPersonalMeleeAttack(
                     attacker,
-                    weaponIndex))
+                    weaponIndex,
+                    collisionData.IsAlternativeAttack))
                 {
                     return;
                 }
             }
 
-            // Временно исключаем защиту щита на спине.
-            //
-            // Игра самостоятельно рассчитает:
-            // - базовый урон;
-            // - защиту брони;
-            // - бонусы оружия;
-            // - перки;
-            // - скрытую атаку;
-            // - реакцию противника.
-            //
-            // Ванхит и рассечение смогут обработать
-            // это попадание как обычный удар.
+            // Временно исключаем защиту
+            // щита на спине.
 
             _backShieldFlag(ref collisionData) = false;
 
@@ -460,13 +463,6 @@ namespace CrownCheatV2.Logic.Patches.Battle
         {
             if (!__state)
                 return;
-
-            // Восстанавливаем только исходный флаг.
-            //
-            // Рассчитанный урон, здоровье противника
-            // и остальные результаты не изменяем.
-            //
-            // Finalizer выполняется также при исключении.
 
             _backShieldFlag(ref collisionData) = true;
         }
@@ -490,9 +486,7 @@ namespace CrownCheatV2.Logic.Patches.Battle
             if (!IsPersonalMissile(missile, attacker))
                 return false;
 
-            // Урон щиту уже рассчитан оригинальным
-            // игровым методом.
-            //
+            // Ванильный урон щиту уже рассчитан.
             // Разрешаем дальнейший полёт снаряда.
 
             return true;
@@ -570,7 +564,6 @@ namespace CrownCheatV2.Logic.Patches.Battle
                     if (validPattern)
                     {
                         shieldIndex = i + 4;
-
                         shieldMatches++;
                     }
                 }
@@ -598,7 +591,6 @@ namespace CrownCheatV2.Logic.Patches.Battle
                     if (validPattern)
                     {
                         weaponIndex = i + 16;
-
                         weaponMatches++;
                     }
                 }

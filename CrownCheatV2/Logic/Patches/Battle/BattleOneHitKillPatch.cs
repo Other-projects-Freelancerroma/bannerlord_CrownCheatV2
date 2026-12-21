@@ -1,8 +1,13 @@
 ﻿using System;
 using System.Reflection;
+
 using HarmonyLib;
+
 using CrownCheatV2.Logic.Behaviors;
 using CrownCheatV2.Settings;
+
+using static CrownCheatV2.Core.HarmonyPatchHelper;
+
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.Core;
 using TaleWorlds.Engine;
@@ -24,41 +29,22 @@ namespace CrownCheatV2.Logic.Patches.Battle
 
         internal static void Install(Harmony harmony)
         {
-            MethodInfo original = AccessTools.DeclaredMethod(
+            MethodInfo original = RequireMethod(
                 typeof(Mission),
                 "RegisterBlow",
-                new Type[]
-                {
-                    typeof(Agent),
-                    typeof(Agent),
-                    typeof(WeakGameEntity),
-                    typeof(Blow),
-                    typeof(AttackCollisionData).MakeByRefType(),
-                    typeof(MissionWeapon).MakeByRefType(),
-                    typeof(CombatLogData).MakeByRefType()
-                });
-
-            if (original == null)
-            {
-                throw new MissingMethodException(
-                    typeof(Mission).FullName,
-                    "RegisterBlow");
-            }
-
-            MethodInfo prefix = AccessTools.DeclaredMethod(
-                typeof(BattleOneHitKillPatch),
-                nameof(RegisterBlowPrefix));
-
-            if (prefix == null)
-            {
-                throw new MissingMethodException(
-                    typeof(BattleOneHitKillPatch).FullName,
-                    nameof(RegisterBlowPrefix));
-            }
+                typeof(Agent),
+                typeof(Agent),
+                typeof(WeakGameEntity),
+                typeof(Blow),
+                typeof(AttackCollisionData).MakeByRefType(),
+                typeof(MissionWeapon).MakeByRefType(),
+                typeof(CombatLogData).MakeByRefType());
 
             harmony.Patch(
                 original,
-                prefix: new HarmonyMethod(prefix));
+                prefix: CreatePatch(
+                    typeof(BattleOneHitKillPatch),
+                    nameof(RegisterBlowPrefix)));
         }
 
         // ==========================================
@@ -123,17 +109,15 @@ namespace CrownCheatV2.Logic.Patches.Battle
 
             Agent target = victim;
 
-            // Для верхового животного определяем
-            // принадлежность по его всаднику.
+            // Принадлежность верхового животного
+            // определяем по его всаднику.
 
             if (victim.IsMount)
             {
                 Agent rider = victim.RiderAgent;
 
                 if (rider != null)
-                {
                     target = rider;
-                }
             }
 
             Team attackerTeam = attacker.Team;
@@ -156,7 +140,9 @@ namespace CrownCheatV2.Logic.Patches.Battle
         // ПРОВЕРКА РУЧНОГО ОРУЖИЯ
         // ==========================================
 
-        private static bool IsPersonalWeapon(Blow blow)
+        private static bool IsPersonalWeapon(
+            Blow blow,
+            bool isAlternativeAttack)
         {
             if (!blow.WeaponRecord.HasWeapon())
                 return false;
@@ -166,9 +152,15 @@ namespace CrownCheatV2.Logic.Patches.Battle
 
             switch (weaponClass)
             {
-                case WeaponClass.Undefined:
                 case WeaponClass.SmallShield:
                 case WeaponClass.LargeShield:
+
+                    // Щит допустим как источник
+                    // альтернативной атаки.
+
+                    return isAlternativeAttack;
+
+                case WeaponClass.Undefined:
                 case WeaponClass.Banner:
                 case WeaponClass.Boulder:
                 case WeaponClass.BallistaBoulder:
@@ -183,6 +175,41 @@ namespace CrownCheatV2.Logic.Patches.Battle
         }
 
         // ==========================================
+        // ПРОВЕРКА УДАРА БЕЗ ОРУЖИЯ
+        // ==========================================
+
+        private static bool IsUnarmedHit(
+            Agent attacker,
+            Blow blow,
+            AttackCollisionData collisionData)
+        {
+            if (collisionData.IsMissile ||
+                blow.WeaponRecord.HasWeapon())
+            {
+                return false;
+            }
+
+            int weaponSlot =
+                collisionData
+                    .AffectorWeaponSlotOrMissileIndex;
+
+            // Отрицательный индекс означает
+            // отсутствие оружия.
+
+            if (weaponSlot < 0)
+                return true;
+
+            if (weaponSlot >=
+                (int)EquipmentIndex.NumAllWeaponSlots)
+            {
+                return false;
+            }
+
+            return attacker.Equipment[weaponSlot]
+                .IsEmpty;
+        }
+
+        // ==========================================
         // ПРОВЕРКА ИСТОЧНИКА СНАРЯДА
         // ==========================================
 
@@ -193,10 +220,6 @@ namespace CrownCheatV2.Logic.Patches.Battle
         {
             if (missileIndex < 0)
                 return false;
-
-            // Используем штатный список снарядов.
-            // Нам не нужно обращаться к приватному
-            // словарю движка через Reflection.
 
             foreach (Mission.Missile missile
                      in mission.MissilesList)
@@ -210,20 +233,14 @@ namespace CrownCheatV2.Logic.Patches.Battle
                 if (missile.ShooterAgent != attacker)
                     return false;
 
-                // Осадные орудия и корабельные баллисты
-                // передают объект, который снаряд
-                // должен игнорировать после выстрела.
-                //
-                // Обычное ручное оружие передаёт null.
+                // Исключаем осадные и корабельные
+                // орудия.
 
                 if (missile.MissionObjectToIgnore != null)
                     return false;
 
                 return true;
             }
-
-            // Если источник неизвестен,
-            // сохраняем ванильный урон.
 
             return false;
         }
@@ -238,17 +255,14 @@ namespace CrownCheatV2.Logic.Patches.Battle
             Blow blow,
             AttackCollisionData collisionData)
         {
-            // Усиливаем только реально рассчитанный
-            // положительный урон.
-
             if (!blow.DamageCalculated ||
-                blow.InflictedDamage <= 0)
+                blow.InflictedDamage < 0)
             {
                 return false;
             }
 
-            // Только попадания по живым агентам,
-            // а не по воротам, кораблям и объектам.
+            // Только попадания по агентам.
+            // Объекты не затрагиваем.
 
             if (!collisionData.IsColliderAgent)
                 return false;
@@ -263,14 +277,8 @@ namespace CrownCheatV2.Logic.Patches.Battle
                 return false;
             }
 
-            // Не усиливаем удары ногами,
-            // щитами и альтернативные атаки.
-
-            if (collisionData.IsAlternativeAttack)
-                return false;
-
-            // Не вмешиваемся в повреждение щитов
-            // и блокирование метательных снарядов.
+            // Никогда не усиливаем урон,
+            // направленный непосредственно в щит.
 
             if (collisionData.AttackBlockedWithShield ||
                 collisionData.CollidedWithShieldOnBack ||
@@ -294,15 +302,19 @@ namespace CrownCheatV2.Logic.Patches.Battle
                 return false;
             }
 
-            if (!IsPersonalWeapon(blow))
-                return false;
-
-            // Для стрелкового и метательного оружия
-            // дополнительно исключаем снаряды
-            // осадных и корабельных орудий.
+            // ======================================
+            // СТРЕЛКОВОЕ И МЕТАТЕЛЬНОЕ ОРУЖИЕ
+            // ======================================
 
             if (collisionData.IsMissile)
             {
+                if (collisionData.IsAlternativeAttack ||
+                    blow.InflictedDamage <= 0 ||
+                    !IsPersonalWeapon(blow, false))
+                {
+                    return false;
+                }
+
                 return IsPersonalMissile(
                     mission,
                     attacker,
@@ -310,15 +322,69 @@ namespace CrownCheatV2.Logic.Patches.Battle
                         .AffectorWeaponSlotOrMissileIndex);
             }
 
-            // Для ближнего боя требуется
-            // успешное попадание по агенту.
+            // ======================================
+            // БЛИЖНИЙ БОЙ
+            // ======================================
 
-            return collisionResult ==
-                   CombatCollisionResult.StrikeAgent;
+            if (collisionResult !=
+                CombatCollisionResult.StrikeAgent)
+            {
+                return false;
+            }
+
+            bool isAlternativeAttack =
+                collisionData.IsAlternativeAttack;
+
+            bool isUnarmedHit = IsUnarmedHit(
+                attacker,
+                blow,
+                collisionData);
+
+            bool isPersonalWeapon = IsPersonalWeapon(
+                blow,
+                isAlternativeAttack);
+
+            // Разрешаем:
+            // - обычное ручное оружие;
+            // - кулаки;
+            // - пинки;
+            // - альтернативные атаки без оружия;
+            // - удары щитом и оружием из блока.
+
+            if (!isPersonalWeapon &&
+                !isUnarmedHit &&
+                !(isAlternativeAttack &&
+                  !blow.WeaponRecord.HasWeapon()))
+            {
+                return false;
+            }
+
+            // Обычное оружие по-прежнему требует
+            // положительного рассчитанного урона.
+
+            if (blow.InflictedDamage > 0)
+                return true;
+
+            // Для кулаков и альтернативных атак
+            // допускаем нулевой итоговый урон,
+            // если игра зарегистрировала реальный
+            // удар с положительной силой.
+            //
+            // Отменённые попадания не усиливаем.
+
+            if (!isAlternativeAttack &&
+                !isUnarmedHit)
+            {
+                return false;
+            }
+
+            return blow.BaseMagnitude > 0f &&
+                   !float.IsInfinity(
+                       blow.BaseMagnitude);
         }
 
         // ==========================================
-        // УБИЙСТВО С ОДНОГО УДАРА
+        // ВАНХИТ
         // ==========================================
 
         private static void RegisterBlowPrefix(
@@ -381,10 +447,8 @@ namespace CrownCheatV2.Logic.Patches.Battle
                 return;
             }
 
-            // Достаточно нанести урон,
-            // соответствующий оставшемуся здоровью.
-            //
-            // Не используем огромные множители.
+            // Урон соответствует оставшемуся
+            // здоровью противника.
 
             int requiredDamage =
                 (int)Math.Ceiling(health);
@@ -397,21 +461,14 @@ namespace CrownCheatV2.Logic.Patches.Battle
 
             b.InflictedDamage = requiredDamage;
 
-            // Согласовываем боевой журнал
-            // с фактически увеличенным уроном.
-            //
-            // Ванильный RegisterBlow самостоятельно
-            // определит смертельность попадания.
+            // Согласовываем боевой журнал.
 
             combatLogData.ModifiedDamage +=
                 additionalDamage;
 
-            // Оригинальный метод продолжает работу.
-            //
-            // Не вызываем Agent.Die().
-            // Не изменяем здоровье напрямую.
-            // Не меняем тип оружия и тип урона.
-            // Не изменяем урон по объектам и щитам.
+            // Тип атаки и тип урона не меняем.
+            // Игра самостоятельно определяет
+            // смерть или оглушение противника.
         }
     }
 }
