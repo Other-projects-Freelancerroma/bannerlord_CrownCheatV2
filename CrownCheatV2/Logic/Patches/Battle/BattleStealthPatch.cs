@@ -4,6 +4,9 @@ using SandBox.Missions.AgentBehaviors;
 using SandBox.Missions.MissionLogics;
 using System;
 using System.Reflection;
+
+using static CrownCheatV2.Core.HarmonyPatchHelper;
+
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.Core;
 using TaleWorlds.Engine;
@@ -88,27 +91,32 @@ namespace CrownCheatV2.Logic.Patches.Battle
 
             harmony.Patch(
                 visualFactor,
-                prefix: GetPatch(
+                prefix: CreatePatch(
+                    typeof(BattleStealthPatch),
                     nameof(VisualFactorPrefix)));
 
             harmony.Patch(
                 soundFactor,
-                prefix: GetPatch(
+                prefix: CreatePatch(
+                    typeof(BattleStealthPatch),
                     nameof(SoundFactorPrefix)));
 
             harmony.Patch(
                 soundAlarm,
-                prefix: GetPatch(
+                prefix: CreatePatch(
+                    typeof(BattleStealthPatch),
                     nameof(SoundAlarmPrefix)));
 
             harmony.Patch(
                 agentAlarm,
-                prefix: GetPatch(
+                prefix: CreatePatch(
+                    typeof(BattleStealthPatch),
                     nameof(AgentAlarmPrefix)));
 
             harmony.Patch(
                 suspiciousFactor,
-                prefix: GetPatch(
+                prefix: CreatePatch(
+                    typeof(BattleStealthPatch),
                     nameof(SuspiciousFactorPrefix)));
         }
 
@@ -335,49 +343,6 @@ namespace CrownCheatV2.Logic.Patches.Battle
             __result = -0.1f;
 
             return false;
-        }
-
-        // ==========================================
-        // ПОИСК ИГРОВЫХ МЕТОДОВ
-        // ==========================================
-
-        private static MethodInfo RequireMethod(
-            Type type,
-            string name,
-            params Type[] parameters)
-        {
-            MethodInfo method =
-                AccessTools.DeclaredMethod(
-                    type,
-                    name,
-                    parameters);
-
-            if (method == null)
-            {
-                throw new MissingMethodException(
-                    type.FullName,
-                    name);
-            }
-
-            return method;
-        }
-
-        private static HarmonyMethod GetPatch(
-            string name)
-        {
-            MethodInfo method =
-                AccessTools.DeclaredMethod(
-                    typeof(BattleStealthPatch),
-                    name);
-
-            if (method == null)
-            {
-                throw new MissingMethodException(
-                    typeof(BattleStealthPatch).FullName,
-                    name);
-            }
-
-            return new HarmonyMethod(method);
         }
     }
 }

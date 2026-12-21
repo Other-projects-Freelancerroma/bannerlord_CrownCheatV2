@@ -4,6 +4,9 @@ using System.Reflection;
 using System.Reflection.Emit;
 using HarmonyLib;
 using CrownCheatV2.Settings;
+
+using static CrownCheatV2.Core.HarmonyPatchHelper;
+
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.Core;
 using TaleWorlds.MountAndBlade;
@@ -24,15 +27,15 @@ namespace CrownCheatV2.Logic.Patches.Battle
 
         internal static void Install(Harmony harmony)
         {
-            MethodInfo defendMethod = RequireMethod(
+            MethodInfo defendMethod = RequireNamedMethod(
                 typeof(MissionCombatMechanicsHelper),
                 "GetDefendCollisionResults");
 
-            MethodInfo meleeMethod = RequireMethod(
+            MethodInfo meleeMethod = RequireNamedMethod(
                 typeof(Mission),
                 "MeleeHitCallback");
 
-            MethodInfo missileMethod = RequireMethod(
+            MethodInfo missileMethod = RequireNamedMethod(
                 typeof(Mission),
                 "MissileHitCallback");
 
@@ -75,27 +78,33 @@ namespace CrownCheatV2.Logic.Patches.Battle
 
             harmony.Patch(
                 defendMethod,
-                postfix: GetPatch(
+                postfix: CreatePatch(
+                    typeof(BattleBlockPenetrationPatch),
                     nameof(DefendCollisionPostfix)));
 
             // Попадание оружием в щит на спине.
 
             harmony.Patch(
                 meleeMethod,
-                prefix: GetPatch(
+                prefix: CreatePatch(
+                    typeof(BattleBlockPenetrationPatch),
                     nameof(BackShieldPrefix)),
-                finalizer: GetPatch(
+                finalizer: CreatePatch(
+                    typeof(BattleBlockPenetrationPatch),
                     nameof(BackShieldFinalizer)));
 
             // Стрелковое и метательное оружие.
 
             harmony.Patch(
                 missileMethod,
-                prefix: GetPatch(
+                prefix: CreatePatch(
+                    typeof(BattleBlockPenetrationPatch),
                     nameof(BackShieldPrefix)),
-                transpiler: GetPatch(
+                transpiler: CreatePatch(
+                    typeof(BattleBlockPenetrationPatch),
                     nameof(MissileHitTranspiler)),
-                finalizer: GetPatch(
+                finalizer: CreatePatch(
+                    typeof(BattleBlockPenetrationPatch),
                     nameof(BackShieldFinalizer)));
         }
 
@@ -522,11 +531,11 @@ namespace CrownCheatV2.Logic.Patches.Battle
             List<CodeInstruction> codes =
                 new List<CodeInstruction>(instructions);
 
-            MethodInfo shieldReplacement = RequireMethod(
+            MethodInfo shieldReplacement = RequireNamedMethod(
                 typeof(BattleBlockPenetrationPatch),
                 nameof(ResolveShieldPenetration));
 
-            MethodInfo weaponReplacement = RequireMethod(
+            MethodInfo weaponReplacement = RequireNamedMethod(
                 typeof(BattleBlockPenetrationPatch),
                 nameof(ResolveWeaponPenetration));
 
@@ -697,32 +706,6 @@ namespace CrownCheatV2.Logic.Patches.Battle
                        OpCodes.Ldloc ||
                    instruction.opcode ==
                        OpCodes.Ldloc_S;
-        }
-
-        private static MethodInfo RequireMethod(
-            Type type,
-            string name)
-        {
-            MethodInfo method =
-                AccessTools.DeclaredMethod(type, name);
-
-            if (method == null)
-            {
-                throw new MissingMethodException(
-                    type.FullName,
-                    name);
-            }
-
-            return method;
-        }
-
-        private static HarmonyMethod GetPatch(
-            string name)
-        {
-            return new HarmonyMethod(
-                RequireMethod(
-                    typeof(BattleBlockPenetrationPatch),
-                    name));
         }
     }
 }

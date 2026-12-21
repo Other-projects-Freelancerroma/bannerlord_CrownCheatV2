@@ -2,6 +2,9 @@
 using System.Reflection;
 using HarmonyLib;
 using CrownCheatV2.Settings;
+
+using static CrownCheatV2.Core.HarmonyPatchHelper;
+
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.Core;
 using TaleWorlds.MountAndBlade;
@@ -45,14 +48,17 @@ namespace CrownCheatV2.Logic.Patches.Battle
 
             harmony.Patch(
                 updateMomentum,
-                prefix: GetPatch(
+                prefix: CreatePatch(
+                    typeof(BattleCleavePatch),
                     nameof(UpdateMomentumPrefix)),
-                postfix: GetPatch(
+                postfix: CreatePatch(
+                    typeof(BattleCleavePatch),
                     nameof(UpdateMomentumPostfix)));
 
             harmony.Patch(
                 collisionReaction,
-                postfix: GetPatch(
+                postfix: CreatePatch(
+                    typeof(BattleCleavePatch),
                     nameof(CollisionReactionPostfix)));
         }
 
@@ -310,49 +316,6 @@ namespace CrownCheatV2.Logic.Patches.Battle
 
             colReaction =
                 MeleeCollisionReaction.SlicedThrough;
-        }
-
-        // ==========================================
-        // СЛУЖЕБНЫЕ МЕТОДЫ
-        // ==========================================
-
-        private static MethodInfo RequireMethod(
-            Type type,
-            string name,
-            params Type[] parameters)
-        {
-            MethodInfo method =
-                AccessTools.DeclaredMethod(
-                    type,
-                    name,
-                    parameters);
-
-            if (method == null)
-            {
-                throw new MissingMethodException(
-                    type.FullName,
-                    name);
-            }
-
-            return method;
-        }
-
-        private static HarmonyMethod GetPatch(
-            string name)
-        {
-            MethodInfo method =
-                AccessTools.DeclaredMethod(
-                    typeof(BattleCleavePatch),
-                    name);
-
-            if (method == null)
-            {
-                throw new MissingMethodException(
-                    typeof(BattleCleavePatch).FullName,
-                    name);
-            }
-
-            return new HarmonyMethod(method);
         }
     }
 }

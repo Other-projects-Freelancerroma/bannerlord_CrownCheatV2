@@ -7,6 +7,8 @@ using HarmonyLib;
 using CrownCheatV2.Settings;
 using CrownCheatV2.Logic.Behaviors;
 
+using static CrownCheatV2.Core.HarmonyPatchHelper;
+
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.Core;
 using TaleWorlds.MountAndBlade;
@@ -75,14 +77,17 @@ namespace CrownCheatV2.Logic.Patches.Battle
 
             harmony.Patch(
                 amountChange,
-                prefix: GetPatch(
+                prefix: CreatePatch(
+                    typeof(BattleInfiniteAmmoPatch),
                     nameof(WeaponAmountPrefix)),
-                postfix: GetPatch(
+                postfix: CreatePatch(
+                    typeof(BattleInfiniteAmmoPatch),
                     nameof(WeaponAmountPostfix)));
 
             harmony.Patch(
                 missionTick,
-                prefix: GetPatch(
+                prefix: CreatePatch(
+                    typeof(BattleInfiniteAmmoPatch),
                     nameof(MissionTickPrefix)));
         }
 
@@ -711,49 +716,6 @@ namespace CrownCheatV2.Logic.Patches.Battle
                 __instance,
                 slotIndex,
                 __state.MaximumAmount);
-        }
-
-        // ==========================================
-        // ПОИСК ИГРОВЫХ МЕТОДОВ
-        // ==========================================
-
-        private static MethodInfo RequireMethod(
-            Type type,
-            string name,
-            params Type[] parameters)
-        {
-            MethodInfo method =
-                AccessTools.DeclaredMethod(
-                    type,
-                    name,
-                    parameters);
-
-            if (method == null)
-            {
-                throw new MissingMethodException(
-                    type.FullName,
-                    name);
-            }
-
-            return method;
-        }
-
-        private static HarmonyMethod GetPatch(
-            string name)
-        {
-            MethodInfo method =
-                AccessTools.DeclaredMethod(
-                    typeof(BattleInfiniteAmmoPatch),
-                    name);
-
-            if (method == null)
-            {
-                throw new MissingMethodException(
-                    typeof(BattleInfiniteAmmoPatch).FullName,
-                    name);
-            }
-
-            return new HarmonyMethod(method);
         }
     }
 }
