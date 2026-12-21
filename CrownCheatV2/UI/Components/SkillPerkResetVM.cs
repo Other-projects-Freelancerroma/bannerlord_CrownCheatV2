@@ -13,9 +13,6 @@ namespace CrownCheatV2.UI.Components
         }
 
         [DataSourceProperty]
-        public override bool IsPerkResetter => true;
-
-        [DataSourceProperty]
         public override string SkillActionButtonText
             => "Сбросить";
 

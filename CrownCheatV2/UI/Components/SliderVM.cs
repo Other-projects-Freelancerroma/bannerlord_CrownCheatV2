@@ -86,9 +86,6 @@ namespace CrownCheatV2.UI.Components
         // ==========================================
 
         [DataSourceProperty]
-        public override bool IsOption => true;
-
-        [DataSourceProperty]
         public override bool IsSlider => true;
 
         // ==========================================
@@ -103,14 +100,6 @@ namespace CrownCheatV2.UI.Components
 
         [DataSourceProperty]
         public bool IsDiscrete => true;
-
-        // ==========================================
-        // ОПИСАНИЕ
-        // ==========================================
-
-        [DataSourceProperty]
-        public string Description =>
-            _description;
 
         // ==========================================
         // ЗНАЧЕНИЕ ПОЛЗУНКА

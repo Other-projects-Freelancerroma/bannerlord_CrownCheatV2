@@ -38,9 +38,6 @@ namespace CrownCheatV2.UI.Components
         public virtual bool IsHeader => false;
 
         [DataSourceProperty]
-        public virtual bool IsOption => false;
-
-        [DataSourceProperty]
         public virtual bool IsToggle => false;
 
         [DataSourceProperty]
@@ -63,11 +60,7 @@ namespace CrownCheatV2.UI.Components
         public virtual bool IsSkillAdder => false;
 
         [DataSourceProperty]
-        public virtual bool IsPerkResetter => false;
-
-        [DataSourceProperty]
-        public virtual bool IsSkillAction =>
-            IsSkillAdder || IsPerkResetter;
+        public virtual bool IsSkillAction => false;
 
         // ==========================================
         // ОТРЯД

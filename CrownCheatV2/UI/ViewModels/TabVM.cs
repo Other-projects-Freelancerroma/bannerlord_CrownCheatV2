@@ -1,20 +1,20 @@
 ﻿using System;
+
 using TaleWorlds.Library;
 
 namespace CrownCheatV2.UI.ViewModels
 {
     public enum CheatTabId
     {
-        Player,
-        Party,
-        Clan,
-        Kingdom,
-        Settlement,
-        World,
-        Battle,
-        Naval,
-        Settings,
-        Catalog
+        Player = 0,
+        Party = 1,
+        Clan = 2,
+        Kingdom = 3,
+        World = 5,
+        Battle = 6,
+        Naval = 7,
+        Settings = 8,
+        Catalog = 9
     }
 
     public class TabVM : ViewModel
@@ -22,6 +22,10 @@ namespace CrownCheatV2.UI.ViewModels
         private readonly Action<TabVM> _onSelect;
 
         private bool _isSelected;
+
+        // ==========================================
+        // КОНСТРУКТОР
+        // ==========================================
 
         public TabVM(
             CheatTabId id,
@@ -33,6 +37,10 @@ namespace CrownCheatV2.UI.ViewModels
             _onSelect = onSelect;
         }
 
+        // ==========================================
+        // СВОЙСТВА ВКЛАДКИ
+        // ==========================================
+
         public CheatTabId Id { get; }
 
         [DataSourceProperty]
@@ -42,6 +50,7 @@ namespace CrownCheatV2.UI.ViewModels
         public bool IsSelected
         {
             get => _isSelected;
+
             set
             {
                 if (_isSelected != value)
@@ -53,6 +62,10 @@ namespace CrownCheatV2.UI.ViewModels
                 }
             }
         }
+
+        // ==========================================
+        // ВЫБОР ВКЛАДКИ
+        // ==========================================
 
         public void ExecuteSelect()
         {

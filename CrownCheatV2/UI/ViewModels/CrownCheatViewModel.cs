@@ -55,9 +55,6 @@ namespace CrownCheatV2.UI.ViewModels
         [DataSourceProperty]
         public string DoneText => "Готово";
 
-        [DataSourceProperty]
-        public string FooterText => "Esc — закрыть";
-
         private void AddTab(
             CheatTabId id,
             string name)

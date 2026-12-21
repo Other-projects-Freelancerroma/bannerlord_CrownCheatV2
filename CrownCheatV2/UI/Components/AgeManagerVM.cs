@@ -47,9 +47,6 @@ namespace CrownCheatV2.UI.Components
         [DataSourceProperty]
         public override bool IsAgeManager => true;
 
-        [DataSourceProperty]
-        public override bool IsOption => true;
-
         // ==========================================
         // ТЕКУЩИЙ ВОЗРАСТ
         // ==========================================
@@ -157,8 +154,8 @@ namespace CrownCheatV2.UI.Components
             int age;
 
             if (!int.TryParse(
-                TargetAgeText,
-                out age))
+                    TargetAgeText,
+                    out age))
             {
                 InformationManager.DisplayMessage(
                     new InformationMessage(

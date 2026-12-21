@@ -29,9 +29,6 @@ namespace CrownCheatV2.UI.Components
         // ==========================================
 
         [DataSourceProperty]
-        public override bool IsOption => true;
-
-        [DataSourceProperty]
         public override bool IsToggle => true;
 
         // ==========================================

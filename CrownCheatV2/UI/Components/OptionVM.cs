@@ -1,5 +1,7 @@
 ﻿using System;
+
 using CrownCheatV2.Settings;
+
 using TaleWorlds.Library;
 
 namespace CrownCheatV2.UI.Components
@@ -7,7 +9,11 @@ namespace CrownCheatV2.UI.Components
     public class OptionVM : ItemVM
     {
         private readonly string _settingKey;
-        private string _description;
+        private readonly string _description;
+
+        // ==========================================
+        // КОНСТРУКТОР
+        // ==========================================
 
         public OptionVM(
             string name,
@@ -26,21 +32,16 @@ namespace CrownCheatV2.UI.Components
             _settingKey = settingKey;
         }
 
-        [DataSourceProperty]
-        public string Description
-        {
-            get => _description;
-            set
-            {
-                if (_description != value)
-                {
-                    _description = value;
+        // ==========================================
+        // ТИП ЭЛЕМЕНТА
+        // ==========================================
 
-                    OnPropertyChanged(
-                        nameof(Description));
-                }
-            }
-        }
+        [DataSourceProperty]
+        public override bool IsToggle => true;
+
+        // ==========================================
+        // СОСТОЯНИЕ ГАЛОЧКИ
+        // ==========================================
 
         [DataSourceProperty]
         public bool IsOn
@@ -54,18 +55,19 @@ namespace CrownCheatV2.UI.Components
             {
                 if (CheatSettings.Get(_settingKey) != value)
                 {
-                    CheatSettings.Set(_settingKey, value);
+                    CheatSettings.Set(
+                        _settingKey,
+                        value);
 
-                    OnPropertyChanged(nameof(IsOn));
+                    OnPropertyChanged(
+                        nameof(IsOn));
                 }
             }
         }
 
-        [DataSourceProperty]
-        public override bool IsOption => true;
-
-        [DataSourceProperty]
-        public override bool IsToggle => true;
+        // ==========================================
+        // ПОДСКАЗКА
+        // ==========================================
 
         public override void ExecuteBeginHint()
         {
