@@ -8,6 +8,8 @@ using HarmonyLib;
 using CrownCheatV2.Core;
 using CrownCheatV2.Settings;
 
+using static CrownCheatV2.Core.HarmonyPatchHelper;
+
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.CampaignBehaviors;
 using TaleWorlds.CampaignSystem.Party;
@@ -41,19 +43,19 @@ namespace CrownCheatV2.Logic.Patches.Kingdom
         {
             Targets.Clear();
 
-            _originalInfluenceGetter = RequireMethod(
+            _originalInfluenceGetter = RequireNamedMethod(
                 typeof(Clan),
                 "get_Influence");
 
-            _effectiveInfluenceGetter = RequireMethod(
+            _effectiveInfluenceGetter = RequireNamedMethod(
                 typeof(KingdomAffordabilityPatch),
                 nameof(GetEffectiveInfluence));
 
-            _effectiveArmyInfluence = RequireMethod(
+            _effectiveArmyInfluence = RequireNamedMethod(
                 typeof(KingdomAffordabilityPatch),
                 nameof(GetEffectiveArmyInfluence));
 
-            _effectiveSupportInfluence = RequireMethod(
+            _effectiveSupportInfluence = RequireNamedMethod(
                 typeof(KingdomAffordabilityPatch),
                 nameof(GetEffectiveSupportInfluence));
 
@@ -174,7 +176,7 @@ namespace CrownCheatV2.Logic.Patches.Kingdom
             // РЕГИСТРАЦИЯ ПАТЧЕЙ
             // ======================================
 
-            MethodInfo transpiler = RequireMethod(
+            MethodInfo transpiler = RequireNamedMethod(
                 typeof(KingdomAffordabilityPatch),
                 nameof(ReplaceAffordabilityChecks));
 
@@ -412,32 +414,11 @@ namespace CrownCheatV2.Logic.Patches.Kingdom
             string name,
             int expectedCalls)
         {
-            MethodInfo method = RequireMethod(
+            MethodInfo method = RequireNamedMethod(
                 type,
                 name);
 
             Targets.Add(method, expectedCalls);
-        }
-
-        // ==========================================
-        // ПРОВЕРКА ИГРОВЫХ МЕТОДОВ
-        // ==========================================
-
-        private static MethodInfo RequireMethod(
-            Type type,
-            string name)
-        {
-            MethodInfo method =
-                AccessTools.DeclaredMethod(type, name);
-
-            if (method == null)
-            {
-                throw new MissingMethodException(
-                    type.FullName,
-                    name);
-            }
-
-            return method;
         }
     }
 }

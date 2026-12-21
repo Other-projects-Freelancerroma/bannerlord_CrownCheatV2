@@ -8,6 +8,8 @@ using HarmonyLib;
 using CrownCheatV2.Core;
 using CrownCheatV2.Settings;
 
+using static CrownCheatV2.Core.HarmonyPatchHelper;
+
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.Election;
 using TaleWorlds.CampaignSystem.ViewModelCollection.KingdomManagement.Policies;
@@ -195,30 +197,6 @@ namespace CrownCheatV2.Logic.Patches.Kingdom
                 Campaign.Current.Models.DiplomacyModel
                     .GetInfluenceCostOfPolicyProposalAndDisavowal(
                         playerClan);
-        }
-
-        // ==========================================
-        // ПРОВЕРКА ИГРОВЫХ МЕТОДОВ
-        // ==========================================
-
-        private static MethodInfo RequireMethod(
-            Type type,
-            string name,
-            params Type[] parameters)
-        {
-            MethodInfo method = AccessTools.DeclaredMethod(
-                type,
-                name,
-                parameters);
-
-            if (method == null)
-            {
-                throw new MissingMethodException(
-                    type.FullName,
-                    name);
-            }
-
-            return method;
         }
     }
 }

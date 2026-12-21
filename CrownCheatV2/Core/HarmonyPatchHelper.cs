@@ -56,6 +56,29 @@ namespace CrownCheatV2.Core
         }
 
         // ==========================================
+        // ПОИСК ЕДИНСТВЕННОГО КОНСТРУКТОРА
+        // ==========================================
+
+        internal static ConstructorInfo RequireConstructor(
+            Type type)
+        {
+            ConstructorInfo[] constructors =
+                type.GetConstructors(
+                    BindingFlags.Instance |
+                    BindingFlags.Public |
+                    BindingFlags.NonPublic);
+
+            if (constructors.Length != 1)
+            {
+                throw new InvalidOperationException(
+                    "Unexpected constructor count: " +
+                    type.FullName);
+            }
+
+            return constructors[0];
+        }
+
+        // ==========================================
         // СОЗДАНИЕ HARMONY-ПАТЧА
         // ==========================================
 
