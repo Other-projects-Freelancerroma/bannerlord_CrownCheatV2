@@ -12,8 +12,10 @@ using TaleWorlds.CampaignSystem.Party;
 using TaleWorlds.Engine;
 using TaleWorlds.Library;
 using TaleWorlds.MountAndBlade;
+
 using static CrownCheatV2.Core.HarmonyPatchHelper;
 using static TaleWorlds.Engine.GameEntityPhysicsExtensions;
+
 using ShipPhysics = NavalDLC.Missions.NavalPhysics.NavalPhysics;
 
 namespace CrownCheatV2.Logic.Patches.Naval
@@ -34,9 +36,11 @@ namespace CrownCheatV2.Logic.Patches.Naval
 
         private const float MaxExtraAcceleration = 3f;
 
-        private const float MaxExtraAngularAcceleration = 0.6f;
+        private const float MaxExtraAngularAcceleration = 2f;
 
-        private const float MaxAssistedAngularSpeed = 0.8f;
+        private const float MaxAssistedAngularSpeed = 1.2f;
+
+        private const float MaxAngularDragCompensation = 4f;
 
         private const float MaxAnimationDeltaTime = 0.2f;
 
@@ -304,9 +308,14 @@ namespace CrownCheatV2.Logic.Patches.Naval
             int value =
                 CheatSettings.GetInt(settingKey);
 
+            int maxMultiplier =
+                settingKey == SpeedKey
+                    ? 30
+                    : 10;
+
             return Math.Max(
                 1,
-                Math.Min(10, value));
+                Math.Min(maxMultiplier, value));
         }
 
         private static float Clamp(
@@ -689,11 +698,6 @@ namespace CrownCheatV2.Logic.Patches.Naval
                 return;
             }
 
-            // При разгоне усиливаем только
-            // положительную результирующую силу.
-            //
-            // При торможении — отрицательную.
-
             if ((movingForward &&
                  nativeAcceleration <= 0f) ||
                 (braking &&
@@ -837,7 +841,7 @@ namespace CrownCheatV2.Logic.Patches.Naval
         }
 
         // ==========================================
-        // МАНЕВРЕННОСТЬ
+        // ПОЛУЧЕНИЕ КОМАНДЫ ПОВОРОТА
         // ==========================================
 
         private static void RudderInputPrefix(
@@ -856,9 +860,15 @@ namespace CrownCheatV2.Logic.Patches.Naval
                         __1.RudderRotation;
         }
 
+        // ==========================================
+        // МАНЕВРЕННОСТЬ
+        // ==========================================
+
         private static void ManeuverabilityPostfix(
             ShipPhysics __instance,
-            ShipForceRecord ____shipForceRecord)
+            ShipForceRecord ____shipForceRecord,
+            ShipPhysics.DragForceComputationResult
+                ____dragComputationResult)
         {
             float multiplier =
                 GetMultiplier(ManeuverabilityKey);
@@ -866,7 +876,8 @@ namespace CrownCheatV2.Logic.Patches.Naval
             if (multiplier <= 1f)
                 return;
 
-            MissionShip ship = GetControlledShip();
+            MissionShip ship =
+                GetControlledShip();
 
             if (ship == null ||
                 !ReferenceEquals(
@@ -877,34 +888,14 @@ namespace CrownCheatV2.Logic.Patches.Naval
                 return;
             }
 
-            ShipState state = GetState(ship);
+            ShipState state =
+                GetState(ship);
 
-            if (Math.Abs(state.RudderCommand) < 0.01f)
-                return;
+            float command =
+                state.RudderCommand;
 
-            ShipForce rudder =
-                ____shipForceRecord.RudderForce;
-
-            if (!rudder.IsApplicable)
-                return;
-
-            MatrixFrame frame =
-                __instance.GetGlobalMassFrame();
-
-            Vec3 localLever =
-                rudder.LocalPosition -
-                __instance.LocalCenterOfMass;
-
-            Vec3 globalLever =
-                frame.rotation.TransformToParent(
-                    localLever);
-
-            float nativeYawTorque =
-                globalLever.x * rudder.Force.y -
-                globalLever.y * rudder.Force.x;
-
-            if (!IsFinite(nativeYawTorque) ||
-                Math.Abs(nativeYawTorque) < 0.001f)
+            if (!IsFinite(command) ||
+                Math.Abs(command) < 0.01f)
             {
                 return;
             }
@@ -921,37 +912,135 @@ namespace CrownCheatV2.Logic.Patches.Naval
             float angularSpeed =
                 __instance.AngularVelocity.z;
 
-            float turnDirection =
-                Math.Sign(nativeYawTorque);
+            if (!IsFinite(angularSpeed))
+                return;
 
-            float speedFactor = Clamp(
-                1f -
-                angularSpeed *
-                turnDirection /
-                MaxAssistedAngularSpeed,
+            // Направление поворота определяется
+            // непосредственно командой игрока.
+            //
+            // Наличие поступательного движения
+            // для этого больше не требуется.
+
+            float turnDirection =
+                -Math.Sign(command);
+
+            float inputStrength = Clamp(
+                Math.Abs(command),
                 0f,
                 1f);
 
-            float maxTorque =
-                inertia *
-                MaxExtraAngularAcceleration;
+            float targetAngularSpeed =
+                MaxAssistedAngularSpeed *
+                (multiplier / 10f) *
+                inputStrength;
 
-            float extraTorque = Clamp(
-                nativeYawTorque *
-                (multiplier - 1f),
-                -maxTorque,
-                maxTorque);
+            float directedAngularSpeed =
+                angularSpeed * turnDirection;
 
-            extraTorque *= speedFactor;
+            float speedError =
+                targetAngularSpeed -
+                directedAngularSpeed;
 
-            if (Math.Abs(extraTorque) < 0.001f)
+            if (speedError <= 0f)
                 return;
 
-            // Дополнительный момент только
-            // вокруг вертикальной оси.
+            // Плавно уменьшаем ускорение
+            // при приближении к целевой скорости.
+
+            float accelerationLimit =
+                0.25f +
+                (MaxExtraAngularAcceleration - 0.25f) *
+                ((multiplier - 1f) / 9f);
+
+            float requestedAcceleration = Clamp(
+                speedError * 3f,
+                0f,
+                accelerationLimit);
+
+            // Компенсируем сопротивление воды
+            // вращению вокруг вертикальной оси.
+
+            float angularDrag =
+                ____dragComputationResult
+                    .AngularDragTorqueGlobal.z;
+
+            if (!IsFinite(angularDrag))
+                angularDrag = 0f;
+
+            float dragAcceleration = Clamp(
+                -angularDrag *
+                turnDirection /
+                inertia,
+                0f,
+                MaxAngularDragCompensation);
+
+            // Учитываем помощь штатного руля,
+            // но не требуем наличия его силы.
+
+            float nativeYawTorque = 0f;
+
+            ShipForce rudder =
+                ____shipForceRecord.RudderForce;
+
+            if (rudder.IsApplicable)
+            {
+                MatrixFrame frame =
+                    __instance.GetGlobalMassFrame();
+
+                Vec3 localLever =
+                    rudder.LocalPosition -
+                    __instance.LocalCenterOfMass;
+
+                Vec3 globalLever =
+                    frame.rotation.TransformToParent(
+                        localLever);
+
+                nativeYawTorque =
+                    globalLever.x * rudder.Force.y -
+                    globalLever.y * rudder.Force.x;
+
+                if (!IsFinite(nativeYawTorque))
+                    nativeYawTorque = 0f;
+            }
+
+            float nativeAcceleration =
+                nativeYawTorque *
+                turnDirection /
+                inertia;
+
+            float fade = Clamp(
+                speedError / 0.1f,
+                0f,
+                1f);
+
+            float extraAcceleration = Clamp(
+                requestedAcceleration +
+                dragAcceleration * fade -
+                Math.Max(
+                    0f,
+                    nativeAcceleration),
+                0f,
+                accelerationLimit +
+                MaxAngularDragCompensation);
+
+            float extraTorque =
+                inertia *
+                extraAcceleration *
+                turnDirection;
+
+            if (!IsFinite(extraTorque) ||
+                Math.Abs(extraTorque) < 0.001f)
+            {
+                return;
+            }
+
+            // Дополнительный вращающий момент
+            // применяется только вокруг
+            // вертикальной оси.
             //
-            // Боковая сила руля и крен
-            // непосредственно не усиливаются.
+            // Поступательная скорость,
+            // координаты, боковая сила
+            // и крен напрямую не изменяются.
 
             Vec3 torque =
                 new Vec3(
