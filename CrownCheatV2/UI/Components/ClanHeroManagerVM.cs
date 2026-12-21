@@ -166,14 +166,14 @@ namespace CrownCheatV2.UI.Components
             OnPropertyChanged(nameof(SelectedCompanionName));
             OnPropertyChanged(nameof(HasSelectedHero));
 
-            RefreshValues();
+            RefreshHeroValues();
 
             TargetAgeText = SelectedHero == null
                 ? ""
                 : ((int)SelectedHero.Age).ToString();
         }
 
-        private void RefreshValues()
+        private void RefreshHeroValues()
         {
             OnPropertyChanged(nameof(CurrentAgeText));
             OnPropertyChanged(nameof(CurrentRelationText));
@@ -197,7 +197,7 @@ namespace CrownCheatV2.UI.Components
             if (!ClanHeroAction.IsEligible(hero, _companions))
                 RefreshHeroes();
             else
-                RefreshValues();
+                RefreshHeroValues();
         }
 
         public void ExecuteApplyRelation()
@@ -221,7 +221,7 @@ namespace CrownCheatV2.UI.Components
             if (!ClanHeroAction.IsEligible(hero, _companions))
                 RefreshHeroes();
             else
-                RefreshValues();
+                RefreshHeroValues();
         }
     }
 
