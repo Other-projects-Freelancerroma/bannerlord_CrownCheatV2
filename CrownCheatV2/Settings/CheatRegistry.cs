@@ -14,9 +14,7 @@ namespace CrownCheatV2.Settings
             Array.AsReadOnly(
                 new CheatDefinition[]
                 {
-                    // ==================================
-                    // ПЕРСОНАЖ
-                    // ==================================
+                    // Player
 
                     Toggle(CheatKeys.PlayerNoAging,
                         "Без старения",
@@ -38,9 +36,7 @@ namespace CrownCheatV2.Settings
                         CheatTabId.Player,
                         () => PatchManager.IsSmithingMaterialsAvailable),
 
-                    // ==================================
-                    // ОТРЯД
-                    // ==================================
+                    // Party
 
                     Toggle(CheatKeys.PartyEnemiesIgnore,
                         "Враги игнорируют отряд",
@@ -77,9 +73,7 @@ namespace CrownCheatV2.Settings
                         CheatTabId.Party,
                         () => PatchManager.IsPartyHideoutAvailable),
 
-                    // ==================================
-                    // КЛАН
-                    // ==================================
+                    // Clan
 
                     Toggle(CheatKeys.ClanPartiesSafe,
                         "Безопасные отряды клана",
@@ -138,9 +132,7 @@ namespace CrownCheatV2.Settings
                         0, 50, 0, 1,
                         () => PatchManager.IsSettlementTaxAvailable),
 
-                    // ==================================
-                    // КОРОЛЕВСТВО
-                    // ==================================
+                    // Kingdom
 
                     Toggle(CheatKeys.KingdomInfiniteInfluence,
                         "Бесконечное влияние",
@@ -158,9 +150,7 @@ namespace CrownCheatV2.Settings
                         0, 100, 0, 0,
                         () => PatchManager.IsDailyInfluenceAvailable),
 
-                    // ==================================
-                    // ОКРУЖЕНИЕ
-                    // ==================================
+                    // World
 
                     Toggle(CheatKeys.GlobalNoRelationLoss,
                         "Без потери отношений",
@@ -188,9 +178,7 @@ namespace CrownCheatV2.Settings
                         CheatTabId.World,
                         () => PatchManager.IsNoTradePenaltyAvailable),
 
-                    // ==================================
-                    // БИТВА
-                    // ==================================
+                    // Battle
 
                     Toggle(CheatKeys.PlayerInvulnerable,
                         "Бессмертие главного героя",
@@ -257,24 +245,36 @@ namespace CrownCheatV2.Settings
                         CheatTabId.Battle,
                         () => PatchManager.IsBattleStealthAvailable),
 
-                    // ==================================
-                    // ФЛОТ
-                    // ==================================
+                    // Naval
 
                     Toggle(CheatKeys.NavalShipInvulnerability,
                         "Неуязвимость личного флота",
                         CheatTabId.Naval,
                         () => PatchManager.IsNavalShipInvulnerabilityAvailable),
 
+                    Slider(CheatKeys.NavalShipPropulsion,
+                        "Тяга парусов и вёсел",
+                        CheatTabId.Naval,
+                        0, 10, 0, 1,
+                        () => PatchManager.IsNavalShipPropulsionAvailable),
+
+                    Slider(CheatKeys.NavalShipManeuverability,
+                        "Маневренность корабля",
+                        CheatTabId.Naval,
+                        0, 10, 0, 1,
+                        () => PatchManager.IsNavalShipManeuverabilityAvailable),
+
+                    Slider(CheatKeys.NavalShipSailHandling,
+                        "Управление парусами",
+                        CheatTabId.Naval,
+                        0, 10, 0, 1,
+                        () => PatchManager.IsNavalShipSailHandlingAvailable),
+
                     Toggle(CheatKeys.NavalAllUpgradePieces,
                         "Все детали в любом порту",
                         CheatTabId.Naval,
                         () => PatchManager.IsNavalAllUpgradePiecesAvailable)
                 });
-
-        // ==========================================
-        // БЫСТРЫЙ ПОИСК ПО КЛЮЧУ
-        // ==========================================
 
         private static readonly
             Dictionary<string, CheatDefinition> ByKey =
@@ -294,10 +294,6 @@ namespace CrownCheatV2.Settings
                        out definition);
         }
 
-        // ==========================================
-        // СОЗДАНИЕ ВАНИЛЬНОЙ КОНФИГУРАЦИИ
-        // ==========================================
-
         public static Dictionary<string, string> CreateDefaults()
         {
             var result =
@@ -314,10 +310,6 @@ namespace CrownCheatV2.Settings
             return result;
         }
 
-        // ==========================================
-        // СОЗДАНИЕ ОПИСАНИЯ ГАЛОЧКИ
-        // ==========================================
-
         private static CheatDefinition Toggle(
             string key,
             string name,
@@ -330,10 +322,6 @@ namespace CrownCheatV2.Settings
                 tab,
                 availability);
         }
-
-        // ==========================================
-        // СОЗДАНИЕ ОПИСАНИЯ ПОЛЗУНКА
-        // ==========================================
 
         private static CheatDefinition Slider(
             string key,

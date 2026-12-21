@@ -7,10 +7,41 @@ namespace CrownCheatV2.Core
         private const string NavalShipInvulnerabilityHarmonyId =
             "CrownCheatV2.Naval.ShipInvulnerability";
 
+        private const string NavalShipPropulsionHarmonyId =
+            "CrownCheatV2.Naval.ShipPropulsion";
+
+        private const string NavalShipManeuverabilityHarmonyId =
+            "CrownCheatV2.Naval.ShipManeuverability";
+
+        private const string NavalShipSailHandlingHarmonyId =
+            "CrownCheatV2.Naval.ShipSailHandling";
+
         private const string NavalAllUpgradePiecesHarmonyId =
             "CrownCheatV2.Naval.AllUpgradePieces";
 
+        // ==========================================
+        // ДОСТУПНОСТЬ МОРСКИХ ЧИТОВ
+        // ==========================================
+
         public static bool IsNavalShipInvulnerabilityAvailable
+        {
+            get;
+            private set;
+        }
+
+        public static bool IsNavalShipPropulsionAvailable
+        {
+            get;
+            private set;
+        }
+
+        public static bool IsNavalShipManeuverabilityAvailable
+        {
+            get;
+            private set;
+        }
+
+        public static bool IsNavalShipSailHandlingAvailable
         {
             get;
             private set;
@@ -32,6 +63,21 @@ namespace CrownCheatV2.Core
                 InstallGroup(
                     NavalShipInvulnerabilityHarmonyId,
                     NavalShipInvulnerabilityPatch.Install);
+
+            IsNavalShipPropulsionAvailable =
+                InstallGroup(
+                    NavalShipPropulsionHarmonyId,
+                    NavalShipHandlingPatch.InstallPropulsion);
+
+            IsNavalShipManeuverabilityAvailable =
+                InstallGroup(
+                    NavalShipManeuverabilityHarmonyId,
+                    NavalShipHandlingPatch.InstallManeuverability);
+
+            IsNavalShipSailHandlingAvailable =
+                InstallGroup(
+                    NavalShipSailHandlingHarmonyId,
+                    NavalShipHandlingPatch.InstallSailHandling);
 
             IsNavalAllUpgradePiecesAvailable =
                 InstallGroup(

@@ -18,10 +18,6 @@ namespace CrownCheatV2.Core
 {
     internal static partial class PatchManager
     {
-        // ==========================================
-        // ИДЕНТИФИКАТОРЫ HARMONY
-        // ==========================================
-
         private const string HarmonyId =
             "CrownCheatV2.Core";
 
@@ -127,10 +123,6 @@ namespace CrownCheatV2.Core
         private const string BattleStealthHarmonyId =
             "CrownCheatV2.Battle.Stealth";
 
-        // ==========================================
-        // ВНУТРЕННЕЕ СОСТОЯНИЕ
-        // ==========================================
-
         private static Harmony _harmony;
 
         private static bool _initializationAttempted;
@@ -151,9 +143,7 @@ namespace CrownCheatV2.Core
         public static string StatusMessage { get; private set; } =
             "Harmony не инициализирован";
 
-        // ==========================================
-        // ПЕРСОНАЖ
-        // ==========================================
+        // Player
 
         public static bool IsPlayerIllnessAvailable { get; private set; }
 
@@ -161,9 +151,7 @@ namespace CrownCheatV2.Core
 
         public static bool IsSmithingMaterialsAvailable { get; private set; }
 
-        // ==========================================
-        // КОРОЛЕВСТВО
-        // ==========================================
+        // Kingdom
 
         public static bool IsFreeVotingAvailable { get; private set; }
 
@@ -187,9 +175,7 @@ namespace CrownCheatV2.Core
 
         public static bool IsDailyInfluenceAvailable { get; private set; }
 
-        // ==========================================
-        // ПОСЕЛЕНИЯ
-        // ==========================================
+        // Settlements
 
         public static bool IsSettlementFoodAvailable { get; private set; }
 
@@ -205,17 +191,13 @@ namespace CrownCheatV2.Core
 
         public static bool IsSettlementTaxAvailable { get; private set; }
 
-        // ==========================================
-        // КЛАН
-        // ==========================================
+        // Clan
 
         public static bool IsClanPartyProtectionAvailable { get; private set; }
 
         public static bool IsClanVillageProtectionAvailable { get; private set; }
 
-        // ==========================================
-        // ОТРЯД
-        // ==========================================
+        // Party
 
         public static bool IsPartyFoodConsumptionAvailable { get; private set; }
 
@@ -229,9 +211,7 @@ namespace CrownCheatV2.Core
 
         public static bool IsPartyHideoutAvailable { get; private set; }
 
-        // ==========================================
-        // БИТВА
-        // ==========================================
+        // Battle
 
         public static bool IsBattleInvulnerabilityAvailable { get; private set; }
 
@@ -249,9 +229,7 @@ namespace CrownCheatV2.Core
 
         public static bool IsBattleStealthAvailable { get; private set; }
 
-        // ==========================================
-        // ОСНОВНАЯ ИНИЦИАЛИЗАЦИЯ
-        // ==========================================
+        // Initialization
 
         public static bool Initialize()
         {
@@ -293,12 +271,6 @@ namespace CrownCheatV2.Core
                     InstallGroup(
                         DropdownInitializationHarmonyId,
                         DropdownInitializationPatch.Install);
-
-                // Боевые и морские патчи здесь
-                // не регистрируем.
-                //
-                // Ждём первого выхода
-                // на глобальную карту.
 
                 CheatLogger.Info(
                     "Battle patches deferred until campaign map.");
@@ -344,10 +316,6 @@ namespace CrownCheatV2.Core
             }
         }
 
-        // ==========================================
-        // ОТЛОЖЕННАЯ ИНИЦИАЛИЗАЦИЯ БИТВЫ
-        // ==========================================
-
         public static void InitializeBattlePatches()
         {
             if (!IsInitialized)
@@ -357,9 +325,6 @@ namespace CrownCheatV2.Core
                 return;
 
             BattleInitializationAttempted = true;
-
-            // Запоминаем границу между кампанийными
-            // и боевыми группами патчей.
 
             int rollbackStartIndex =
                 RegisteredHarmonyIds.Count;
@@ -384,11 +349,6 @@ namespace CrownCheatV2.Core
                     "Deferred battle initialization failed.",
                     exception);
 
-                // Откатываем только боевые
-                // и морские группы.
-                //
-                // Кампанийные патчи сохраняются.
-
                 bool rollbackSucceeded =
                     RollbackFrom(rollbackStartIndex);
 
@@ -402,9 +362,7 @@ namespace CrownCheatV2.Core
             }
         }
 
-        // ==========================================
-        // РЕГИСТРАЦИЯ ПЕРСОНАЖА
-        // ==========================================
+        // Player patches
 
         private static void InstallPlayerPatches()
         {
@@ -421,9 +379,7 @@ namespace CrownCheatV2.Core
                 SmithingMaterialsPatch.Install);
         }
 
-        // ==========================================
-        // РЕГИСТРАЦИЯ КОРОЛЕВСТВА
-        // ==========================================
+        // Kingdom patches
 
         private static void InstallKingdomPatches()
         {
@@ -456,9 +412,7 @@ namespace CrownCheatV2.Core
                 DailyInfluencePatch.Install);
         }
 
-        // ==========================================
-        // РЕГИСТРАЦИЯ ПОСЕЛЕНИЙ
-        // ==========================================
+        // Settlement patches
 
         private static void InstallSettlementPatches()
         {
@@ -491,9 +445,7 @@ namespace CrownCheatV2.Core
                 SettlementEconomyPatch.InstallTax);
         }
 
-        // ==========================================
-        // РЕГИСТРАЦИЯ КЛАНА
-        // ==========================================
+        // Clan patches
 
         private static void InstallClanPatches()
         {
@@ -506,9 +458,7 @@ namespace CrownCheatV2.Core
                 ClanVillageProtectionPatch.Install);
         }
 
-        // ==========================================
-        // РЕГИСТРАЦИЯ ОТРЯДА
-        // ==========================================
+        // Party patches
 
         private static void InstallPartyPatches()
         {
@@ -537,9 +487,7 @@ namespace CrownCheatV2.Core
                 PartyHideoutPatch.Install);
         }
 
-        // ==========================================
-        // РЕГИСТРАЦИЯ БИТВЫ
-        // ==========================================
+        // Battle patches
 
         private static void InstallBattlePatches()
         {
@@ -576,9 +524,7 @@ namespace CrownCheatV2.Core
                 BattleStealthPatch.Install);
         }
 
-        // ==========================================
-        // ПРОВЕРКА КАМПАНИЙНЫХ ЧИТОВ
-        // ==========================================
+        // Availability
 
         private static bool AllCampaignPatchesAvailable()
         {
@@ -611,10 +557,6 @@ namespace CrownCheatV2.Core
                    _isDropdownInitializationAvailable;
         }
 
-        // ==========================================
-        // ПРОВЕРКА БОЕВЫХ ЧИТОВ
-        // ==========================================
-
         private static bool AllBattlePatchesAvailable()
         {
             return IsBattleInvulnerabilityAvailable &&
@@ -626,12 +568,11 @@ namespace CrownCheatV2.Core
                    IsBattleSiegeAmmoAvailable &&
                    IsBattleStealthAvailable &&
                    IsNavalShipInvulnerabilityAvailable &&
+                   IsNavalShipPropulsionAvailable &&
+                   IsNavalShipManeuverabilityAvailable &&
+                   IsNavalShipSailHandlingAvailable &&
                    IsNavalAllUpgradePiecesAvailable;
         }
-
-        // ==========================================
-        // ОБНОВЛЕНИЕ СОСТОЯНИЯ HARMONY
-        // ==========================================
 
         private static void UpdateStatusMessage()
         {
@@ -658,19 +599,12 @@ namespace CrownCheatV2.Core
             CheatLogger.Info(StatusMessage);
         }
 
-        // ==========================================
-        // РЕГИСТРАЦИЯ ГРУПП HARMONY
-        // ==========================================
+        // Installation and rollback
 
         private static bool InstallGroup(
             string harmonyId,
             Action<Harmony> installer)
         {
-            // Регистрируем идентификатор до установки.
-            //
-            // Это позволяет удалить даже частично
-            // установленные патчи.
-
             if (RegisteredHarmonyIds.Contains(harmonyId))
             {
                 throw new InvalidOperationException(
@@ -707,22 +641,12 @@ namespace CrownCheatV2.Core
                     return false;
                 }
 
-                // Если отдельную группу не удалось
-                // откатить, прерываем текущий этап.
-                //
-                // Общий механизм отката повторно
-                // попытается удалить эту группу.
-
                 throw new InvalidOperationException(
                     "Patch group rollback failed: " +
                     harmonyId,
                     exception);
             }
         }
-
-        // ==========================================
-        // ОТКАТ ОДНОЙ ГРУППЫ
-        // ==========================================
 
         private static bool TryRollbackGroup(
             string harmonyId)
@@ -731,9 +655,6 @@ namespace CrownCheatV2.Core
             {
                 Harmony harmony =
                     new Harmony(harmonyId);
-
-                // Удаляем исключительно патчи
-                // с указанным идентификатором.
 
                 harmony.UnpatchAll(harmonyId);
 
@@ -754,17 +675,10 @@ namespace CrownCheatV2.Core
             }
         }
 
-        // ==========================================
-        // ОТКАТ ГРУПП ПО ЭТАПАМ
-        // ==========================================
-
         private static bool RollbackFrom(
             int startIndex)
         {
             bool rollbackSucceeded = true;
-
-            // Удаляем группы в порядке,
-            // обратном порядку их регистрации.
 
             for (int i = RegisteredHarmonyIds.Count - 1;
                  i >= startIndex;
@@ -786,19 +700,13 @@ namespace CrownCheatV2.Core
             return rollbackSucceeded;
         }
 
-        // ==========================================
-        // СБРОС ДОСТУПНОСТИ КАМПАНИЙНЫХ ЧИТОВ
-        // ==========================================
+        // Availability reset
 
         private static void ResetCampaignAvailability()
         {
-            // Персонаж.
-
             IsPlayerIllnessAvailable = false;
             IsSmithingStaminaAvailable = false;
             IsSmithingMaterialsAvailable = false;
-
-            // Королевство.
 
             IsFreeVotingAvailable = false;
             IsFreeProposalAvailable = false;
@@ -808,8 +716,6 @@ namespace CrownCheatV2.Core
             IsKingdomAffordabilityAvailable = false;
             IsDailyInfluenceAvailable = false;
 
-            // Поселения.
-
             IsSettlementFoodAvailable = false;
             IsSettlementLoyaltyAvailable = false;
             IsSettlementSecurityAvailable = false;
@@ -818,12 +724,8 @@ namespace CrownCheatV2.Core
             IsSettlementConstructionAvailable = false;
             IsSettlementTaxAvailable = false;
 
-            // Клан.
-
             IsClanPartyProtectionAvailable = false;
             IsClanVillageProtectionAvailable = false;
-
-            // Отряд.
 
             IsPartyFoodConsumptionAvailable = false;
             IsPartySiegeConstructionAvailable = false;
@@ -832,27 +734,17 @@ namespace CrownCheatV2.Core
             IsPartyAutoBattleAvailable = false;
             IsPartyHideoutAvailable = false;
 
-            // Окружение.
-
             IsNoRelationLossAvailable = false;
             IsAlwaysPersuadeAvailable = false;
             IsNoCrimeAvailable = false;
             IsTradeExperienceAvailable = false;
             IsNoTradePenaltyAvailable = false;
 
-            // Интерфейс.
-
             _isDropdownInitializationAvailable = false;
         }
 
-        // ==========================================
-        // СБРОС ДОСТУПНОСТИ БОЕВЫХ ЧИТОВ
-        // ==========================================
-
         private static void ResetBattleAvailability()
         {
-            // Битва.
-
             IsBattleInvulnerabilityAvailable = false;
             IsBattleNoDeathAvailable = false;
             IsBattleOneHitKillAvailable = false;
@@ -862,15 +754,14 @@ namespace CrownCheatV2.Core
             IsBattleSiegeAmmoAvailable = false;
             IsBattleStealthAvailable = false;
 
-            // Флот.
-
             IsNavalShipInvulnerabilityAvailable = false;
+            IsNavalShipPropulsionAvailable = false;
+            IsNavalShipManeuverabilityAvailable = false;
+            IsNavalShipSailHandlingAvailable = false;
             IsNavalAllUpgradePiecesAvailable = false;
         }
 
-        // ==========================================
-        // ПРОВЕРКА СОВМЕСТИМОСТИ
-        // ==========================================
+        // Compatibility test
 
         private static bool RunCompatibilityTest()
         {
