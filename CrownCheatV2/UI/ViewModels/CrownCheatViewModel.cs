@@ -1,5 +1,7 @@
 ﻿using CrownCheatV2.UI.Tabs;
 using CrownCheatV2.UI.Components;
+
+using TaleWorlds.CampaignSystem;
 using TaleWorlds.Library;
 
 namespace CrownCheatV2.UI.ViewModels
@@ -9,10 +11,14 @@ namespace CrownCheatV2.UI.ViewModels
         private static CheatTabId _lastSelectedTabId =
             CheatTabId.Player;
 
+        private readonly Campaign _campaign;
+
         private TabVM _selectedTab;
 
         public CrownCheatViewModel()
         {
+            _campaign = Campaign.Current;
+
             Tabs = new MBBindingList<TabVM>();
             Items = new MBBindingList<ItemVM>();
 
@@ -55,6 +61,10 @@ namespace CrownCheatV2.UI.ViewModels
         [DataSourceProperty]
         public string DoneText => "Готово";
 
+        // ==========================================
+        // СОЗДАНИЕ ВКЛАДКИ
+        // ==========================================
+
         private void AddTab(
             CheatTabId id,
             string name)
@@ -66,10 +76,30 @@ namespace CrownCheatV2.UI.ViewModels
                     SelectTab));
         }
 
+        // ==========================================
+        // ЗАПОМИНАНИЕ ВЫБОРА В КАТАЛОГАХ
+        // ==========================================
+
+        internal void SaveCatalogSelections()
+        {
+            CatalogSelectionMemory.Capture(
+                _campaign,
+                Items);
+        }
+
+        // ==========================================
+        // ВЫБОР ВКЛАДКИ
+        // ==========================================
+
         public void SelectTab(TabVM tab)
         {
             if (tab == null)
                 return;
+
+            // Запоминаем выбор до удаления
+            // содержимого предыдущей вкладки.
+
+            SaveCatalogSelections();
 
             if (_selectedTab != null)
             {
@@ -158,8 +188,19 @@ namespace CrownCheatV2.UI.ViewModels
                     break;
             }
 
+            // Восстанавливаем запомненный выбор
+            // после создания новой вкладки.
+
+            CatalogSelectionMemory.Restore(
+                _campaign,
+                Items);
+
             _lastSelectedTabId = tab.Id;
         }
+
+        // ==========================================
+        // ЗАКРЫТИЕ МЕНЮ
+        // ==========================================
 
         public void ExecuteDone()
         {

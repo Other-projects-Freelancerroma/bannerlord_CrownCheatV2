@@ -195,6 +195,7 @@
     <Compile Include="Settings\CheatSettings.cs" />
     <Compile Include="Settings\SettingsStorage.cs" />
     <Compile Include="UI\Components\AgeManagerVM.cs" />
+    <Compile Include="UI\Components\CatalogSelectionMemory.cs" />
     <Compile Include="UI\Components\CharacterPointsVM.cs" />
     <Compile Include="UI\Components\CheatControlBuilder.cs" />
     <Compile Include="UI\Components\CheatProfilesVM.cs" />
