@@ -4,6 +4,9 @@ using System.Reflection;
 using System.Reflection.Emit;
 using HarmonyLib;
 using CrownCheatV2.Settings;
+
+using static CrownCheatV2.Core.HarmonyPatchHelper;
+
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.GameComponents;
 using TaleWorlds.CampaignSystem.Party;
@@ -66,16 +69,9 @@ namespace CrownCheatV2.Logic.Patches.ClanProtection
                 transpiler: new HarmonyMethod(transpiler));
 
             MethodInfo initiativeMethod =
-                AccessTools.DeclaredMethod(
+                RequireNamedMethod(
                     typeof(DefaultMobilePartyAIModel),
                     "GetBestInitiativeBehavior");
-
-            if (initiativeMethod == null)
-            {
-                throw new MissingMethodException(
-                    typeof(DefaultMobilePartyAIModel).FullName,
-                    "GetBestInitiativeBehavior");
-            }
 
             harmony.Patch(
                 initiativeMethod,
@@ -141,6 +137,7 @@ namespace CrownCheatV2.Logic.Patches.ClanProtection
                 return false;
 
             // Караваны проверяются отдельно.
+
             if (party.IsCaravan)
             {
                 return CheatSettings.Get(CaravansKey) &&
@@ -149,6 +146,7 @@ namespace CrownCheatV2.Logic.Patches.ClanProtection
             }
 
             // Только обычные отряды членов клана.
+
             if (party.IsVillager ||
                 party.IsGarrison ||
                 !party.IsLordParty)
@@ -177,6 +175,7 @@ namespace CrownCheatV2.Logic.Patches.ClanProtection
             }
 
             // Не ограничиваем действия главного героя.
+
             if (attacker == MobileParty.MainParty)
                 return false;
 
@@ -211,6 +210,7 @@ namespace CrownCheatV2.Logic.Patches.ClanProtection
                 return false;
 
             // Сохраняем ванильное состояние защиты.
+
             if (party.ShouldBeIgnored)
                 return true;
 
@@ -307,6 +307,7 @@ namespace CrownCheatV2.Logic.Patches.ClanProtection
                 return;
 
             // Не вмешиваемся в уже начатые сражения.
+
             if (target.MapEvent != null ||
                 __0.MapEvent != null)
             {
@@ -317,30 +318,6 @@ namespace CrownCheatV2.Logic.Patches.ClanProtection
             {
                 __result = false;
             }
-        }
-
-        // ==========================================
-        // ПОИСК И ПРОВЕРКА МЕТОДОВ
-        // ==========================================
-
-        private static MethodInfo RequireMethod(
-            Type type,
-            string name,
-            params Type[] parameters)
-        {
-            MethodInfo method = AccessTools.DeclaredMethod(
-                type,
-                name,
-                parameters);
-
-            if (method == null)
-            {
-                throw new MissingMethodException(
-                    type.FullName,
-                    name);
-            }
-
-            return method;
         }
     }
 }

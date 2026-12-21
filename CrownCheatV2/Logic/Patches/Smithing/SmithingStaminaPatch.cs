@@ -1,9 +1,10 @@
-﻿using System;
-using System.Reflection;
+﻿using System.Reflection;
 
 using HarmonyLib;
 
 using CrownCheatV2.Settings;
+
+using static CrownCheatV2.Core.HarmonyPatchHelper;
 
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.GameComponents;
@@ -16,6 +17,10 @@ namespace CrownCheatV2.Logic.Patches.Smithing
     {
         private const string SettingKey =
             CheatKeys.SmithingInfiniteStamina;
+
+        // ==========================================
+        // РЕГИСТРАЦИЯ HARMONY
+        // ==========================================
 
         internal static void Install(Harmony harmony)
         {
@@ -66,13 +71,21 @@ namespace CrownCheatV2.Logic.Patches.Smithing
                         typeof(bool).MakeByRefType())));
         }
 
+        // ==========================================
+        // ПРОВЕРКА ГЛАВНОГО ГЕРОЯ
+        // ==========================================
+
         private static bool IsEnabledFor(Hero hero)
         {
-            return Campaign.Current != null
-                && hero != null
-                && hero == Hero.MainHero
-                && CheatSettings.Get(SettingKey);
+            return Campaign.Current != null &&
+                   hero != null &&
+                   hero == Hero.MainHero &&
+                   CheatSettings.Get(SettingKey);
         }
+
+        // ==========================================
+        // РАСХОД ВЫНОСЛИВОСТИ
+        // ==========================================
 
         private static void EnergyCostPostfix(
             Hero __1,
@@ -83,6 +96,10 @@ namespace CrownCheatV2.Logic.Patches.Smithing
                 __result = 0;
             }
         }
+
+        // ==========================================
+        // ПРОВЕРКА НАЛИЧИЯ ВЫНОСЛИВОСТИ
+        // ==========================================
 
         private static void HaveEnergyPostfix(
             CraftingVM __instance,
@@ -95,26 +112,6 @@ namespace CrownCheatV2.Logic.Patches.Smithing
             {
                 __result = true;
             }
-        }
-
-        private static MethodInfo RequireMethod(
-            Type type,
-            string name,
-            params Type[] parameters)
-        {
-            MethodInfo method = AccessTools.DeclaredMethod(
-                type,
-                name,
-                parameters);
-
-            if (method == null)
-            {
-                throw new MissingMethodException(
-                    type.FullName,
-                    name);
-            }
-
-            return method;
         }
     }
 }

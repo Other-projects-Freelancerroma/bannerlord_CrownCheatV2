@@ -4,6 +4,9 @@ using System.Reflection;
 using System.Reflection.Emit;
 using HarmonyLib;
 using CrownCheatV2.Settings;
+
+using static CrownCheatV2.Core.HarmonyPatchHelper;
+
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.GameComponents;
 using TaleWorlds.CampaignSystem.Party;
@@ -164,6 +167,7 @@ namespace CrownCheatV2.Logic.Patches.Party
 
             // Главный отряд исключается из списка
             // возможных источников снабжения.
+
             if (IsProtectedPartyBase(party))
                 return true;
 
@@ -217,30 +221,6 @@ namespace CrownCheatV2.Logic.Patches.Party
             }
 
             return result;
-        }
-
-        // ==========================================
-        // ПРОВЕРКА ИГРОВЫХ МЕТОДОВ
-        // ==========================================
-
-        private static MethodInfo RequireMethod(
-            Type type,
-            string name,
-            params Type[] parameters)
-        {
-            MethodInfo method = AccessTools.DeclaredMethod(
-                type,
-                name,
-                parameters);
-
-            if (method == null)
-            {
-                throw new MissingMethodException(
-                    type.FullName,
-                    name);
-            }
-
-            return method;
         }
     }
 }

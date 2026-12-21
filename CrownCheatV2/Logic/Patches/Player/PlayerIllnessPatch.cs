@@ -6,6 +6,8 @@ using HarmonyLib;
 using CrownCheatV2.Settings;
 using CrownCheatV2.Logic.Behaviors;
 
+using static CrownCheatV2.Core.HarmonyPatchHelper;
+
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.CampaignBehaviors;
 
@@ -146,30 +148,6 @@ namespace CrownCheatV2.Logic.Patches.Player
 
             // Здоровье не восстанавливаем.
             // Другие причины смерти не изменяем.
-        }
-
-        // ==========================================
-        // ПРОВЕРКА ИГРОВЫХ МЕТОДОВ
-        // ==========================================
-
-        private static MethodInfo RequireMethod(
-            Type type,
-            string name,
-            params Type[] parameters)
-        {
-            MethodInfo method = AccessTools.DeclaredMethod(
-                type,
-                name,
-                parameters);
-
-            if (method == null)
-            {
-                throw new MissingMethodException(
-                    type.FullName,
-                    name);
-            }
-
-            return method;
         }
     }
 }

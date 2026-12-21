@@ -4,6 +4,9 @@ using System.Reflection;
 using System.Reflection.Emit;
 using HarmonyLib;
 using CrownCheatV2.Settings;
+
+using static CrownCheatV2.Core.HarmonyPatchHelper;
+
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.ComponentInterfaces;
 using TaleWorlds.CampaignSystem.Encounters;
@@ -77,6 +80,7 @@ namespace CrownCheatV2.Logic.Patches.Party
                     typeof(float),
                     typeof(float)),
                 transpiler: CreatePatch(
+                    typeof(PartyAutoBattlePatch),
                     nameof(ReplaceSimulationHit)));
 
             // ======================================
@@ -120,6 +124,7 @@ namespace CrownCheatV2.Logic.Patches.Party
                     typeof(float),
                     typeof(float)),
                 transpiler: CreatePatch(
+                    typeof(PartyAutoBattlePatch),
                     nameof(ReplaceSimulationHit)));
 
             // ======================================
@@ -135,6 +140,7 @@ namespace CrownCheatV2.Logic.Patches.Party
                     typeof(SiegeEngineType),
                     typeof(PartyBase)),
                 prefix: CreatePatch(
+                    typeof(PartyAutoBattlePatch),
                     nameof(ApplyShipDamagePrefix)));
 
             // ======================================
@@ -148,6 +154,7 @@ namespace CrownCheatV2.Logic.Patches.Party
                     typeof(int),
                     typeof(int)),
                 prefix: CreatePatch(
+                    typeof(PartyAutoBattlePatch),
                     nameof(SimulateBattleRoundPrefix)));
 
             // ======================================
@@ -160,6 +167,7 @@ namespace CrownCheatV2.Logic.Patches.Party
                     "CheckSideRunAway",
                     typeof(MapEventSide)),
                 prefix: CreatePatch(
+                    typeof(PartyAutoBattlePatch),
                     nameof(CheckSideRunAwayPrefix)));
 
             // ======================================
@@ -174,6 +182,7 @@ namespace CrownCheatV2.Logic.Patches.Party
                     typeof(float),
                     typeof(float)),
                 prefix: CreatePatch(
+                    typeof(PartyAutoBattlePatch),
                     nameof(CalculateWinnerPrefix)));
         }
 
@@ -541,47 +550,6 @@ namespace CrownCheatV2.Logic.Patches.Party
             }
 
             return result;
-        }
-
-        // ==========================================
-        // ПРОВЕРКА ИГРОВЫХ МЕТОДОВ
-        // ==========================================
-
-        private static MethodInfo RequireMethod(
-            Type type,
-            string name,
-            params Type[] parameters)
-        {
-            MethodInfo method = AccessTools.DeclaredMethod(
-                type,
-                name,
-                parameters);
-
-            if (method == null)
-            {
-                throw new MissingMethodException(
-                    type.FullName,
-                    name);
-            }
-
-            return method;
-        }
-
-        private static HarmonyMethod CreatePatch(string name)
-        {
-            MethodInfo method =
-                AccessTools.DeclaredMethod(
-                    typeof(PartyAutoBattlePatch),
-                    name);
-
-            if (method == null)
-            {
-                throw new MissingMethodException(
-                    typeof(PartyAutoBattlePatch).FullName,
-                    name);
-            }
-
-            return new HarmonyMethod(method);
         }
     }
 }

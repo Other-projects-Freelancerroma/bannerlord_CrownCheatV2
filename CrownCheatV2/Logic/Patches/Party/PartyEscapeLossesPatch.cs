@@ -4,6 +4,9 @@ using System.Reflection;
 using System.Reflection.Emit;
 using HarmonyLib;
 using CrownCheatV2.Settings;
+
+using static CrownCheatV2.Core.HarmonyPatchHelper;
+
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.ComponentInterfaces;
 using TaleWorlds.CampaignSystem.GameComponents;
@@ -68,6 +71,7 @@ namespace CrownCheatV2.Logic.Patches.Party
                     typeof(MobileParty),
                     typeof(SiegeEvent)),
                 postfix: CreatePatch(
+                    typeof(PartyEscapeLossesPatch),
                     nameof(BreakoutPostfix)));
 
             harmony.Patch(
@@ -78,6 +82,7 @@ namespace CrownCheatV2.Logic.Patches.Party
                     typeof(SiegeEvent),
                     typeof(bool)),
                 postfix: CreatePatch(
+                    typeof(PartyEscapeLossesPatch),
                     nameof(BreakoutPostfix)));
 
             // ======================================
@@ -91,6 +96,7 @@ namespace CrownCheatV2.Logic.Patches.Party
                     typeof(BattleSideEnum),
                     typeof(MapEvent)),
                 postfix: CreatePatch(
+                    typeof(PartyEscapeLossesPatch),
                     nameof(EscapePostfix)));
 
             harmony.Patch(
@@ -99,6 +105,7 @@ namespace CrownCheatV2.Logic.Patches.Party
                     "RemoveTroopsForTryToGetAway",
                     typeof(int)),
                 prefix: CreatePatch(
+                    typeof(PartyEscapeLossesPatch),
                     nameof(RemoveTroopsPrefix)));
 
             // ======================================
@@ -145,13 +152,16 @@ namespace CrownCheatV2.Logic.Patches.Party
             harmony.Patch(
                 escapeMenuInit,
                 postfix: CreatePatch(
+                    typeof(PartyEscapeLossesPatch),
                     nameof(EscapeMenuPostfix)),
                 transpiler: CreatePatch(
+                    typeof(PartyEscapeLossesPatch),
                     nameof(ReplaceShipLossCalculation)));
 
             harmony.Patch(
                 escapeMenuAccept,
                 transpiler: CreatePatch(
+                    typeof(PartyEscapeLossesPatch),
                     nameof(ReplaceShipLossCalculation)));
 
             // ======================================
@@ -165,6 +175,7 @@ namespace CrownCheatV2.Logic.Patches.Party
                     typeof(ISiegeEventSide),
                     typeof(int)),
                 transpiler: CreatePatch(
+                    typeof(PartyEscapeLossesPatch),
                     nameof(ReplaceBombardmentCasualties)));
 
             // ======================================
@@ -618,46 +629,6 @@ namespace CrownCheatV2.Logic.Patches.Party
                 original.blocks);
 
             original.blocks.Clear();
-        }
-
-        // ==========================================
-        // ПРОВЕРКА ИГРОВЫХ МЕТОДОВ
-        // ==========================================
-
-        private static MethodInfo RequireMethod(
-            Type type,
-            string name,
-            params Type[] parameters)
-        {
-            MethodInfo method = AccessTools.DeclaredMethod(
-                type,
-                name,
-                parameters);
-
-            if (method == null)
-            {
-                throw new MissingMethodException(
-                    type.FullName,
-                    name);
-            }
-
-            return method;
-        }
-
-        private static HarmonyMethod CreatePatch(string name)
-        {
-            MethodInfo method = AccessTools.DeclaredMethod(
-                typeof(PartyEscapeLossesPatch),
-                name);
-
-            if (method == null)
-            {
-                throw new MissingMethodException(
-                    typeof(PartyEscapeLossesPatch).FullName,
-                    name);
-            }
-
-            return new HarmonyMethod(method);
         }
     }
 }

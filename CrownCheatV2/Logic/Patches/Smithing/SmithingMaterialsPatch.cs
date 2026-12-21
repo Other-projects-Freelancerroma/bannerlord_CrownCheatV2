@@ -5,6 +5,8 @@ using HarmonyLib;
 
 using CrownCheatV2.Settings;
 
+using static CrownCheatV2.Core.HarmonyPatchHelper;
+
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.CampaignBehaviors;
 using TaleWorlds.CampaignSystem.ViewModelCollection.WeaponCrafting;
@@ -21,6 +23,10 @@ namespace CrownCheatV2.Logic.Patches.Smithing
         private static bool _freeCrafting;
 
         private static Action<CraftingVM> _updateMaterialCosts;
+
+        // ==========================================
+        // РЕГИСТРАЦИЯ HARMONY
+        // ==========================================
 
         internal static void Install(Harmony harmony)
         {
@@ -97,13 +103,21 @@ namespace CrownCheatV2.Logic.Patches.Smithing
                         nameof(UpdateCraftingHeroPostfix))));
         }
 
+        // ==========================================
+        // ПРОВЕРКА ГЛАВНОГО ГЕРОЯ
+        // ==========================================
+
         private static bool IsEnabledFor(Hero hero)
         {
-            return Campaign.Current != null
-                && hero != null
-                && hero == Hero.MainHero
-                && CheatSettings.Get(SettingKey);
+            return Campaign.Current != null &&
+                   hero != null &&
+                   hero == Hero.MainHero &&
+                   CheatSettings.Get(SettingKey);
         }
+
+        // ==========================================
+        // СОЗДАНИЕ ОРУЖИЯ
+        // ==========================================
 
         private static void CreateWeaponPrefix(
             Hero __1,
@@ -120,10 +134,18 @@ namespace CrownCheatV2.Logic.Patches.Smithing
             _freeCrafting = __state;
         }
 
+        // ==========================================
+        // РАСХОД МАТЕРИАЛОВ
+        // ==========================================
+
         private static bool SpendMaterialsPrefix()
         {
             return !_freeCrafting;
         }
+
+        // ==========================================
+        // СТОИМОСТЬ МАТЕРИАЛОВ В ИНТЕРФЕЙСЕ
+        // ==========================================
 
         private static void UpdateMaterialCostsPostfix(
             CraftingVM __instance)
@@ -147,6 +169,10 @@ namespace CrownCheatV2.Logic.Patches.Smithing
             }
         }
 
+        // ==========================================
+        // ПРОВЕРКА НАЛИЧИЯ МАТЕРИАЛОВ
+        // ==========================================
+
         private static void HaveMaterialsNeededPrefix(
             CraftingVM __instance)
         {
@@ -159,6 +185,10 @@ namespace CrownCheatV2.Logic.Patches.Smithing
             _updateMaterialCosts(__instance);
         }
 
+        // ==========================================
+        // СМЕНА ПЕРСОНАЖА В КУЗНИЦЕ
+        // ==========================================
+
         private static void UpdateCraftingHeroPostfix(
             CraftingVM __instance)
         {
@@ -169,26 +199,6 @@ namespace CrownCheatV2.Logic.Patches.Smithing
                 return;
 
             _updateMaterialCosts(__instance);
-        }
-
-        private static MethodInfo RequireMethod(
-            Type type,
-            string name,
-            params Type[] parameters)
-        {
-            MethodInfo method = AccessTools.DeclaredMethod(
-                type,
-                name,
-                parameters);
-
-            if (method == null)
-            {
-                throw new MissingMethodException(
-                    type.FullName,
-                    name);
-            }
-
-            return method;
         }
     }
 }

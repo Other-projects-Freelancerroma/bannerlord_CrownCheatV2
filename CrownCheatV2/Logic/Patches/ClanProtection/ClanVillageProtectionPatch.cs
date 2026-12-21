@@ -2,6 +2,9 @@
 using System.Reflection;
 using HarmonyLib;
 using CrownCheatV2.Settings;
+
+using static CrownCheatV2.Core.HarmonyPatchHelper;
+
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.Party;
 using TaleWorlds.CampaignSystem.Settlements;
@@ -12,6 +15,10 @@ namespace CrownCheatV2.Logic.Patches.ClanProtection
     {
         internal const string SettingKey =
             CheatKeys.ClanVillagesSafe;
+
+        // ==========================================
+        // РЕГИСТРАЦИЯ
+        // ==========================================
 
         internal static void Install(Harmony harmony)
         {
@@ -167,6 +174,7 @@ namespace CrownCheatV2.Logic.Patches.ClanProtection
                 return true;
 
             // Не прерываем уже начатые сражения.
+
             if (__0.MapEvent != null ||
                 __1.Party == null ||
                 __1.Party.MapEvent != null)
@@ -176,6 +184,7 @@ namespace CrownCheatV2.Logic.Patches.ClanProtection
 
             // Блокируем только попытку набега.
             // Остальные взаимодействия остаются ванильными.
+
             if (__0.ShortTermBehavior != AiBehavior.RaidSettlement)
                 return true;
 
@@ -183,30 +192,6 @@ namespace CrownCheatV2.Logic.Patches.ClanProtection
                 return true;
 
             return false;
-        }
-
-        // ==========================================
-        // ПРОВЕРКА ИГРОВЫХ МЕТОДОВ
-        // ==========================================
-
-        private static MethodInfo RequireMethod(
-            Type type,
-            string name,
-            params Type[] parameters)
-        {
-            MethodInfo method = AccessTools.DeclaredMethod(
-                type,
-                name,
-                parameters);
-
-            if (method == null)
-            {
-                throw new MissingMethodException(
-                    type.FullName,
-                    name);
-            }
-
-            return method;
         }
     }
 }
