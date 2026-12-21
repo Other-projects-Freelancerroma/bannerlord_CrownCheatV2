@@ -159,8 +159,11 @@
         public const string NavalShipInvulnerability =
             "Naval_ShipInvulnerability";
 
-        public const string NavalShipPropulsion =
-            "Naval_ShipPropulsion";
+        public const string NavalShipSpeed =
+            "Naval_ShipSpeed";
+
+        public const string NavalShipAcceleration =
+            "Naval_ShipAcceleration";
 
         public const string NavalShipManeuverability =
             "Naval_ShipManeuverability";

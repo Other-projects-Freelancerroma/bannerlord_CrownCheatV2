@@ -1,30 +1,30 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Reflection;
-using System.Reflection.Emit;
-
+﻿using CrownCheatV2.Settings;
 using HarmonyLib;
-
-using CrownCheatV2.Settings;
-
-using static CrownCheatV2.Core.HarmonyPatchHelper;
-
-using NavalDLC.Missions.Objects;
+using NavalDLC.Missions.MissionLogics;
 using NavalDLC.Missions.NavalPhysics;
+using NavalDLC.Missions.Objects;
 using NavalDLC.Missions.ShipActuators;
-
+using System;
+using System.Runtime.CompilerServices;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.Naval;
 using TaleWorlds.CampaignSystem.Party;
+using TaleWorlds.Engine;
 using TaleWorlds.Library;
 using TaleWorlds.MountAndBlade;
+using static CrownCheatV2.Core.HarmonyPatchHelper;
+using static TaleWorlds.Engine.GameEntityPhysicsExtensions;
+using ShipPhysics = NavalDLC.Missions.NavalPhysics.NavalPhysics;
 
 namespace CrownCheatV2.Logic.Patches.Naval
 {
     internal static class NavalShipHandlingPatch
     {
-        public const string PropulsionKey =
-            CheatKeys.NavalShipPropulsion;
+        public const string SpeedKey =
+            CheatKeys.NavalShipSpeed;
+
+        public const string AccelerationKey =
+            CheatKeys.NavalShipAcceleration;
 
         public const string ManeuverabilityKey =
             CheatKeys.NavalShipManeuverability;
@@ -32,32 +32,87 @@ namespace CrownCheatV2.Logic.Patches.Naval
         public const string SailHandlingKey =
             CheatKeys.NavalShipSailHandling;
 
+        private const float MaxExtraAcceleration = 3f;
+
+        private const float MaxExtraAngularAcceleration = 0.6f;
+
+        private const float MaxAssistedAngularSpeed = 0.8f;
+
+        private const float MaxAnimationDeltaTime = 0.2f;
+
+        private static volatile MissionShip _motionShip;
+
+        private sealed class ShipState
+        {
+            public volatile float RowerThrust;
+            public volatile float SailCommand;
+            public volatile float RudderCommand;
+
+            public volatile float SpeedFactor = 1f;
+
+            public float ExtraAcceleration;
+        }
+
+        private static readonly
+            ConditionalWeakTable<MissionShip, ShipState> States =
+                new ConditionalWeakTable<MissionShip, ShipState>();
+
+        private static readonly
+            ConditionalWeakTable<SailVisual, MissionShip> SailOwners =
+                new ConditionalWeakTable<SailVisual, MissionShip>();
+
         // ==========================================
-        // РЕГИСТРАЦИЯ ТЯГИ
+        // РЕГИСТРАЦИЯ СКОРОСТИ И УСКОРЕНИЯ
         // ==========================================
 
         internal static void InstallPropulsion(
             Harmony harmony)
         {
-            MethodInfo rowersMethod = RequireNamedMethod(
-                typeof(ShipActuators),
-                "FixedUpdateRowers");
-
-            MethodInfo sailsMethod = RequireNamedMethod(
-                typeof(ShipActuators),
-                "FixedUpdateSails");
+            harmony.Patch(
+                RequireNamedMethod(
+                    typeof(ShipActuators),
+                    "FixedUpdateRowers"),
+                prefix: CreatePatch(
+                    typeof(NavalShipHandlingPatch),
+                    nameof(RowersPrefix)));
 
             harmony.Patch(
-                rowersMethod,
+                RequireNamedMethod(
+                    typeof(ShipActuators),
+                    "ComputeAverageOarTipPointForwardVelocities"),
                 postfix: CreatePatch(
                     typeof(NavalShipHandlingPatch),
-                    nameof(RowersPostfix)));
+                    nameof(OarVelocityPostfix)));
 
             harmony.Patch(
-                sailsMethod,
+                RequireNamedMethod(
+                    typeof(ShipActuators),
+                    "FixedUpdateSails"),
+                prefix: CreatePatch(
+                    typeof(NavalShipHandlingPatch),
+                    nameof(SailsPrefix)),
                 postfix: CreatePatch(
                     typeof(NavalShipHandlingPatch),
                     nameof(SailsPostfix)));
+
+            harmony.Patch(
+                RequireNamedMethod(
+                    typeof(ShipPhysics),
+                    "ComputeDragForces"),
+                prefix: CreatePatch(
+                    typeof(NavalShipHandlingPatch),
+                    nameof(DragPrefix)),
+                postfix: CreatePatch(
+                    typeof(NavalShipHandlingPatch),
+                    nameof(DragPostfix)));
+
+            harmony.Patch(
+                RequireNamedMethod(
+                    typeof(ShipPhysics),
+                    "OnFixedTick"),
+                postfix: CreatePatch(
+                    typeof(NavalShipHandlingPatch),
+                    nameof(MotionPostfix)));
         }
 
         // ==========================================
@@ -67,15 +122,21 @@ namespace CrownCheatV2.Logic.Patches.Naval
         internal static void InstallManeuverability(
             Harmony harmony)
         {
-            MethodInfo original = RequireNamedMethod(
-                typeof(ShipActuators),
-                "FixedUpdateRudder");
+            harmony.Patch(
+                RequireNamedMethod(
+                    typeof(ShipActuators),
+                    "OnParallelFixedTick"),
+                prefix: CreatePatch(
+                    typeof(NavalShipHandlingPatch),
+                    nameof(RudderInputPrefix)));
 
             harmony.Patch(
-                original,
+                RequireNamedMethod(
+                    typeof(ShipPhysics),
+                    "OnFixedTick"),
                 postfix: CreatePatch(
                     typeof(NavalShipHandlingPatch),
-                    nameof(RudderPostfix)));
+                    nameof(ManeuverabilityPostfix)));
         }
 
         // ==========================================
@@ -85,49 +146,66 @@ namespace CrownCheatV2.Logic.Patches.Naval
         internal static void InstallSailHandling(
             Harmony harmony)
         {
-            MethodInfo settingMethod = RequireNamedMethod(
-                typeof(MissionSail),
-                "UpdateSailSetting");
-
-            MethodInfo rotationMethod = RequireNamedMethod(
-                typeof(MissionSail),
-                "FixedUpdateSailRotation");
+            harmony.Patch(
+                RequireNamedMethod(
+                    typeof(MissionSail),
+                    "UpdateSailSetting"),
+                prefix: CreatePatch(
+                    typeof(NavalShipHandlingPatch),
+                    nameof(SailDeltaTimePrefix)));
 
             harmony.Patch(
-                settingMethod,
-                transpiler: CreatePatch(
+                RequireNamedMethod(
+                    typeof(MissionSail),
+                    "UpdateSailRotationVisual"),
+                prefix: CreatePatch(
                     typeof(NavalShipHandlingPatch),
-                    nameof(SailSettingTranspiler)));
+                    nameof(SailDeltaTimePrefix)));
 
             harmony.Patch(
-                rotationMethod,
-                transpiler: CreatePatch(
+                RequireNamedMethod(
+                    typeof(MissionSail),
+                    "FixedUpdateSailRotation"),
+                prefix: CreatePatch(
                     typeof(NavalShipHandlingPatch),
-                    nameof(SailRotationTranspiler)));
+                    nameof(SailDeltaTimePrefix)));
+
+            harmony.Patch(
+                RequireNamedMethod(
+                    typeof(MissionSail),
+                    "UpdateSailVisuals"),
+                prefix: CreatePatch(
+                    typeof(NavalShipHandlingPatch),
+                    nameof(RegisterSailVisualPrefix)));
+
+            harmony.Patch(
+                RequireNamedMethod(
+                    typeof(SailVisual),
+                    "CheckFoldAnimationState"),
+                prefix: CreatePatch(
+                    typeof(NavalShipHandlingPatch),
+                    nameof(SailAnimationPrefix)));
         }
 
         // ==========================================
         // ПРОВЕРКА УПРАВЛЯЕМОГО КОРАБЛЯ
         // ==========================================
 
+        private static bool IsDirectlyControlled(
+            MissionShip ship)
+        {
+            return ship != null &&
+                   ship.IsPlayerControlled &&
+                   ReferenceEquals(
+                       ship.ShipsLogic?.PlayerControlledShip,
+                       ship);
+        }
+
         private static bool IsControlledShip(
             MissionShip ship)
         {
-            if (ship == null)
+            if (!IsDirectlyControlled(ship))
                 return false;
-
-            // Проверяем непосредственное управление,
-            // а не принадлежность корабля игроку.
-
-            if (!ship.IsPlayerControlled)
-                return false;
-
-            if (!ReferenceEquals(
-                ship.ShipsLogic?.PlayerControlledShip,
-                ship))
-            {
-                return false;
-            }
 
             if (ship.IsSinking ||
                 ship.BeingAbandoned)
@@ -163,299 +241,812 @@ namespace CrownCheatV2.Logic.Patches.Naval
                 return false;
             }
 
-            // Дополнительно ограничиваем действие
-            // кораблями личного отряда.
-
             Ship campaignShip =
                 ship.ShipOrigin as Ship;
 
-            if (campaignShip == null)
-                return false;
-
-            return campaignShip.Owner ==
-                   mainParty.Party;
+            return campaignShip != null &&
+                   campaignShip.Owner == mainParty.Party;
         }
 
-        // ==========================================
-        // ПОЛУЧЕНИЕ МНОЖИТЕЛЯ
-        // ==========================================
+        private static MissionShip GetControlledShip()
+        {
+            Mission mission = Mission.Current;
 
-        private static float GetMultiplier(
-            string settingKey,
+            if (mission == null)
+                return null;
+
+            NavalShipsLogic logic =
+                mission.GetMissionBehavior<NavalShipsLogic>();
+
+            MissionShip ship =
+                logic?.PlayerControlledShip;
+
+            return IsControlledShip(ship)
+                ? ship
+                : null;
+        }
+
+        private static bool IsMotionSafe(
             MissionShip ship)
         {
-            int value = CheatSettings.GetInt(
-                settingKey);
-
-            // 0 и 1 — ванильные характеристики.
-
-            if (value <= 1)
-                return 1f;
-
-            if (!IsControlledShip(ship))
-                return 1f;
-
-            return value;
-        }
-
-        // ==========================================
-        // УСИЛЕНИЕ ГОРИЗОНТАЛЬНОЙ СИЛЫ
-        // ==========================================
-
-        private static void ScaleForce(
-            ref ShipForce force,
-            float multiplier)
-        {
-            // Усиливаем горизонтальные компоненты.
-            //
-            // Вертикальную составляющую
-            // намеренно не изменяем.
-
-            force.Force.x *= multiplier;
-            force.Force.y *= multiplier;
-        }
-
-        private static void ScaleForces(
-            MBList<ShipForce> forces,
-            float multiplier)
-        {
-            if (forces == null ||
-                multiplier <= 1f)
+            if (ship == null ||
+                ship.Physics == null ||
+                !ship.Physics.IsInitialized ||
+                ship.Physics.IsAnchored)
             {
-                return;
+                return false;
             }
 
-            for (int i = 0;
-                 i < forces.Count;
-                 i++)
-            {
-                ShipForce force = forces[i];
+            if (ship.ComputeActiveShipAttachmentCount() > 0)
+                return false;
 
-                ScaleForce(
-                    ref force,
-                    multiplier);
+            MatrixFrame frame =
+                ship.GameEntity.GetBodyWorldTransform();
 
-                forces[i] = force;
-            }
+            return frame.rotation.u.z > 0.65f;
         }
 
         // ==========================================
-        // ТЯГА ВЁСЕЛ
+        // ВСПОМОГАТЕЛЬНЫЕ МЕТОДЫ
         // ==========================================
 
-        private static void RowersPostfix(
+        private static ShipState GetState(
+            MissionShip ship)
+        {
+            return States.GetValue(
+                ship,
+                key => new ShipState());
+        }
+
+        private static float GetMultiplier(
+            string settingKey)
+        {
+            int value =
+                CheatSettings.GetInt(settingKey);
+
+            return Math.Max(
+                1,
+                Math.Min(10, value));
+        }
+
+        private static float Clamp(
+            float value,
+            float min,
+            float max)
+        {
+            return Math.Max(
+                min,
+                Math.Min(max, value));
+        }
+
+        private static bool IsFinite(
+            float value)
+        {
+            return !float.IsNaN(value) &&
+                   !float.IsInfinity(value);
+        }
+
+        private static float Dot(
+            Vec3 first,
+            Vec3 second)
+        {
+            return first.x * second.x +
+                   first.y * second.y +
+                   first.z * second.z;
+        }
+
+        private static Vec3 GetForward(
+            MissionShip ship)
+        {
+            MatrixFrame frame =
+                ship.GameEntity.GetBodyWorldTransform();
+
+            return frame.rotation.f;
+        }
+
+        private static Vec3 GetHorizontalForward(
+            MissionShip ship)
+        {
+            Vec3 forward = GetForward(ship);
+
+            forward.z = 0f;
+
+            float length = (float)Math.Sqrt(
+                forward.x * forward.x +
+                forward.y * forward.y);
+
+            if (length < 0.001f)
+                return Vec3.Zero;
+
+            forward.x /= length;
+            forward.y /= length;
+
+            return forward;
+        }
+
+        // ==========================================
+        // РАСЧЁТНАЯ СКОРОСТЬ
+        // ==========================================
+
+        private static float GetSpeedFactor(
+            MissionShip ship)
+        {
+            if (ship == null ||
+                !ReferenceEquals(_motionShip, ship) ||
+                !IsDirectlyControlled(ship) ||
+                ship.IsSinking ||
+                ship.BeingAbandoned)
+            {
+                return 1f;
+            }
+
+            return States.TryGetValue(
+                ship,
+                out ShipState state)
+                    ? state.SpeedFactor
+                    : 1f;
+        }
+
+        private static Vec3 ScaleForwardVelocity(
+            Vec3 velocity,
+            MissionShip ship,
+            float factor)
+        {
+            if (factor <= 1f)
+                return velocity;
+
+            Vec3 forward = GetForward(ship);
+
+            float forwardSpeed =
+                Dot(velocity, forward);
+
+            if (forwardSpeed <= 0f)
+                return velocity;
+
+            float difference =
+                forwardSpeed -
+                forwardSpeed / factor;
+
+            return velocity -
+                   forward * difference;
+        }
+
+        // ==========================================
+        // ВЁСЛА
+        // ==========================================
+
+        private static void RowersPrefix(
             MissionShip ____ownerMissionShip,
-            MBList<ShipForce> ____leftOarForces,
-            MBList<ShipForce> ____rightOarForces)
+            ref ShipActuatorRecord __1,
+            ref float __3)
         {
-            float multiplier = GetMultiplier(
-                PropulsionKey,
-                ____ownerMissionShip);
+            MissionShip ship = ____ownerMissionShip;
 
-            if (multiplier <= 1f)
+            if (!IsDirectlyControlled(ship))
                 return;
 
-            ScaleForces(
-                ____leftOarForces,
-                multiplier);
+            ShipState state = GetState(ship);
 
-            ScaleForces(
-                ____rightOarForces,
-                multiplier);
+            state.RowerThrust = __1.RowerThrust;
+
+            state.SailCommand = Math.Max(
+                __1.SquareSailSetting,
+                __1.LateenSailSetting);
+
+            if (__1.RowerThrust <= 0f)
+                return;
+
+            float factor = GetSpeedFactor(ship);
+
+            if (factor > 1f && __3 > 0f)
+                __3 /= factor;
+        }
+
+        private static void OarVelocityPostfix(
+            MissionShip ____ownerMissionShip,
+            ref ValueTuple<float, float> __result)
+        {
+            MissionShip ship = ____ownerMissionShip;
+
+            float factor = GetSpeedFactor(ship);
+
+            if (factor <= 1f)
+                return;
+
+            if (!States.TryGetValue(
+                    ship,
+                    out ShipState state) ||
+                state.RowerThrust <= 0f)
+            {
+                return;
+            }
+
+            float forwardSpeed = Dot(
+                ship.Physics.LinearVelocity,
+                GetForward(ship));
+
+            if (forwardSpeed <= 0f)
+                return;
+
+            float difference =
+                forwardSpeed -
+                forwardSpeed / factor;
+
+            __result.Item1 -= difference;
+            __result.Item2 -= difference;
         }
 
         // ==========================================
-        // ТЯГА ПАРУСОВ
+        // ПАРУСА — РАСЧЁТ ТЯГИ
         // ==========================================
+
+        private static void SailsPrefix(
+            MissionShip ____ownerMissionShip,
+            ref Vec3 __2,
+            out Vec3 __state)
+        {
+            __state = __2;
+
+            float factor =
+                GetSpeedFactor(____ownerMissionShip);
+
+            if (factor <= 1f)
+                return;
+
+            __2 = ScaleForwardVelocity(
+                __2,
+                ____ownerMissionShip,
+                factor);
+        }
 
         private static void SailsPostfix(
-            MissionShip ____ownerMissionShip,
-            MBList<ShipForce> ____sailForces)
+            ref Vec3 __2,
+            Vec3 __state)
         {
-            float multiplier = GetMultiplier(
-                PropulsionKey,
-                ____ownerMissionShip);
+            __2 = __state;
+        }
 
-            if (multiplier <= 1f)
+        // ==========================================
+        // СОПРОТИВЛЕНИЕ ВОДЫ
+        // ==========================================
+
+        private static void DragPrefix(
+            ShipPhysics __instance,
+            ref Vec3 __1,
+            out Vec3 __state)
+        {
+            __state = __1;
+
+            MissionShip ship = _motionShip;
+
+            if (ship == null ||
+                !ReferenceEquals(
+                    ship.Physics,
+                    __instance))
+            {
+                return;
+            }
+
+            float factor = GetSpeedFactor(ship);
+
+            if (factor <= 1f)
                 return;
 
-            ScaleForces(
-                ____sailForces,
-                multiplier);
+            __1 = ScaleForwardVelocity(
+                __1,
+                ship,
+                factor);
+        }
+
+        private static void DragPostfix(
+            ref Vec3 __1,
+            Vec3 __state)
+        {
+            __1 = __state;
+        }
+
+        // ==========================================
+        // СКОРОСТЬ, РАЗГОН И ТОРМОЖЕНИЕ
+        // ==========================================
+
+        private static void MotionPostfix(
+            ShipPhysics __instance,
+            float fixedDt,
+            ShipForceRecord ____shipForceRecord,
+            ShipPhysics.DragForceComputationResult
+                ____dragComputationResult)
+        {
+            MissionShip ship = GetControlledShip();
+
+            if (ship == null)
+            {
+                _motionShip = null;
+                return;
+            }
+
+            if (!ReferenceEquals(
+                    ship.Physics,
+                    __instance))
+            {
+                return;
+            }
+
+            ShipState state = GetState(ship);
+
+            if (!IsMotionSafe(ship) ||
+                fixedDt <= 0f)
+            {
+                state.SpeedFactor = 1f;
+                state.ExtraAcceleration = 0f;
+
+                _motionShip = null;
+
+                return;
+            }
+
+            if (!ReferenceEquals(
+                    _motionShip,
+                    ship))
+            {
+                state.SpeedFactor = 1f;
+                state.ExtraAcceleration = 0f;
+
+                _motionShip = ship;
+            }
+
+            bool braking =
+                state.RowerThrust < -0.01f;
+
+            bool rowingForward =
+                state.RowerThrust > 0.01f &&
+                (____shipForceRecord.HasLeftOarForces ||
+                 ____shipForceRecord.HasRightOarForces);
+
+            bool sailingForward =
+                state.SailCommand > 0.01f &&
+                ship.SailHitPoints > 0f &&
+                ____shipForceRecord.HasSailForces;
+
+            bool movingForward =
+                !braking &&
+                (rowingForward || sailingForward);
+
+            float speedMultiplier =
+                GetMultiplier(SpeedKey);
+
+            float targetSpeedFactor =
+                movingForward
+                    ? speedMultiplier
+                    : 1f;
+
+            if (speedMultiplier <= 1f)
+            {
+                state.SpeedFactor = 1f;
+            }
+            else
+            {
+                float blend =
+                    Clamp(
+                        fixedDt * 3f,
+                        0f,
+                        1f);
+
+                state.SpeedFactor +=
+                    (targetSpeedFactor -
+                     state.SpeedFactor) * blend;
+            }
+
+            // Разгон и торможение независимы
+            // от множителя предельной скорости.
+
+            float accelerationMultiplier =
+                GetMultiplier(AccelerationKey);
+
+            if (accelerationMultiplier <= 1f ||
+                (!movingForward && !braking))
+            {
+                state.ExtraAcceleration = 0f;
+                return;
+            }
+
+            Vec3 forward =
+                GetHorizontalForward(ship);
+
+            float mass = __instance.Mass;
+
+            if (!IsFinite(mass) ||
+                mass <= 0f)
+            {
+                return;
+            }
+
+            float forwardSpeed = Dot(
+                __instance.LinearVelocity,
+                forward);
+
+            // Усиливаем торможение только
+            // пока корабль движется вперёд.
+            // Задний ход остаётся ванильным.
+
+            if (braking && forwardSpeed <= 0.05f)
+            {
+                state.ExtraAcceleration = 0f;
+                return;
+            }
+
+            float netForce =
+                GetLongitudinalForce(
+                    ____shipForceRecord,
+                    ____dragComputationResult,
+                    forward);
+
+            float nativeAcceleration =
+                netForce / mass;
+
+            if (!IsFinite(nativeAcceleration))
+            {
+                state.ExtraAcceleration = 0f;
+                return;
+            }
+
+            // При разгоне усиливаем только
+            // положительную результирующую силу.
+            //
+            // При торможении — отрицательную.
+
+            if ((movingForward &&
+                 nativeAcceleration <= 0f) ||
+                (braking &&
+                 nativeAcceleration >= 0f))
+            {
+                state.ExtraAcceleration = 0f;
+                return;
+            }
+
+            float targetExtra =
+                nativeAcceleration *
+                (accelerationMultiplier - 1f);
+
+            targetExtra = Clamp(
+                targetExtra,
+                -MaxExtraAcceleration,
+                MaxExtraAcceleration);
+
+            // Не допускаем резкого перехода
+            // от дополнительного разгона
+            // к дополнительному торможению.
+
+            if (Math.Sign(state.ExtraAcceleration) !=
+                Math.Sign(targetExtra))
+            {
+                state.ExtraAcceleration = 0f;
+            }
+
+            float accelerationBlend =
+                Clamp(
+                    fixedDt * 5f,
+                    0f,
+                    1f);
+
+            state.ExtraAcceleration +=
+                (targetExtra -
+                 state.ExtraAcceleration) *
+                accelerationBlend;
+
+            float extraAcceleration =
+                Math.Sign(targetExtra) *
+                Math.Min(
+                    Math.Abs(state.ExtraAcceleration),
+                    Math.Abs(targetExtra));
+
+            if (braking)
+            {
+                // Дополнительная сила не должна
+                // мгновенно разворачивать движение.
+
+                float remainingSpeed =
+                    Math.Max(
+                        0f,
+                        forwardSpeed +
+                        nativeAcceleration * fixedDt);
+
+                float maxBrakeAcceleration =
+                    remainingSpeed / fixedDt;
+
+                extraAcceleration = Math.Max(
+                    extraAcceleration,
+                    -maxBrakeAcceleration);
+            }
+
+            if (Math.Abs(extraAcceleration) < 0.001f)
+                return;
+
+            Vec3 extraForce =
+                forward *
+                (extraAcceleration * mass);
+
+            __instance.ApplyForceToDynamicBody(
+                extraForce,
+                ForceMode.Force);
+        }
+
+        // ==========================================
+        // РЕЗУЛЬТИРУЮЩАЯ ПРОДОЛЬНАЯ СИЛА
+        // ==========================================
+
+        private static float SumForces(
+            MBReadOnlyList<ShipForce> forces,
+            Vec3 forward)
+        {
+            if (forces == null)
+                return 0f;
+
+            float result = 0f;
+
+            foreach (ShipForce force in forces)
+            {
+                if (force.IsApplicable)
+                {
+                    result += Dot(
+                        force.Force,
+                        forward);
+                }
+            }
+
+            return result;
+        }
+
+        private static float GetLongitudinalForce(
+            ShipForceRecord forces,
+            ShipPhysics.DragForceComputationResult drag,
+            Vec3 forward)
+        {
+            float result =
+                SumForces(
+                    forces.LeftOarForces,
+                    forward);
+
+            result += SumForces(
+                forces.RightOarForces,
+                forward);
+
+            result += SumForces(
+                forces.SailForces,
+                forward);
+
+            if (forces.RudderForce.IsApplicable)
+            {
+                result += Dot(
+                    forces.RudderForce.Force,
+                    forward);
+            }
+
+            result += Dot(
+                drag.LongitudinalDragForceGlobal,
+                forward);
+
+            result += Dot(
+                drag.LateralDragForceGlobal,
+                forward);
+
+            result += Dot(
+                drag.DriftForceFromAngularDragGlobal,
+                forward);
+
+            return result;
         }
 
         // ==========================================
         // МАНЕВРЕННОСТЬ
         // ==========================================
 
-        private static void RudderPostfix(
+        private static void RudderInputPrefix(
             MissionShip ____ownerMissionShip,
-            ref ShipForce ____rudderShipForce)
+            ref ShipActuatorRecord __1)
         {
-            float multiplier = GetMultiplier(
-                ManeuverabilityKey,
-                ____ownerMissionShip);
+            if (!IsDirectlyControlled(
+                    ____ownerMissionShip))
+            {
+                return;
+            }
+
+            GetState(
+                ____ownerMissionShip)
+                    .RudderCommand =
+                        __1.RudderRotation;
+        }
+
+        private static void ManeuverabilityPostfix(
+            ShipPhysics __instance,
+            ShipForceRecord ____shipForceRecord)
+        {
+            float multiplier =
+                GetMultiplier(ManeuverabilityKey);
 
             if (multiplier <= 1f)
                 return;
 
-            ScaleForce(
-                ref ____rudderShipForce,
-                multiplier);
-        }
+            MissionShip ship = GetControlledShip();
 
-        // ==========================================
-        // СКОРОСТЬ УПРАВЛЕНИЯ ПАРУСАМИ
-        // ==========================================
-
-        private static float ScaleSailRate(
-            float vanillaRate,
-            MissionShip ship)
-        {
-            float multiplier = GetMultiplier(
-                SailHandlingKey,
-                ship);
-
-            return vanillaRate * multiplier;
-        }
-
-        // ==========================================
-        // СВОРАЧИВАНИЕ И РАЗВОРАЧИВАНИЕ
-        // ==========================================
-
-        private static IEnumerable<CodeInstruction>
-            SailSettingTranspiler(
-                IEnumerable<CodeInstruction> instructions)
-        {
-            return InsertSailRateMultiplier(
-                instructions,
-                "get_FurlUnfurlSpeedFactor");
-        }
-
-        // ==========================================
-        // ПОВОРОТ ПАРУСОВ
-        // ==========================================
-
-        private static IEnumerable<CodeInstruction>
-            SailRotationTranspiler(
-                IEnumerable<CodeInstruction> instructions)
-        {
-            return InsertSailRateMultiplier(
-                instructions,
-                "get_SailRotationSpeedFactor");
-        }
-
-        // ==========================================
-        // ТОЧЕЧНОЕ ИЗМЕНЕНИЕ СКОРОСТИ ПАРУСОВ
-        // ==========================================
-
-        private static IEnumerable<CodeInstruction>
-            InsertSailRateMultiplier(
-                IEnumerable<CodeInstruction> instructions,
-                string getterName)
-        {
-            List<CodeInstruction> codes =
-                new List<CodeInstruction>(instructions);
-
-            FieldInfo ownerField =
-                AccessTools.DeclaredField(
-                    typeof(MissionSail),
-                    "_ownerShip");
-
-            if (ownerField == null ||
-                ownerField.FieldType != typeof(MissionShip) ||
-                ownerField.IsStatic)
+            if (ship == null ||
+                !ReferenceEquals(
+                    ship.Physics,
+                    __instance) ||
+                !IsMotionSafe(ship))
             {
-                throw new InvalidOperationException(
-                    "MissionSail owner ship field mismatch.");
+                return;
             }
 
-            MethodInfo multiplierMethod =
-                RequireNamedMethod(
-                    typeof(NavalShipHandlingPatch),
-                    nameof(ScaleSailRate));
+            ShipState state = GetState(ship);
 
-            int insertIndex = -1;
-            int matches = 0;
+            if (Math.Abs(state.RudderCommand) < 0.01f)
+                return;
 
-            for (int i = 0;
-                 i + 2 < codes.Count;
-                 i++)
+            ShipForce rudder =
+                ____shipForceRecord.RudderForce;
+
+            if (!rudder.IsApplicable)
+                return;
+
+            MatrixFrame frame =
+                __instance.GetGlobalMassFrame();
+
+            Vec3 localLever =
+                rudder.LocalPosition -
+                __instance.LocalCenterOfMass;
+
+            Vec3 globalLever =
+                frame.rotation.TransformToParent(
+                    localLever);
+
+            float nativeYawTorque =
+                globalLever.x * rudder.Force.y -
+                globalLever.y * rudder.Force.x;
+
+            if (!IsFinite(nativeYawTorque) ||
+                Math.Abs(nativeYawTorque) < 0.001f)
             {
-                if (!IsCallNamed(
-                    codes[i],
-                    getterName))
+                return;
+            }
+
+            float inertia =
+                __instance.MassSpaceInertia.z;
+
+            if (!IsFinite(inertia) ||
+                inertia <= 0f)
+            {
+                return;
+            }
+
+            float angularSpeed =
+                __instance.AngularVelocity.z;
+
+            float turnDirection =
+                Math.Sign(nativeYawTorque);
+
+            float speedFactor = Clamp(
+                1f -
+                angularSpeed *
+                turnDirection /
+                MaxAssistedAngularSpeed,
+                0f,
+                1f);
+
+            float maxTorque =
+                inertia *
+                MaxExtraAngularAcceleration;
+
+            float extraTorque = Clamp(
+                nativeYawTorque *
+                (multiplier - 1f),
+                -maxTorque,
+                maxTorque);
+
+            extraTorque *= speedFactor;
+
+            if (Math.Abs(extraTorque) < 0.001f)
+                return;
+
+            // Дополнительный момент только
+            // вокруг вертикальной оси.
+            //
+            // Боковая сила руля и крен
+            // непосредственно не усиливаются.
+
+            Vec3 torque =
+                new Vec3(
+                    0f,
+                    0f,
+                    extraTorque);
+
+            __instance.ApplyTorque(
+                torque,
+                ForceMode.Force);
+        }
+
+        // ==========================================
+        // ФИЗИЧЕСКОЕ УПРАВЛЕНИЕ ПАРУСАМИ
+        // ==========================================
+
+        private static void SailDeltaTimePrefix(
+            MissionShip ____ownerShip,
+            ref float __0)
+        {
+            float multiplier =
+                GetMultiplier(SailHandlingKey);
+
+            if (multiplier <= 1f ||
+                !IsControlledShip(____ownerShip))
+            {
+                return;
+            }
+
+            __0 = Math.Min(
+                __0 * multiplier,
+                MaxAnimationDeltaTime);
+        }
+
+        // ==========================================
+        // СВЯЗЬ ВИЗУАЛЬНОГО ПАРУСА С КОРАБЛЁМ
+        // ==========================================
+
+        private static void RegisterSailVisualPrefix(
+            MissionShip ____ownerShip,
+            SailVisual ____sailVisual)
+        {
+            if (____ownerShip == null ||
+                ____sailVisual == null)
+            {
+                return;
+            }
+
+            if (SailOwners.TryGetValue(
+                    ____sailVisual,
+                    out MissionShip existingOwner))
+            {
+                if (ReferenceEquals(
+                        existingOwner,
+                        ____ownerShip))
                 {
-                    continue;
+                    return;
                 }
 
-                // Ванильная формула:
-                //
-                // 1 + бонус корабля
-                //
-                // Умножаем только готовый коэффициент.
-
-                if (codes[i + 1].opcode !=
-                        OpCodes.Add ||
-                    codes[i + 2].opcode !=
-                        OpCodes.Mul)
-                {
-                    continue;
-                }
-
-                insertIndex = i + 2;
-
-                matches++;
+                SailOwners.Remove(
+                    ____sailVisual);
             }
 
-            if (matches != 1)
-            {
-                throw new InvalidOperationException(
-                    "Sail handling IL mismatch: " +
-                    getterName +
-                    ". Matches: " +
-                    matches);
-            }
-
-            codes.InsertRange(
-                insertIndex,
-                new[]
-                {
-                    new CodeInstruction(
-                        OpCodes.Ldarg_0),
-
-                    new CodeInstruction(
-                        OpCodes.Ldfld,
-                        ownerField),
-
-                    new CodeInstruction(
-                        OpCodes.Call,
-                        multiplierMethod)
-                });
-
-            return codes;
+            SailOwners.GetValue(
+                ____sailVisual,
+                visual => ____ownerShip);
         }
 
         // ==========================================
-        // ПРОВЕРКА ВЫЗОВА МЕТОДА
+        // ВИЗУАЛЬНОЕ РАСКРЫТИЕ И СВОРАЧИВАНИЕ
         // ==========================================
 
-        private static bool IsCallNamed(
-            CodeInstruction instruction,
-            string methodName)
+        private static void SailAnimationPrefix(
+            SailVisual __instance,
+            ref float __0)
         {
-            if (instruction.opcode != OpCodes.Call &&
-                instruction.opcode != OpCodes.Callvirt)
+            float multiplier =
+                GetMultiplier(SailHandlingKey);
+
+            if (multiplier <= 1f)
+                return;
+
+            if (!SailOwners.TryGetValue(
+                    __instance,
+                    out MissionShip ship))
             {
-                return false;
+                return;
             }
 
-            MethodInfo method =
-                instruction.operand as MethodInfo;
+            if (!IsControlledShip(ship))
+                return;
 
-            return method != null &&
-                   method.Name == methodName &&
-                   method.ReturnType == typeof(float);
+            __0 = Math.Min(
+                __0 * multiplier,
+                MaxAnimationDeltaTime);
         }
     }
 }

@@ -252,10 +252,16 @@ namespace CrownCheatV2.Settings
                         CheatTabId.Naval,
                         () => PatchManager.IsNavalShipInvulnerabilityAvailable),
 
-                    Slider(CheatKeys.NavalShipPropulsion,
-                        "Тяга парусов и вёсел",
+                    Slider(CheatKeys.NavalShipSpeed,
+                        "Скорость корабля",
                         CheatTabId.Naval,
-                        0, 100, 0, 1,
+                        0, 10, 0, 1,
+                        () => PatchManager.IsNavalShipPropulsionAvailable),
+
+                    Slider(CheatKeys.NavalShipAcceleration,
+                        "Ускорение и торможение",
+                        CheatTabId.Naval,
+                        0, 10, 0, 1,
                         () => PatchManager.IsNavalShipPropulsionAvailable),
 
                     Slider(CheatKeys.NavalShipManeuverability,
