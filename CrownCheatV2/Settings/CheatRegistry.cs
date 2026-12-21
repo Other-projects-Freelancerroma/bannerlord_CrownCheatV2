@@ -255,7 +255,7 @@ namespace CrownCheatV2.Settings
                     Slider(CheatKeys.NavalShipPropulsion,
                         "Тяга парусов и вёсел",
                         CheatTabId.Naval,
-                        0, 10, 0, 1,
+                        0, 100, 0, 1,
                         () => PatchManager.IsNavalShipPropulsionAvailable),
 
                     Slider(CheatKeys.NavalShipManeuverability,
