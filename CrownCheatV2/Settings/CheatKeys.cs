@@ -162,6 +162,9 @@
         public const string NavalShipRamOneHit =
             "Naval_ShipRamOneHit";
 
+        public const string NavalShipWeaponOneHit =
+            "Naval_ShipWeaponOneHit";
+
         public const string NavalShipSpeed =
             "Naval_ShipSpeed";
 

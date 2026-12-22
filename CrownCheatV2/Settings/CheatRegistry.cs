@@ -257,6 +257,11 @@ namespace CrownCheatV2.Settings
                         CheatTabId.Naval,
                         () => PatchManager.IsNavalShipRamOneHitAvailable),
 
+                    Toggle(CheatKeys.NavalShipWeaponOneHit,
+                        "Смертельный выстрел из орудия — ГГ",
+                        CheatTabId.Naval,
+                        () => PatchManager.IsNavalShipWeaponOneHitAvailable),
+
                     Slider(CheatKeys.NavalShipSpeed,
                         "Ходовые характеристики корабля",
                         CheatTabId.Naval,
