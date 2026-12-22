@@ -308,14 +308,16 @@ namespace CrownCheatV2.Logic.Patches.Naval
             int value =
                 CheatSettings.GetInt(settingKey);
 
-            int maxMultiplier =
-                settingKey == SpeedKey
-                    ? 30
-                    : 10;
+            // Допустимый диапазон определяется
+            // исключительно через CheatRegistry.
+            //
+            // CheatSettings уже нормализует
+            // значение при загрузке и изменении.
+            //
+            // Значения 0 и 1 соответствуют
+            // ванильному множителю 1.
 
-            return Math.Max(
-                1,
-                Math.Min(maxMultiplier, value));
+            return Math.Max(1, value);
         }
 
         private static float Clamp(
