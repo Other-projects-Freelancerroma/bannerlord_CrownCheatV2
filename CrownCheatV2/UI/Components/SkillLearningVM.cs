@@ -1,9 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Globalization;
-
 using CrownCheatV2.Settings;
-
 using TaleWorlds.Library;
 
 namespace CrownCheatV2.UI.Components
@@ -16,17 +14,16 @@ namespace CrownCheatV2.UI.Components
 
         private bool _isRefreshing;
 
+        private string _activeSkillSummary = string.Empty;
+
         public SkillLearningVM()
-            : base(
-                "Множитель опыта",
-                GetOptionNames())
+            : base("Множитель опыта", GetOptionNames())
         {
+            ActiveSkillMultipliers =
+                new MBBindingList<ActiveSkillMultiplierVM>();
+
             RefreshSelection();
         }
-
-        // ==========================================
-        // ТИП ЭЛЕМЕНТА
-        // ==========================================
 
         [DataSourceProperty]
         public override bool IsSkillLearning => true;
@@ -34,12 +31,16 @@ namespace CrownCheatV2.UI.Components
         [DataSourceProperty]
         public override bool IsSlider => true;
 
-        // ==========================================
-        // ВЫПАДАЮЩИЙ СПИСОК
-        // ==========================================
+        [DataSourceProperty]
+        public MBBindingList<ActiveSkillMultiplierVM>
+            ActiveSkillMultipliers
+        { get; }
 
-        private static IEnumerable<string>
-            GetOptionNames()
+        [DataSourceProperty]
+        public string ActiveSkillSummary =>
+            _activeSkillSummary;
+
+        private static IEnumerable<string> GetOptionNames()
         {
             yield return "Все навыки";
 
@@ -82,8 +83,7 @@ namespace CrownCheatV2.UI.Components
         {
             get
             {
-                int index =
-                    DropdownSelectedIndex - 1;
+                int index = DropdownSelectedIndex - 1;
 
                 if (index < 0 ||
                     index >= SkillLearningSettings.All.Count)
@@ -94,10 +94,6 @@ namespace CrownCheatV2.UI.Components
                 return SkillLearningSettings.All[index];
             }
         }
-
-        // ==========================================
-        // ОПИСАНИЕ НАСТРОЙКИ
-        // ==========================================
 
         private CheatDefinition GetSelectedDefinition()
         {
@@ -111,10 +107,6 @@ namespace CrownCheatV2.UI.Components
 
             return definition;
         }
-
-        // ==========================================
-        // ПОЛЗУНОК
-        // ==========================================
 
         [DataSourceProperty]
         public float Min =>
@@ -141,11 +133,8 @@ namespace CrownCheatV2.UI.Components
                     return;
                 }
 
-                float clamped = Math.Max(
-                    Min,
-                    Math.Min(
-                        Max,
-                        value));
+                float clamped =
+                    Math.Max(Min, Math.Min(Max, value));
 
                 SetValue(
                     (int)Math.Round(
@@ -153,10 +142,6 @@ namespace CrownCheatV2.UI.Components
                         MidpointRounding.AwayFromZero));
             }
         }
-
-        // ==========================================
-        // ПОЛЕ ЧИСЛОВОГО ЗНАЧЕНИЯ
-        // ==========================================
 
         [DataSourceProperty]
         public string InputText
@@ -171,10 +156,10 @@ namespace CrownCheatV2.UI.Components
                     return;
 
                 if (int.TryParse(
-                        value,
-                        NumberStyles.Integer,
-                        CultureInfo.InvariantCulture,
-                        out int parsed))
+                    value,
+                    NumberStyles.Integer,
+                    CultureInfo.InvariantCulture,
+                    out int parsed))
                 {
                     SetValue(parsed);
                 }
@@ -186,10 +171,6 @@ namespace CrownCheatV2.UI.Components
                 }
             }
         }
-
-        // ==========================================
-        // ЗАГРУЗКА ВЫБРАННОГО МНОЖИТЕЛЯ
-        // ==========================================
 
         private void RefreshSelection()
         {
@@ -210,18 +191,12 @@ namespace CrownCheatV2.UI.Components
                         in SkillLearningSettings.All)
                     {
                         if (CheatSettings.GetInt(
-                                entry.Key,
-                                1) != firstValue)
+                            entry.Key, 1) != firstValue)
                         {
                             _hasMixedValues = true;
-
                             break;
                         }
                     }
-
-                    // При разных значениях показываем
-                    // нейтральное положение ползунка.
-                    // Сами настройки не изменяем.
 
                     _value = _hasMixedValues
                         ? 1
@@ -233,9 +208,7 @@ namespace CrownCheatV2.UI.Components
                         SelectedEntry;
 
                     _value = entry != null
-                        ? CheatSettings.GetInt(
-                            entry.Key,
-                            1)
+                        ? CheatSettings.GetInt(entry.Key, 1)
                         : 1;
                 }
 
@@ -243,17 +216,12 @@ namespace CrownCheatV2.UI.Components
                     ? "Множители различаются"
                     : "Множитель опыта";
 
-                OnPropertyChanged(
-                    nameof(Min));
+                OnPropertyChanged(nameof(Min));
+                OnPropertyChanged(nameof(Max));
+                OnPropertyChanged(nameof(Value));
+                OnPropertyChanged(nameof(InputText));
 
-                OnPropertyChanged(
-                    nameof(Max));
-
-                OnPropertyChanged(
-                    nameof(Value));
-
-                OnPropertyChanged(
-                    nameof(InputText));
+                RefreshActiveMultipliers();
             }
             finally
             {
@@ -261,21 +229,107 @@ namespace CrownCheatV2.UI.Components
             }
         }
 
-        // ==========================================
-        // ИЗМЕНЕНИЕ МНОЖИТЕЛЯ
-        // ==========================================
+        private void RefreshActiveMultipliers()
+        {
+            List<ActiveSkillMultiplierVM> active =
+                new List<ActiveSkillMultiplierVM>();
 
-        private void SetValue(
-            int value)
+            int firstMultiplier = 0;
+
+            bool allEqual = true;
+
+            int totalCount =
+                SkillLearningSettings.All.Count;
+
+            foreach (SkillLearningSettings.Entry entry
+                in SkillLearningSettings.All)
+            {
+                int multiplier =
+                    CheatSettings.GetInt(entry.Key, 1);
+
+                if (multiplier <= 1)
+                    continue;
+
+                if (active.Count == 0)
+                {
+                    firstMultiplier = multiplier;
+                }
+                else if (multiplier != firstMultiplier)
+                {
+                    allEqual = false;
+                }
+
+                active.Add(
+                    new ActiveSkillMultiplierVM(
+                        entry.Name,
+                        multiplier));
+            }
+
+            int activeCount = active.Count;
+
+            string summary = activeCount == 0
+                ? "Активных множителей нет"
+                : $"Активные множители: {activeCount} / {totalCount}";
+
+            if (_activeSkillSummary != summary)
+            {
+                _activeSkillSummary = summary;
+
+                OnPropertyChanged(
+                    nameof(ActiveSkillSummary));
+            }
+
+            if (activeCount > 0 &&
+                activeCount == totalCount &&
+                allEqual)
+            {
+                active.Clear();
+
+                active.Add(
+                    new ActiveSkillMultiplierVM(
+                        "Все навыки",
+                        firstMultiplier));
+            }
+
+            bool unchanged =
+                ActiveSkillMultipliers.Count ==
+                active.Count;
+
+            if (unchanged)
+            {
+                for (int i = 0; i < active.Count; i++)
+                {
+                    if (ActiveSkillMultipliers[i].Name !=
+                        active[i].Name ||
+                        ActiveSkillMultipliers[i].MultiplierText !=
+                        active[i].MultiplierText)
+                    {
+                        unchanged = false;
+                        break;
+                    }
+                }
+            }
+
+            if (unchanged)
+                return;
+
+            ActiveSkillMultipliers.Clear();
+
+            foreach (ActiveSkillMultiplierVM item in active)
+            {
+                ActiveSkillMultipliers.Add(item);
+            }
+        }
+
+        private void SetValue(int value)
         {
             if (_isRefreshing)
                 return;
 
-            int clamped = Math.Max(
-                (int)Min,
-                Math.Min(
-                    (int)Max,
-                    value));
+            int clamped =
+                Math.Max(
+                    (int)Min,
+                    Math.Min((int)Max, value));
 
             if (_value == clamped)
                 return;
@@ -306,10 +360,6 @@ namespace CrownCheatV2.UI.Components
             RefreshSelection();
         }
 
-        // ==========================================
-        // СБРОС ВСЕХ МНОЖИТЕЛЕЙ
-        // ==========================================
-
         public void ExecuteResetSkillLearning()
         {
             foreach (SkillLearningSettings.Entry entry
@@ -322,10 +372,6 @@ namespace CrownCheatV2.UI.Components
 
             RefreshSelection();
         }
-
-        // ==========================================
-        // ПОДСКАЗКА
-        // ==========================================
 
         public override void ExecuteBeginHint()
         {
@@ -344,5 +390,25 @@ namespace CrownCheatV2.UI.Components
         {
             InformationManager.HideTooltip();
         }
+    }
+
+    public sealed class ActiveSkillMultiplierVM : ViewModel
+    {
+        public ActiveSkillMultiplierVM(
+            string name,
+            int multiplier)
+        {
+            Name = name ?? string.Empty;
+
+            MultiplierText =
+                "×" + multiplier.ToString(
+                    CultureInfo.InvariantCulture);
+        }
+
+        [DataSourceProperty]
+        public string Name { get; }
+
+        [DataSourceProperty]
+        public string MultiplierText { get; }
     }
 }
