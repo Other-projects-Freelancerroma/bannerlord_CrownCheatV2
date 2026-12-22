@@ -252,6 +252,11 @@ namespace CrownCheatV2.Settings
                         CheatTabId.Naval,
                         () => PatchManager.IsNavalShipInvulnerabilityAvailable),
 
+                    Toggle(CheatKeys.NavalShipRamOneHit,
+                        "Смертельный таран — ГГ",
+                        CheatTabId.Naval,
+                        () => PatchManager.IsNavalShipRamOneHitAvailable),
+
                     Slider(CheatKeys.NavalShipSpeed,
                         "Ходовые характеристики корабля",
                         CheatTabId.Naval,

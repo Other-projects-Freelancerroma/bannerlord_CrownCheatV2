@@ -171,6 +171,7 @@
     <Compile Include="Logic\Patches\Naval\NavalAllUpgradePiecesPatch.cs" />
     <Compile Include="Logic\Patches\Naval\NavalShipHandlingPatch.cs" />
     <Compile Include="Logic\Patches\Naval\NavalShipInvulnerabilityPatch.cs" />
+    <Compile Include="Logic\Patches\Naval\NavalShipRamOneHitPatch.cs" />
     <Compile Include="Logic\Patches\Party\PartyAutoBattlePatch.cs" />
     <Compile Include="Logic\Patches\Party\PartyEscapeAvailabilityPatch.cs" />
     <Compile Include="Logic\Patches\Party\PartyEscapeLossesPatch.cs" />
