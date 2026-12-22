@@ -72,15 +72,6 @@ namespace CrownCheatV2.UI.Tabs
 
             CheatControlBuilder.Add(
                 items,
-                CheatKeys.GlobalTradeExperienceMultiplier,
-                "Множитель опыта торговли главного героя, " +
-                "получаемого за прибыльные торговые сделки. " +
-                "1 — ванильное обучение. " +
-                "Деньги и стоимость товаров не изменяются.",
-                "Ускоренное обучение торговле недоступно");
-
-            CheatControlBuilder.Add(
-                items,
                 CheatKeys.GlobalNoTradePenalty,
                 "Убирает торговую наценку при покупке " +
                 "и штраф при продаже товаров главным героем. " +

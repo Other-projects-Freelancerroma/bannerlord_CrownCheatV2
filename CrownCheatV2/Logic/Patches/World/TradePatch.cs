@@ -1,5 +1,4 @@
-﻿using System;
-using System.Reflection;
+﻿using System.Reflection;
 
 using HarmonyLib;
 
@@ -8,7 +7,6 @@ using CrownCheatV2.Settings;
 using static CrownCheatV2.Core.HarmonyPatchHelper;
 
 using TaleWorlds.CampaignSystem;
-using TaleWorlds.CampaignSystem.CharacterDevelopment;
 using TaleWorlds.CampaignSystem.GameComponents;
 using TaleWorlds.CampaignSystem.Party;
 using TaleWorlds.Core;
@@ -17,37 +15,8 @@ namespace CrownCheatV2.Logic.Patches.World
 {
     internal static class TradePatch
     {
-        internal const string ExperienceKey =
-            CheatKeys.GlobalTradeExperienceMultiplier;
-
         internal const string NoPenaltyKey =
             CheatKeys.GlobalNoTradePenalty;
-
-        // ==========================================
-        // РЕГИСТРАЦИЯ УСКОРЕННОГО ОБУЧЕНИЯ
-        // ==========================================
-
-        internal static void InstallExperience(
-            Harmony harmony)
-        {
-            MethodInfo target =
-                RequireMethod(
-                    typeof(DefaultSkillLevelingManager),
-                    "OnTradeProfitMade",
-                    typeof(PartyBase),
-                    typeof(int));
-
-            MethodInfo prefix =
-                RequireMethod(
-                    typeof(TradePatch),
-                    nameof(TradeExperiencePrefix),
-                    typeof(PartyBase),
-                    typeof(int).MakeByRefType());
-
-            harmony.Patch(
-                target,
-                prefix: new HarmonyMethod(prefix));
-        }
 
         // ==========================================
         // РЕГИСТРАЦИЯ ЗАЩИТЫ ОТ ТОРГОВОГО ШТРАФА
@@ -78,70 +47,6 @@ namespace CrownCheatV2.Logic.Patches.World
             harmony.Patch(
                 target,
                 postfix: new HarmonyMethod(postfix));
-        }
-
-        // ==========================================
-        // УСКОРЕННОЕ ОБУЧЕНИЕ ТОРГОВЛЕ
-        // ==========================================
-
-        private static void TradeExperiencePrefix(
-            PartyBase __0,
-            ref int __1)
-        {
-            if (Campaign.Current == null ||
-                Hero.MainHero == null ||
-                MobileParty.MainParty == null)
-            {
-                return;
-            }
-
-            // Только торговля главного героя.
-            //
-            // Чужие отряды и караваны
-            // не затрагиваем.
-
-            if (__0 == null ||
-                __0 != PartyBase.MainParty)
-            {
-                return;
-            }
-
-            // Убыточные сделки не дают опыта.
-
-            if (__1 <= 0)
-                return;
-
-            // Настройка уже нормализована
-            // через CheatRegistry.
-            //
-            // Резервное значение 1 соответствует
-            // ванильному обучению.
-
-            int multiplier =
-                CheatSettings.GetInt(
-                    ExperienceKey,
-                    1);
-
-            if (multiplier <= 1)
-                return;
-
-            // Изменяем прибыль исключительно
-            // для расчёта торгового опыта.
-            //
-            // Реальные деньги игрока и торговца,
-            // стоимость товаров и события кампании
-            // не изменяются.
-
-            long multipliedProfit =
-                (long)__1 * multiplier;
-
-            // Защита от переполнения int
-            // сохраняется независимо от диапазона
-            // настройки в реестре.
-
-            __1 = (int)Math.Min(
-                int.MaxValue,
-                multipliedProfit);
         }
 
         // ==========================================

@@ -27,6 +27,9 @@ namespace CrownCheatV2.Core
         private const string PlayerIllnessHarmonyId =
             "CrownCheatV2.Player.Illness";
 
+        private const string SkillExperienceMultiplierHarmonyId =
+            "CrownCheatV2.Player.SkillExperienceMultiplier";
+
         private const string SmithingStaminaHarmonyId =
             "CrownCheatV2.Smithing.Stamina";
 
@@ -146,6 +149,8 @@ namespace CrownCheatV2.Core
         // Player
 
         public static bool IsPlayerIllnessAvailable { get; private set; }
+
+        public static bool IsSkillExperienceMultiplierAvailable { get; private set; }
 
         public static bool IsSmithingStaminaAvailable { get; private set; }
 
@@ -370,6 +375,10 @@ namespace CrownCheatV2.Core
                 PlayerIllnessHarmonyId,
                 PlayerIllnessPatch.Install);
 
+            IsSkillExperienceMultiplierAvailable = InstallGroup(
+                SkillExperienceMultiplierHarmonyId,
+                SkillExperienceMultiplierPatch.Install);
+
             IsSmithingStaminaAvailable = InstallGroup(
                 SmithingStaminaHarmonyId,
                 SmithingStaminaPatch.Install);
@@ -529,6 +538,7 @@ namespace CrownCheatV2.Core
         private static bool AllCampaignPatchesAvailable()
         {
             return IsPlayerIllnessAvailable &&
+                   IsSkillExperienceMultiplierAvailable &&
                    IsSmithingStaminaAvailable &&
                    IsSmithingMaterialsAvailable &&
                    IsInfiniteInfluenceAvailable &&
@@ -552,7 +562,6 @@ namespace CrownCheatV2.Core
                    IsNoRelationLossAvailable &&
                    IsAlwaysPersuadeAvailable &&
                    IsNoCrimeAvailable &&
-                   IsTradeExperienceAvailable &&
                    IsNoTradePenaltyAvailable &&
                    _isDropdownInitializationAvailable;
         }
@@ -707,6 +716,7 @@ namespace CrownCheatV2.Core
         private static void ResetCampaignAvailability()
         {
             IsPlayerIllnessAvailable = false;
+            IsSkillExperienceMultiplierAvailable = false;
             IsSmithingStaminaAvailable = false;
             IsSmithingMaterialsAvailable = false;
 
@@ -739,7 +749,6 @@ namespace CrownCheatV2.Core
             IsNoRelationLossAvailable = false;
             IsAlwaysPersuadeAvailable = false;
             IsNoCrimeAvailable = false;
-            IsTradeExperienceAvailable = false;
             IsNoTradePenaltyAvailable = false;
 
             _isDropdownInitializationAvailable = false;

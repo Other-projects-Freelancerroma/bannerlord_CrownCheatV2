@@ -181,6 +181,7 @@
     <Compile Include="Logic\Patches\Party\PartyRecruitmentPatch.cs" />
     <Compile Include="Logic\Patches\Party\PartySiegeConstructionPatch.cs" />
     <Compile Include="Logic\Patches\Player\PlayerIllnessPatch.cs" />
+    <Compile Include="Logic\Patches\Player\SkillExperienceMultiplierPatch.cs" />
     <Compile Include="Logic\Patches\Settlements\SettlementEconomyPatch.cs" />
     <Compile Include="Logic\Patches\Settlements\SettlementGrowthPatch.cs" />
     <Compile Include="Logic\Patches\Smithing\SmithingMaterialsPatch.cs" />
@@ -197,6 +198,7 @@
     <Compile Include="Settings\CheatRegistry.cs" />
     <Compile Include="Settings\CheatSettings.cs" />
     <Compile Include="Settings\SettingsStorage.cs" />
+    <Compile Include="Settings\SkillLearningSettings.cs" />
     <Compile Include="UI\Components\AgeManagerVM.cs" />
     <Compile Include="UI\Components\CatalogSelectionMemory.cs" />
     <Compile Include="UI\Components\CharacterPointsVM.cs" />
@@ -219,6 +221,7 @@
     <Compile Include="UI\Components\SettlementTransferVM.cs" />
     <Compile Include="UI\Components\SkillActionVM.cs" />
     <Compile Include="UI\Components\SkillExperienceVM.cs" />
+    <Compile Include="UI\Components\SkillLearningVM.cs" />
     <Compile Include="UI\Components\SkillPerkResetVM.cs" />
     <Compile Include="UI\Components\SliderVM.cs" />
     <Compile Include="UI\Components\SmithingUnlockVM.cs" />

@@ -1,4 +1,5 @@
 ﻿using System.Collections.Generic;
+
 using TaleWorlds.Library;
 
 namespace CrownCheatV2.UI.Components
@@ -35,7 +36,7 @@ namespace CrownCheatV2.UI.Components
         { get; }
 
         [DataSourceProperty]
-        public int DropdownSelectedIndex
+        public virtual int DropdownSelectedIndex
         {
             get
             {

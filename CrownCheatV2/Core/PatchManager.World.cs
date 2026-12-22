@@ -13,9 +13,6 @@ namespace CrownCheatV2.Core
         private const string NoCrimeHarmonyId =
             "CrownCheatV2.World.NoCrime";
 
-        private const string TradeExperienceHarmonyId =
-            "CrownCheatV2.World.TradeExperience";
-
         private const string NoTradePenaltyHarmonyId =
             "CrownCheatV2.World.NoTradePenalty";
 
@@ -32,12 +29,6 @@ namespace CrownCheatV2.Core
         }
 
         public static bool IsNoCrimeAvailable
-        {
-            get;
-            private set;
-        }
-
-        public static bool IsTradeExperienceAvailable
         {
             get;
             private set;
@@ -65,11 +56,6 @@ namespace CrownCheatV2.Core
                 InstallGroup(
                     NoCrimeHarmonyId,
                     NoCrimePatch.Install);
-
-            IsTradeExperienceAvailable =
-                InstallGroup(
-                    TradeExperienceHarmonyId,
-                    TradePatch.InstallExperience);
 
             IsNoTradePenaltyAvailable =
                 InstallGroup(

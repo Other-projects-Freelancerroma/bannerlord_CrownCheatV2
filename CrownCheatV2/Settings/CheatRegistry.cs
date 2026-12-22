@@ -167,12 +167,6 @@ namespace CrownCheatV2.Settings
                         CheatTabId.World,
                         () => PatchManager.IsNoCrimeAvailable),
 
-                    Slider(CheatKeys.GlobalTradeExperienceMultiplier,
-                        "Опыт от торговли",
-                        CheatTabId.World,
-                        1, 10, 1, 1,
-                        () => PatchManager.IsTradeExperienceAvailable),
-
                     Toggle(CheatKeys.GlobalNoTradePenalty,
                         "Без торгового штрафа",
                         CheatTabId.World,
@@ -284,7 +278,10 @@ namespace CrownCheatV2.Settings
                         "Все детали в любом порту",
                         CheatTabId.Naval,
                         () => PatchManager.IsNavalAllUpgradePiecesAvailable)
-                });
+                }
+                .Concat(
+                    SkillLearningSettings.CreateDefinitions())
+                .ToArray());
 
         private static readonly
             Dictionary<string, CheatDefinition> ByKey =

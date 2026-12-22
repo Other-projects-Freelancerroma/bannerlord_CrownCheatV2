@@ -18,6 +18,15 @@
         public const string SmithingNoMaterialCost =
             "Smithing_NoMaterialCost";
 
+        public const string PlayerSkillExperiencePrefix =
+            "Player_SkillExperience_";
+
+        // Старый ключ сохранён для совместимости
+        // с существующими конфигурациями.
+
+        public const string PlayerTradeExperienceMultiplier =
+            "Global_TradeExperienceMultiplier";
+
         // ==========================================
         // ОТРЯД
         // ==========================================
@@ -102,9 +111,6 @@
 
         public const string GlobalNoCrime =
             "Global_NoCrime";
-
-        public const string GlobalTradeExperienceMultiplier =
-            "Global_TradeExperienceMultiplier";
 
         public const string GlobalNoTradePenalty =
             "Global_NoTradePenalty";

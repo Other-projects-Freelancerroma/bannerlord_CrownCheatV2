@@ -62,6 +62,9 @@ namespace CrownCheatV2.UI.Components
         [DataSourceProperty]
         public virtual bool IsSkillAction => false;
 
+        [DataSourceProperty]
+        public virtual bool IsSkillLearning => false;
+
         // ==========================================
         // ОТРЯД
         // ==========================================
