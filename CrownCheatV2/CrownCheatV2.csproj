@@ -144,6 +144,7 @@
     <Compile Include="Logic\Actions\PartyWoundAction.cs" />
     <Compile Include="Logic\Actions\SettlementTransferAction.cs" />
     <Compile Include="Logic\Actions\ShipRecruitAction.cs" />
+    <Compile Include="Logic\Actions\ShipRepairAction.cs" />
     <Compile Include="Logic\Actions\SkillExperienceAction.cs" />
     <Compile Include="Logic\Actions\SkillPerkResetAction.cs" />
     <Compile Include="Logic\Actions\SmithingUnlockAction.cs" />
@@ -222,6 +223,7 @@
     <Compile Include="UI\Components\SettingsManagerVM.cs" />
     <Compile Include="UI\Components\SettlementTransferVM.cs" />
     <Compile Include="UI\Components\ShipRecruiterVM.cs" />
+    <Compile Include="UI\Components\ShipRepairVM.cs" />
     <Compile Include="UI\Components\SkillActionVM.cs" />
     <Compile Include="UI\Components\SkillExperienceVM.cs" />
     <Compile Include="UI\Components\SkillLearningVM.cs" />
