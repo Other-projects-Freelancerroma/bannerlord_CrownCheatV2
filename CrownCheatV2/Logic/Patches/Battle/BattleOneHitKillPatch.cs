@@ -277,11 +277,17 @@ namespace CrownCheatV2.Logic.Patches.Battle
                 return false;
             }
 
-            // Никогда не усиливаем урон,
-            // направленный непосредственно в щит.
+            // Не усиливаем урон по активным щитам
+            // и заблокированным снарядам.
+            //
+            // Щит на спине считается дополнительной
+            // бронёй, а не активным блоком.
+            //
+            // Попадание в щит на спине может
+            // обрабатываться ванхитом как обычное
+            // попадание по бойцу.
 
             if (collisionData.AttackBlockedWithShield ||
-                collisionData.CollidedWithShieldOnBack ||
                 collisionData.MissileBlockedWithWeapon)
             {
                 return false;
