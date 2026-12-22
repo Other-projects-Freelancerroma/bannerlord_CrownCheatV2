@@ -104,6 +104,13 @@ namespace CrownCheatV2.UI.Components
         public virtual bool IsLordRelationManager => false;
 
         // ==========================================
+        // ФЛОТ
+        // ==========================================
+
+        [DataSourceProperty]
+        public virtual bool IsShipRecruiter => false;
+
+        // ==========================================
         // ПРЕДМЕТЫ
         // ==========================================
 
