@@ -253,15 +253,9 @@ namespace CrownCheatV2.Settings
                         () => PatchManager.IsNavalShipInvulnerabilityAvailable),
 
                     Slider(CheatKeys.NavalShipSpeed,
-                        "Скорость корабля",
+                        "Ходовые характеристики корабля",
                         CheatTabId.Naval,
                         0, 30, 0, 1,
-                        () => PatchManager.IsNavalShipPropulsionAvailable),
-
-                    Slider(CheatKeys.NavalShipAcceleration,
-                        "Ускорение и торможение",
-                        CheatTabId.Naval,
-                        0, 10, 0, 1,
                         () => PatchManager.IsNavalShipPropulsionAvailable),
 
                     Slider(CheatKeys.NavalShipManeuverability,

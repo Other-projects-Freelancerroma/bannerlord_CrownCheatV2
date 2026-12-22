@@ -1,11 +1,14 @@
 ﻿using CrownCheatV2.Settings;
 using HarmonyLib;
+
 using NavalDLC.Missions.MissionLogics;
 using NavalDLC.Missions.NavalPhysics;
 using NavalDLC.Missions.Objects;
 using NavalDLC.Missions.ShipActuators;
+
 using System;
 using System.Runtime.CompilerServices;
+
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.Naval;
 using TaleWorlds.CampaignSystem.Party;
@@ -24,9 +27,6 @@ namespace CrownCheatV2.Logic.Patches.Naval
     {
         public const string SpeedKey =
             CheatKeys.NavalShipSpeed;
-
-        public const string AccelerationKey =
-            CheatKeys.NavalShipAcceleration;
 
         public const string ManeuverabilityKey =
             CheatKeys.NavalShipManeuverability;
@@ -66,7 +66,7 @@ namespace CrownCheatV2.Logic.Patches.Naval
                 new ConditionalWeakTable<SailVisual, MissionShip>();
 
         // ==========================================
-        // РЕГИСТРАЦИЯ СКОРОСТИ И УСКОРЕНИЯ
+        // РЕГИСТРАЦИЯ ХОДОВЫХ ХАРАКТЕРИСТИК
         // ==========================================
 
         internal static void InstallPropulsion(
@@ -281,6 +281,9 @@ namespace CrownCheatV2.Logic.Patches.Naval
                 return false;
             }
 
+            // Не усиливаем движение корабля,
+            // физически соединённого с другим кораблём.
+
             if (ship.ComputeActiveShipAttachmentCount() > 0)
                 return false;
 
@@ -410,6 +413,9 @@ namespace CrownCheatV2.Logic.Patches.Naval
 
             float forwardSpeed =
                 Dot(velocity, forward);
+
+            // Не изменяем расчётную скорость
+            // при движении задним ходом.
 
             if (forwardSpeed <= 0f)
                 return velocity;
@@ -622,15 +628,18 @@ namespace CrownCheatV2.Logic.Patches.Naval
                 !braking &&
                 (rowingForward || sailingForward);
 
-            float speedMultiplier =
+            // Единый множитель ходовых характеристик:
+            // предельная скорость, разгон и торможение.
+
+            float multiplier =
                 GetMultiplier(SpeedKey);
 
             float targetSpeedFactor =
                 movingForward
-                    ? speedMultiplier
+                    ? multiplier
                     : 1f;
 
-            if (speedMultiplier <= 1f)
+            if (multiplier <= 1f)
             {
                 state.SpeedFactor = 1f;
             }
@@ -647,13 +656,7 @@ namespace CrownCheatV2.Logic.Patches.Naval
                      state.SpeedFactor) * blend;
             }
 
-            // Разгон и торможение независимы
-            // от множителя предельной скорости.
-
-            float accelerationMultiplier =
-                GetMultiplier(AccelerationKey);
-
-            if (accelerationMultiplier <= 1f ||
+            if (multiplier <= 1f ||
                 (!movingForward && !braking))
             {
                 state.ExtraAcceleration = 0f;
@@ -711,7 +714,10 @@ namespace CrownCheatV2.Logic.Patches.Naval
 
             float targetExtra =
                 nativeAcceleration *
-                (accelerationMultiplier - 1f);
+                (multiplier - 1f);
+
+            // Физическое ограничение дополнительной силы.
+            // Не является ограничением множителя чита.
 
             targetExtra = Clamp(
                 targetExtra,
@@ -921,7 +927,7 @@ namespace CrownCheatV2.Logic.Patches.Naval
             // непосредственно командой игрока.
             //
             // Наличие поступательного движения
-            // для этого больше не требуется.
+            // для этого не требуется.
 
             float turnDirection =
                 -Math.Sign(command);

@@ -162,9 +162,6 @@
         public const string NavalShipSpeed =
             "Naval_ShipSpeed";
 
-        public const string NavalShipAcceleration =
-            "Naval_ShipAcceleration";
-
         public const string NavalShipManeuverability =
             "Naval_ShipManeuverability";
 
