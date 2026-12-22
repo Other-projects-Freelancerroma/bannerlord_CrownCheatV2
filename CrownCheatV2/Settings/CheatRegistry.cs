@@ -152,6 +152,11 @@ namespace CrownCheatV2.Settings
 
                     // World
 
+                    Toggle(CheatKeys.GlobalMapTeleport,
+                        "Телепортация (Ctrl + ЛКМ)",
+                        CheatTabId.World,
+                        () => PatchManager.IsMapTeleportAvailable),
+
                     Toggle(CheatKeys.GlobalNoRelationLoss,
                         "Без потери отношений",
                         CheatTabId.World,
@@ -259,7 +264,7 @@ namespace CrownCheatV2.Settings
                     Slider(CheatKeys.NavalShipSpeed,
                         "Ходовые характеристики корабля",
                         CheatTabId.Naval,
-                        0, 30, 0, 1,
+                        0, 10, 0, 1,
                         () => PatchManager.IsNavalShipPropulsionAvailable),
 
                     Slider(CheatKeys.NavalShipManeuverability,

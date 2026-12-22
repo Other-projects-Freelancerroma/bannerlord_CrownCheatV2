@@ -559,6 +559,7 @@ namespace CrownCheatV2.Core
                    IsPartyRecruitmentAvailable &&
                    IsPartyAutoBattleAvailable &&
                    IsPartyHideoutAvailable &&
+                   IsMapTeleportAvailable &&
                    IsNoRelationLossAvailable &&
                    IsAlwaysPersuadeAvailable &&
                    IsNoCrimeAvailable &&
@@ -746,6 +747,7 @@ namespace CrownCheatV2.Core
             IsPartyAutoBattleAvailable = false;
             IsPartyHideoutAvailable = false;
 
+            IsMapTeleportAvailable = false;
             IsNoRelationLossAvailable = false;
             IsAlwaysPersuadeAvailable = false;
             IsNoCrimeAvailable = false;

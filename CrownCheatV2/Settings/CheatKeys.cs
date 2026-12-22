@@ -103,6 +103,9 @@
         // ОКРУЖЕНИЕ
         // ==========================================
 
+        public const string GlobalMapTeleport =
+            "Global_MapTeleport";
+
         public const string GlobalNoRelationLoss =
             "Global_NoRelationLoss";
 

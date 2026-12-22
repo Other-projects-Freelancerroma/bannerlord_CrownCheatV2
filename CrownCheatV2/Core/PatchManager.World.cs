@@ -4,6 +4,9 @@ namespace CrownCheatV2.Core
 {
     internal static partial class PatchManager
     {
+        private const string MapTeleportHarmonyId =
+            "CrownCheatV2.World.MapTeleport";
+
         private const string NoRelationLossHarmonyId =
             "CrownCheatV2.World.NoRelationLoss";
 
@@ -15,6 +18,12 @@ namespace CrownCheatV2.Core
 
         private const string NoTradePenaltyHarmonyId =
             "CrownCheatV2.World.NoTradePenalty";
+
+        public static bool IsMapTeleportAvailable
+        {
+            get;
+            private set;
+        }
 
         public static bool IsNoRelationLossAvailable
         {
@@ -42,6 +51,11 @@ namespace CrownCheatV2.Core
 
         private static void InstallWorldPatches()
         {
+            IsMapTeleportAvailable =
+                InstallGroup(
+                    MapTeleportHarmonyId,
+                    MapTeleportPatch.Install);
+
             IsNoRelationLossAvailable =
                 InstallGroup(
                     NoRelationLossHarmonyId,
