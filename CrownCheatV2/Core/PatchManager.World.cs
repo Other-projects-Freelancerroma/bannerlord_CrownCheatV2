@@ -84,7 +84,14 @@ namespace CrownCheatV2.Core
                 InstallGroup(
                     NoTradePenaltyHarmonyId,
                     TradePatch.InstallNoPenalty);
+        }
 
+        // ==========================================
+        // ОТЛОЖЕННАЯ ИНИЦИАЛИЗАЦИЯ ЭНЦИКЛОПЕДИИ
+        // ==========================================
+
+        private static void InstallWandererInformationPatch()
+        {
             IsWandererInformationAvailable =
                 InstallGroup(
                     WandererInformationHarmonyId,

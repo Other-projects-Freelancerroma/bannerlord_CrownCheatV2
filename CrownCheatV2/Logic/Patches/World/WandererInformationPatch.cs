@@ -16,6 +16,10 @@ namespace CrownCheatV2.Logic.Patches.World
 {
     internal static class WandererInformationPatch
     {
+        // ==========================================
+        // РЕГИСТРАЦИЯ ПАТЧЕЙ
+        // ==========================================
+
         internal static void Install(Harmony harmony)
         {
             MethodInfo informationMethod =
@@ -71,6 +75,7 @@ namespace CrownCheatV2.Logic.Patches.World
                 return;
 
             __result = false;
+
             __1 = TextObject.GetEmpty();
         }
 
@@ -98,11 +103,18 @@ namespace CrownCheatV2.Logic.Patches.World
             ref TextObject ____infoHiddenReasonText)
         {
             if (Campaign.Current == null ||
+                __instance == null ||
                 ____hero == null ||
+                ____hero.CharacterObject == null ||
                 !____hero.IsWanderer)
             {
                 return;
             }
+
+            // Повторно проверяем доступность информации.
+            //
+            // При выключенном чите игровой метод
+            // возвращает ванильный результат.
 
             __instance.IsInformationHidden =
                 CampaignUIHelper.IsHeroInformationHidden(
@@ -121,13 +133,29 @@ namespace CrownCheatV2.Logic.Patches.World
             if (!ShouldReveal(____hero))
                 return;
 
-            if (____hero.IsKnownToPlayer ||
-                ____hero.IsPrisoner ||
+            if (__instance == null)
+                return;
+
+            // Для известных героев используем
+            // стандартную игровую информацию.
+
+            if (____hero.IsKnownToPlayer)
+                return;
+
+            // Не подменяем информацию о пленниках
+            // и персонажах со специальным состоянием.
+
+            if (____hero.IsPrisoner ||
                 ____hero.IsFugitive ||
                 ____hero.CurrentSettlement == null)
             {
                 return;
             }
+
+            // Местоположение отображается только
+            // в интерфейсе энциклопедии.
+            //
+            // Игровые данные не изменяются.
 
             __instance.LastSeenText =
                 new TextObject("Находится в {SETTLEMENT}")
@@ -144,12 +172,22 @@ namespace CrownCheatV2.Logic.Patches.World
 
         private static bool ShouldReveal(Hero hero)
         {
+            // Сначала проверяем состояние чита.
+            //
+            // При отключённом чите никаких
+            // дополнительных проверок персонажа.
+
+            if (!CheatSettings.Get(
+                    CheatKeys.GlobalRevealWanderers))
+            {
+                return false;
+            }
+
             return Campaign.Current != null &&
                    hero != null &&
+                   hero.CharacterObject != null &&
                    hero.IsAlive &&
-                   hero.IsWanderer &&
-                   CheatSettings.Get(
-                       CheatKeys.GlobalRevealWanderers);
+                   hero.IsWanderer;
         }
     }
 }

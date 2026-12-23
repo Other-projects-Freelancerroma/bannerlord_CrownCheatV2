@@ -283,7 +283,8 @@ namespace CrownCheatV2.Core
                         DropdownInitializationPatch.Install);
 
                 CheatLogger.Info(
-                    "Battle patches deferred until campaign map.");
+                    "Battle, naval and wanderer information patches " +
+                    "deferred until campaign map.");
 
                 IsInitialized = true;
 
@@ -326,6 +327,8 @@ namespace CrownCheatV2.Core
             }
         }
 
+        // Deferred initialization
+
         public static void InitializeBattlePatches()
         {
             if (!IsInitialized)
@@ -342,21 +345,29 @@ namespace CrownCheatV2.Core
             try
             {
                 CheatLogger.Info(
-                    "Deferred battle initialization started.");
+                    "Deferred initialization started.");
 
                 InstallBattlePatches();
 
                 InstallNavalPatches();
 
+                // Энциклопедия использует игровые
+                // интерфейсные классы и тексты.
+                //
+                // Регистрируем её патчи только
+                // после выхода на глобальную карту.
+
+                InstallWandererInformationPatch();
+
                 UpdateStatusMessage();
 
                 CheatLogger.Info(
-                    "Deferred battle initialization completed.");
+                    "Deferred initialization completed.");
             }
             catch (Exception exception)
             {
                 CheatLogger.Error(
-                    "Deferred battle initialization failed.",
+                    "Deferred initialization failed.",
                     exception);
 
                 bool rollbackSucceeded =
@@ -364,9 +375,11 @@ namespace CrownCheatV2.Core
 
                 ResetBattleAvailability();
 
+                IsWandererInformationAvailable = false;
+
                 StatusMessage = rollbackSucceeded
-                    ? "Harmony загружен, боевые и морские читы недоступны"
-                    : "Ошибка отката боевых патчей. Необходим перезапуск игры.";
+                    ? "Harmony загружен, отложенные читы недоступны"
+                    : "Ошибка отката отложенных патчей. Необходим перезапуск игры.";
 
                 CheatLogger.Error(StatusMessage);
             }
@@ -573,7 +586,6 @@ namespace CrownCheatV2.Core
                    IsAlwaysPersuadeAvailable &&
                    IsNoCrimeAvailable &&
                    IsNoTradePenaltyAvailable &&
-                   IsWandererInformationAvailable &&
                    _isDropdownInitializationAvailable;
         }
 
@@ -606,7 +618,7 @@ namespace CrownCheatV2.Core
             if (!BattleInitializationAttempted)
             {
                 StatusMessage = campaignAvailable
-                    ? "Harmony загружен, боевые читы ожидают инициализации"
+                    ? "Harmony загружен, отложенные читы ожидают инициализации"
                     : "Harmony загружен, некоторые функции недоступны";
             }
             else
@@ -615,7 +627,9 @@ namespace CrownCheatV2.Core
                     AllBattlePatchesAvailable();
 
                 StatusMessage =
-                    campaignAvailable && battleAvailable
+                    campaignAvailable &&
+                    battleAvailable &&
+                    IsWandererInformationAvailable
                         ? "Harmony успешно загружен"
                         : "Harmony загружен, некоторые функции недоступны";
             }
