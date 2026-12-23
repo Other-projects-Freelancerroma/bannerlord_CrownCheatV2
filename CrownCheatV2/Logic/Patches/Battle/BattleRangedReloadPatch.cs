@@ -171,7 +171,7 @@ namespace CrownCheatV2.Logic.Patches.Battle
         }
 
         // ==========================================
-        // СКОРОСТЬ ПЕРЕЗАРЯДКИ
+        // СКОРОСТЬ ПОДГОТОВКИ И ПЕРЕЗАРЯДКИ
         // ==========================================
 
         private static void DrivenPropertiesPostfix(
@@ -201,14 +201,24 @@ namespace CrownCheatV2.Logic.Patches.Battle
             if (!IsSupportedWeapon(weaponClass))
                 return;
 
-            // Умножаем уже рассчитанную игрой
-            // скорость с учётом навыков и перков.
-            //
-            // При новом расчёте свойств игра
-            // самостоятельно восстанавливает
-            // исходное ванильное значение.
+            // Ускоряем перезарядку оружия
+            // с учётом навыков и перков.
 
             __instance.ReloadSpeed *= multiplier;
+
+            // Ускоряем подготовку оружия
+            // к следующему выстрелу.
+
+            __instance.ThrustOrRangedReadySpeedMultiplier *=
+                multiplier;
+
+            // Уменьшаем время достижения
+            // максимальной точности.
+            //
+            // Сама точность оружия не изменяется.
+
+            __instance.WeaponBestAccuracyWaitTime /=
+                multiplier;
         }
 
         // ==========================================
