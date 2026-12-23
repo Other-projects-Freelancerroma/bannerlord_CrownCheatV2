@@ -117,6 +117,9 @@ namespace CrownCheatV2.Core
         private const string BattleCleaveHarmonyId =
             "CrownCheatV2.Battle.Cleave";
 
+        private const string BattleRangedReloadHarmonyId =
+            "CrownCheatV2.Battle.RangedReload";
+
         private const string BattleInfiniteAmmoHarmonyId =
             "CrownCheatV2.Battle.InfiniteAmmo";
 
@@ -227,6 +230,8 @@ namespace CrownCheatV2.Core
         public static bool IsBattleBlockPenetrationAvailable { get; private set; }
 
         public static bool IsBattleCleaveAvailable { get; private set; }
+
+        public static bool IsBattleRangedReloadAvailable { get; private set; }
 
         public static bool IsBattleInfiniteAmmoAvailable { get; private set; }
 
@@ -520,6 +525,10 @@ namespace CrownCheatV2.Core
                 BattleCleaveHarmonyId,
                 BattleCleavePatch.Install);
 
+            IsBattleRangedReloadAvailable = InstallGroup(
+                BattleRangedReloadHarmonyId,
+                BattleRangedReloadPatch.Install);
+
             IsBattleInfiniteAmmoAvailable = InstallGroup(
                 BattleInfiniteAmmoHarmonyId,
                 BattleInfiniteAmmoPatch.Install);
@@ -574,6 +583,7 @@ namespace CrownCheatV2.Core
                    IsBattleOneHitKillAvailable &&
                    IsBattleBlockPenetrationAvailable &&
                    IsBattleCleaveAvailable &&
+                   IsBattleRangedReloadAvailable &&
                    IsBattleInfiniteAmmoAvailable &&
                    IsBattleSiegeAmmoAvailable &&
                    IsBattleStealthAvailable &&
@@ -763,6 +773,7 @@ namespace CrownCheatV2.Core
             IsBattleOneHitKillAvailable = false;
             IsBattleBlockPenetrationAvailable = false;
             IsBattleCleaveAvailable = false;
+            IsBattleRangedReloadAvailable = false;
             IsBattleInfiniteAmmoAvailable = false;
             IsBattleSiegeAmmoAvailable = false;
             IsBattleStealthAvailable = false;

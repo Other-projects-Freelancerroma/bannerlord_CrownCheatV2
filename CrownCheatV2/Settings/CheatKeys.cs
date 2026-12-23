@@ -146,6 +146,9 @@
         public const string PlayerCleave =
             "Player_Cleave";
 
+        public const string PlayerRangedReloadSpeed =
+            "Player_RangedReloadSpeed";
+
         public const string PlayerInfiniteAmmo =
             "Player_InfiniteAmmo";
 

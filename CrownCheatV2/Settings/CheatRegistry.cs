@@ -219,6 +219,12 @@ namespace CrownCheatV2.Settings
                         CheatTabId.Battle,
                         () => PatchManager.IsBattleCleaveAvailable),
 
+                    Slider(CheatKeys.PlayerRangedReloadSpeed,
+                        "Скорость перезарядки — ГГ",
+                        CheatTabId.Battle,
+                        0, 10, 0, 1,
+                        () => PatchManager.IsBattleRangedReloadAvailable),
+
                     Toggle(CheatKeys.PlayerInfiniteAmmo,
                         "Бесконечные боеприпасы — ГГ",
                         CheatTabId.Battle,
