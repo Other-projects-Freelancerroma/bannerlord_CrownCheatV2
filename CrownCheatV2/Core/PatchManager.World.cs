@@ -19,6 +19,9 @@ namespace CrownCheatV2.Core
         private const string NoTradePenaltyHarmonyId =
             "CrownCheatV2.World.NoTradePenalty";
 
+        private const string WandererInformationHarmonyId =
+            "CrownCheatV2.World.WandererInformation";
+
         public static bool IsMapTeleportAvailable
         {
             get;
@@ -44,6 +47,12 @@ namespace CrownCheatV2.Core
         }
 
         public static bool IsNoTradePenaltyAvailable
+        {
+            get;
+            private set;
+        }
+
+        public static bool IsWandererInformationAvailable
         {
             get;
             private set;
@@ -75,6 +84,11 @@ namespace CrownCheatV2.Core
                 InstallGroup(
                     NoTradePenaltyHarmonyId,
                     TradePatch.InstallNoPenalty);
+
+            IsWandererInformationAvailable =
+                InstallGroup(
+                    WandererInformationHarmonyId,
+                    WandererInformationPatch.Install);
         }
     }
 }

@@ -118,6 +118,9 @@
         public const string GlobalNoTradePenalty =
             "Global_NoTradePenalty";
 
+        public const string GlobalRevealWanderers =
+            "Global_RevealWanderers";
+
         // ==========================================
         // БИТВА
         // ==========================================

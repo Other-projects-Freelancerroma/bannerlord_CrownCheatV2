@@ -573,6 +573,7 @@ namespace CrownCheatV2.Core
                    IsAlwaysPersuadeAvailable &&
                    IsNoCrimeAvailable &&
                    IsNoTradePenaltyAvailable &&
+                   IsWandererInformationAvailable &&
                    _isDropdownInitializationAvailable;
         }
 
@@ -763,6 +764,7 @@ namespace CrownCheatV2.Core
             IsAlwaysPersuadeAvailable = false;
             IsNoCrimeAvailable = false;
             IsNoTradePenaltyAvailable = false;
+            IsWandererInformationAvailable = false;
 
             _isDropdownInitializationAvailable = false;
         }

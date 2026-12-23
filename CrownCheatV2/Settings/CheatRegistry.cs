@@ -177,6 +177,11 @@ namespace CrownCheatV2.Settings
                         CheatTabId.World,
                         () => PatchManager.IsNoTradePenaltyAvailable),
 
+                    Toggle(CheatKeys.GlobalRevealWanderers,
+                        "Раскрыть информацию о странниках",
+                        CheatTabId.World,
+                        () => PatchManager.IsWandererInformationAvailable),
+
                     // Battle
 
                     Toggle(CheatKeys.PlayerInvulnerable,
