@@ -1,4 +1,8 @@
 ﻿using System.Runtime.CompilerServices;
+
+using SandBox.Missions.MissionLogics.Arena;
+using SandBox.Tournaments.MissionLogics;
+
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.Party;
 using TaleWorlds.Core;
@@ -11,7 +15,22 @@ namespace CrownCheatV2.Logic.Behaviors
     {
         private sealed class MountOwnership
         {
-            public volatile bool IsPlayerPartyMount;
+            public volatile MountOwnerData Owner;
+        }
+
+        private sealed class MountOwnerData
+        {
+            public readonly bool IsPlayerPartyMount;
+
+            public readonly Team RiderTeam;
+
+            public MountOwnerData(
+                bool isPlayerPartyMount,
+                Team riderTeam)
+            {
+                IsPlayerPartyMount = isPlayerPartyMount;
+                RiderTeam = riderTeam;
+            }
         }
 
         private static readonly
@@ -78,6 +97,112 @@ namespace CrownCheatV2.Logic.Behaviors
         }
 
         // ==========================================
+        // ПРОВЕРКА СОРЕВНОВАТЕЛЬНЫХ МИССИЙ
+        // ==========================================
+
+        private static bool IsCompetitiveMission(
+            Mission mission)
+        {
+            if (mission == null)
+                return false;
+
+            // Штатный турнирный режим.
+
+            if (mission.Mode == MissionMode.Tournament)
+                return true;
+
+            // Некоторые турнирные поединки
+            // переключаются в режим Battle.
+            //
+            // Проверяем сам компонент турнира.
+
+            if (mission.GetMissionBehavior<
+                    TournamentBehavior>() != null)
+            {
+                return true;
+            }
+
+            // Обычные дуэли на арене.
+
+            if (mission.GetMissionBehavior<
+                    ArenaDuelMissionController>() != null)
+            {
+                return true;
+            }
+
+            // Дуэли на арене в рамках заданий.
+
+            if (mission.GetMissionBehavior<
+                    ArenaDuelMissionBehavior>() != null)
+            {
+                return true;
+            }
+
+            // Тренировочные бои.
+            //
+            // Проверяем именно активную тренировку,
+            // а не простое нахождение на арене.
+
+            ArenaPracticeFightMissionController practice =
+                mission.GetMissionBehavior<
+                    ArenaPracticeFightMissionController>();
+
+            return practice != null &&
+                   practice.IsPlayerPracticing;
+        }
+
+        // ==========================================
+        // ПРОВЕРКА ВРАЖЕСКОЙ КОМАНДЫ
+        // ==========================================
+
+        private static bool IsEnemyTeam(
+            Mission mission,
+            Team team)
+        {
+            if (mission == null ||
+                team == null ||
+                !team.IsValid)
+            {
+                return false;
+            }
+
+            Team playerTeam = mission.PlayerTeam;
+
+            // Если команда игрока ещё не назначена,
+            // не меняем прежнюю логику принадлежности
+            // бойца к отряду.
+
+            if (playerTeam == null ||
+                !playerTeam.IsValid)
+            {
+                return false;
+            }
+
+            if (team == playerTeam)
+                return false;
+
+            return team.IsEnemyOf(playerTeam) ||
+                   playerTeam.IsEnemyOf(team);
+        }
+
+        // ==========================================
+        // ПРИМЕНИМОСТЬ ЧИТОВ ОТРЯДА
+        // ==========================================
+
+        private static bool CanApplyPartyCheats(
+            Mission mission,
+            Team team)
+        {
+            if (IsCompetitiveMission(mission))
+                return false;
+
+            if (IsEnemyTeam(mission, team))
+                return false;
+
+            return true;
+        }
+
+        // ==========================================
         // ПРИНАДЛЕЖНОСТЬ БОЙЦА К ОТРЯДУ
         // ==========================================
 
@@ -126,8 +251,16 @@ namespace CrownCheatV2.Logic.Behaviors
                     mount,
                     key => new MountOwnership());
 
-            ownership.IsPlayerPartyMount =
-                IsOwnPartyTroop(rider);
+            // Запоминаем принадлежность всадника
+            // к личному отряду и его боевую команду.
+            //
+            // Данные заменяются вместе, чтобы
+            // принадлежность и команда не расходились.
+
+            ownership.Owner =
+                new MountOwnerData(
+                    IsOwnPartyTroop(rider),
+                    rider.Team);
         }
 
         // ==========================================
@@ -136,31 +269,80 @@ namespace CrownCheatV2.Logic.Behaviors
 
         internal static bool IsPartyMember(Agent agent)
         {
-            if (agent == null)
+            if (Campaign.Current == null ||
+                GameNetwork.IsSessionActive ||
+                agent == null)
+            {
                 return false;
+            }
+
+            Mission mission = Mission.Current;
+
+            if (mission == null ||
+                agent.Mission != mission)
+            {
+                return false;
+            }
+
+            // ======================================
+            // БОЕЦ ИЛИ СПУТНИК
+            // ======================================
 
             if (!agent.IsMount)
-                return IsOwnPartyTroop(agent);
+            {
+                if (!IsOwnPartyTroop(agent))
+                    return false;
+
+                return CanApplyPartyCheats(
+                    mission,
+                    agent.Team);
+            }
+
+            // ======================================
+            // ЛОШАДЬ СО ВСАДНИКОМ
+            // ======================================
 
             Agent rider = agent.RiderAgent;
 
             if (rider != null)
-                return IsOwnPartyTroop(rider);
-
-            // Лошадь осталась без всадника.
-            // Проверяем последнюю известную
-            // принадлежность.
-
-            MountOwnership ownership;
-
-            if (MountOwners.TryGetValue(
-                agent,
-                out ownership))
             {
-                return ownership.IsPlayerPartyMount;
+                if (!IsOwnPartyTroop(rider))
+                    return false;
+
+                return CanApplyPartyCheats(
+                    mission,
+                    rider.Team);
             }
 
-            return false;
+            // ======================================
+            // ЛОШАДЬ БЕЗ ВСАДНИКА
+            // ======================================
+
+            // Проверяем последнюю известную
+            // принадлежность лошади.
+
+            if (!MountOwners.TryGetValue(
+                    agent,
+                    out MountOwnership ownership))
+            {
+                return false;
+            }
+
+            MountOwnerData owner = ownership.Owner;
+
+            if (owner == null ||
+                !owner.IsPlayerPartyMount)
+            {
+                return false;
+            }
+
+            // Последняя известная команда всадника
+            // также должна соответствовать условиям
+            // применения читов личного отряда.
+
+            return CanApplyPartyCheats(
+                mission,
+                owner.RiderTeam);
         }
     }
 }
