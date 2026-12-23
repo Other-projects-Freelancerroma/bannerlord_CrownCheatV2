@@ -157,8 +157,11 @@ namespace CrownCheatV2.Logic.Patches.Battle
             WeaponComponentData usage =
                 weapon.CurrentUsageItem;
 
-            if (usage == null)
+            if (usage == null ||
+                !usage.IsRangedWeapon)
+            {
                 return WeaponClass.Undefined;
+            }
 
             return usage.WeaponClass;
         }
@@ -166,12 +169,27 @@ namespace CrownCheatV2.Logic.Patches.Battle
         private static bool IsSupportedWeapon(
             WeaponClass weaponClass)
         {
-            return weaponClass == WeaponClass.Bow ||
-                   weaponClass == WeaponClass.Crossbow;
+            switch (weaponClass)
+            {
+                case WeaponClass.Bow:
+                case WeaponClass.Crossbow:
+                case WeaponClass.Javelin:
+                case WeaponClass.ThrowingAxe:
+                case WeaponClass.ThrowingKnife:
+                case WeaponClass.Stone:
+                case WeaponClass.Boulder:
+                case WeaponClass.Sling:
+
+                    return true;
+
+                default:
+
+                    return false;
+            }
         }
 
         // ==========================================
-        // СКОРОСТЬ ПОДГОТОВКИ И ПЕРЕЗАРЯДКИ
+        // СКОРОСТЬ СТРЕЛЬБЫ И МЕТАНИЯ
         // ==========================================
 
         private static void DrivenPropertiesPostfix(
@@ -201,24 +219,26 @@ namespace CrownCheatV2.Logic.Patches.Battle
             if (!IsSupportedWeapon(weaponClass))
                 return;
 
-            // Ускоряем перезарядку оружия
-            // с учётом навыков и перков.
+            // Скорость перезарядки и подготовки
+            // следующего снаряда.
 
             __instance.ReloadSpeed *= multiplier;
 
-            // Ускоряем подготовку оружия
-            // к следующему выстрелу.
+            // Скорость натяжения лука,
+            // подготовки оружия и замаха
+            // перед броском.
 
-            __instance.ThrustOrRangedReadySpeedMultiplier *=
-                multiplier;
+            __instance.ThrustOrRangedReadySpeedMultiplier
+                *= multiplier;
 
-            // Уменьшаем время достижения
-            // максимальной точности.
-            //
-            // Сама точность оружия не изменяется.
+            // Время достижения максимальной
+            // точности прицеливания.
 
-            __instance.WeaponBestAccuracyWaitTime /=
-                multiplier;
+            __instance.WeaponBestAccuracyWaitTime
+                /= multiplier;
+
+            // Все остальные характеристики
+            // остаются ванильными.
         }
 
         // ==========================================
@@ -291,7 +311,8 @@ namespace CrownCheatV2.Logic.Patches.Battle
             // на каждом кадре.
             //
             // Обновление выполняется только
-            // при изменении настройки или оружия.
+            // при изменении настройки,
+            // оружия или режима его использования.
 
             if (state.Player == player &&
                 state.Multiplier == multiplier &&

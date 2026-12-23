@@ -220,7 +220,7 @@ namespace CrownCheatV2.Settings
                         () => PatchManager.IsBattleCleaveAvailable),
 
                     Slider(CheatKeys.PlayerRangedReloadSpeed,
-                        "Скорость перезарядки — ГГ",
+                        "Скорость стрельбы и метания — ГГ",
                         CheatTabId.Battle,
                         0, 10, 0, 1,
                         () => PatchManager.IsBattleRangedReloadAvailable),
