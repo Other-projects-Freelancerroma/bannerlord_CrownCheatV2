@@ -590,6 +590,7 @@ namespace CrownCheatV2.Core
                    IsNavalShipInvulnerabilityAvailable &&
                    IsNavalShipRamOneHitAvailable &&
                    IsNavalShipWeaponOneHitAvailable &&
+                   IsNavalShipWeaponReloadAvailable &&
                    IsNavalShipPropulsionAvailable &&
                    IsNavalShipManeuverabilityAvailable &&
                    IsNavalShipSailHandlingAvailable &&
@@ -781,6 +782,7 @@ namespace CrownCheatV2.Core
             IsNavalShipInvulnerabilityAvailable = false;
             IsNavalShipRamOneHitAvailable = false;
             IsNavalShipWeaponOneHitAvailable = false;
+            IsNavalShipWeaponReloadAvailable = false;
             IsNavalShipPropulsionAvailable = false;
             IsNavalShipManeuverabilityAvailable = false;
             IsNavalShipSailHandlingAvailable = false;

@@ -7,10 +7,7 @@ using HarmonyLib;
 using NavalDLC.GameComponents;
 using NavalDLC.Missions.Objects;
 
-using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.Naval;
-using TaleWorlds.CampaignSystem.Party;
-using TaleWorlds.MountAndBlade;
 
 using static CrownCheatV2.Core.HarmonyPatchHelper;
 
@@ -28,6 +25,7 @@ namespace CrownCheatV2.Logic.Patches.Naval
         private sealed class RamContext
         {
             public Ship Attacker;
+
             public Ship Target;
         }
 
@@ -79,65 +77,21 @@ namespace CrownCheatV2.Logic.Patches.Naval
                 return false;
             }
 
-            if (Campaign.Current == null)
-                return false;
+            // Проверяем принадлежность корабля,
+            // морское сражение и непосредственное
+            // управление штурвалом именно ГГ.
 
-            if (GameNetwork.IsSessionActive ||
-                GameNetwork.IsClientOrReplay)
+            if (!NavalPlayerControl
+                    .IsHeroAtHelm(attacker))
             {
                 return false;
             }
 
-            Mission mission = Mission.Current;
-
-            if (mission == null ||
-                mission.IsMissionEnding ||
-                !mission.IsDeploymentFinished)
-            {
+            if (target.IsSinking)
                 return false;
-            }
 
-            MobileParty mainParty =
-                MobileParty.MainParty;
-
-            if (mainParty == null ||
-                mainParty.MapEvent == null ||
-                !mainParty.MapEvent.IsNavalMapEvent)
-            {
-                return false;
-            }
-
-            // Проверяем непосредственное
-            // управление кораблём игроком.
-
-            if (!attacker.IsPlayerControlled ||
-                !ReferenceEquals(
-                    attacker.ShipsLogic?.PlayerControlledShip,
-                    attacker))
-            {
-                return false;
-            }
-
-            if (attacker.IsSinking ||
-                attacker.BeingAbandoned ||
-                target.IsSinking)
-            {
-                return false;
-            }
-
-            // Проверяем принадлежность корабля
-            // именно личному отряду игрока.
-
-            Ship campaignShip =
-                attacker.ShipOrigin as Ship;
-
-            if (campaignShip == null ||
-                campaignShip.Owner != mainParty.Party)
-            {
-                return false;
-            }
-
-            // Исключаем союзников и нейтральные цели.
+            // Исключаем союзников
+            // и нейтральные цели.
 
             if (attacker.Team == null ||
                 target.Team == null)
@@ -160,15 +114,12 @@ namespace CrownCheatV2.Logic.Patches.Naval
             float damage,
             out RamContext __state)
         {
-            // Сохраняем предыдущий контекст,
-            // чтобы корректно обрабатывать
-            // вложенные вызовы.
-
             __state = _currentRam;
 
             _currentRam = null;
 
-            // Обычные столкновения не изменяем.
+            // Обычные столкновения
+            // кораблей не изменяем.
 
             if (!isRamDamage ||
                 damage <= 0f ||
@@ -249,12 +200,11 @@ namespace CrownCheatV2.Logic.Patches.Naval
                 return;
             }
 
-            // Увеличиваем итоговый урон до
-            // оставшейся прочности корпуса.
+            // Увеличиваем итоговый урон
+            // до оставшейся прочности корпуса.
             //
-            // Штатные механизмы повреждения,
-            // потопления и игровые события
-            // продолжают работать самостоятельно.
+            // Потопление и игровые события
+            // обрабатываются штатной логикой.
 
             __result = Math.Max(
                 __result,

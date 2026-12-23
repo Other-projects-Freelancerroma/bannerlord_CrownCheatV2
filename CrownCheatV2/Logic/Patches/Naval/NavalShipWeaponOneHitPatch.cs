@@ -11,9 +11,7 @@ using NavalDLC.Missions.MissionLogics;
 using NavalDLC.Missions.Objects;
 using NavalDLC.Missions.Objects.UsableMachines;
 
-using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.Naval;
-using TaleWorlds.CampaignSystem.Party;
 using TaleWorlds.MountAndBlade;
 
 using static CrownCheatV2.Core.HarmonyPatchHelper;
@@ -50,6 +48,16 @@ namespace CrownCheatV2.Logic.Patches.Naval
                             NavalShipsLogic,
                             ConcurrentDictionary<int, ShotRecord>>();
 
+        private static readonly
+            ConditionalWeakTable<ShipBallista, MissionShip>
+                PendingShots =
+                    new ConditionalWeakTable<
+                        ShipBallista,
+                        MissionShip>();
+
+        [ThreadStatic]
+        private static MissionShip _helmRequestShip;
+
         [ThreadStatic]
         private static HitContext _currentHit;
 
@@ -61,12 +69,39 @@ namespace CrownCheatV2.Logic.Patches.Naval
             Harmony harmony)
         {
             harmony.Patch(
+                RequireMethod(
+                    typeof(MissionShip),
+                    "ShootBallista"),
+                prefix: CreatePatch(
+                    typeof(NavalShipWeaponOneHitPatch),
+                    nameof(HelmShootPrefix)),
+                finalizer: CreatePatch(
+                    typeof(NavalShipWeaponOneHitPatch),
+                    nameof(HelmShootFinalizer)));
+
+            harmony.Patch(
+                RequireMethod(
+                    typeof(RangedSiegeWeapon),
+                    "Shoot"),
+                postfix: CreatePatch(
+                    typeof(NavalShipWeaponOneHitPatch),
+                    nameof(ShootPostfix)));
+
+            harmony.Patch(
                 RequireNamedMethod(
                     typeof(ShipBallista),
                     "ShootProjectileAux"),
                 postfix: CreatePatch(
                     typeof(NavalShipWeaponOneHitPatch),
                     nameof(ProjectilePostfix)));
+
+            harmony.Patch(
+                RequireMethod(
+                    typeof(RangedSiegeWeapon),
+                    "ShootProjectile"),
+                finalizer: CreatePatch(
+                    typeof(NavalShipWeaponOneHitPatch),
+                    nameof(ProjectileFinalizer)));
 
             harmony.Patch(
                 RequireNamedMethod(
@@ -97,66 +132,109 @@ namespace CrownCheatV2.Logic.Patches.Naval
         }
 
         // ==========================================
-        // ПРОВЕРКА МОРСКОГО СРАЖЕНИЯ
+        // ЛИЧНЫЙ ВЫСТРЕЛ СО ШТУРВАЛА
         // ==========================================
 
-        private static bool IsNavalBattle()
+        private static void HelmShootPrefix(
+            MissionShip __instance,
+            out MissionShip __state)
         {
-            if (Campaign.Current == null)
-                return false;
+            __state = _helmRequestShip;
 
-            if (GameNetwork.IsSessionActive ||
-                GameNetwork.IsClientOrReplay)
-            {
-                return false;
-            }
+            _helmRequestShip =
+                NavalPlayerControl.IsHeroAtHelm(__instance)
+                    ? __instance
+                    : null;
+        }
 
-            Mission mission =
-                Mission.Current;
+        private static Exception HelmShootFinalizer(
+            Exception __exception,
+            MissionShip __state)
+        {
+            _helmRequestShip = __state;
 
-            if (mission == null ||
-                mission.IsMissionEnding ||
-                !mission.IsDeploymentFinished)
-            {
-                return false;
-            }
-
-            MobileParty mainParty =
-                MobileParty.MainParty;
-
-            return mainParty != null &&
-                   mainParty.MapEvent != null &&
-                   mainParty.MapEvent.IsNavalMapEvent;
+            return __exception;
         }
 
         // ==========================================
-        // ПРОВЕРКА ПРИНАДЛЕЖНОСТИ КОРАБЛЯ
+        // РЕГИСТРАЦИЯ УСПЕШНОГО НАЧАЛА ВЫСТРЕЛА
         // ==========================================
 
-        private static bool IsPersonalShip(
-            MissionShip missionShip)
+        private static void ShootPostfix(
+            RangedSiegeWeapon __instance,
+            bool __result)
         {
-            if (missionShip == null)
-                return false;
+            if (!__result)
+                return;
 
-            MobileParty mainParty =
-                MobileParty.MainParty;
+            ShipBallista weapon =
+                __instance as ShipBallista;
 
-            if (mainParty == null)
-                return false;
+            if (weapon == null)
+                return;
 
-            Ship ship =
-                missionShip.ShipOrigin as Ship;
+            // Каждый успешно начатый выстрел
+            // заменяет сведения о предыдущем.
 
-            return ship != null &&
-                   ship.Owner == mainParty.Party;
+            PendingShots.Remove(weapon);
+
+            if (!NavalPlayerControl.IsNavalBattle())
+                return;
+
+            Agent player =
+                NavalPlayerControl.GetPlayerHero();
+
+            if (player == null)
+                return;
+
+            bool directUse =
+                ReferenceEquals(
+                    weapon.PilotAgent,
+                    player);
+
+            // Выстрел со штурвала должен быть
+            // инициирован штатной командой игрока.
+            //
+            // Обычные запросы выстрела экипажа
+            // не создают данный контекст.
+
+            bool helmUse =
+                _helmRequestShip != null &&
+                ReferenceEquals(
+                    _helmRequestShip.ShipSiegeWeapon,
+                    weapon);
+
+            if (!directUse && !helmUse)
+                return;
+
+            MissionShip sourceShip =
+                helmUse
+                    ? _helmRequestShip
+                    : NavalPlayerControl.FindWeaponShip(weapon);
+
+            if (!NavalPlayerControl
+                    .IsPersonalShip(sourceShip))
+            {
+                return;
+            }
+
+            if (sourceShip.IsSinking ||
+                sourceShip.BeingAbandoned)
+            {
+                return;
+            }
+
+            PendingShots.Add(
+                weapon,
+                sourceShip);
         }
 
         // ==========================================
-        // РЕГИСТРАЦИЯ ВЫСТРЕЛА ГГ
+        // РЕГИСТРАЦИЯ ВЫПУЩЕННОГО СНАРЯДА
         // ==========================================
 
         private static void ProjectilePostfix(
+            ShipBallista __instance,
             Mission.Missile __result,
             MissionShip ____ship)
         {
@@ -172,7 +250,7 @@ namespace CrownCheatV2.Logic.Patches.Naval
             if (logic == null)
                 return;
 
-            // Исключаем устаревшие данные
+            // Исключаем устаревшие сведения
             // при повторном использовании индекса.
 
             if (Shots.TryGetValue(
@@ -185,36 +263,71 @@ namespace CrownCheatV2.Logic.Patches.Naval
                     out _);
             }
 
-            if (!IsNavalBattle())
+            if (!NavalPlayerControl.IsNavalBattle())
                 return;
 
-            Agent shooter =
-                __result.ShooterAgent;
-
-            if (shooter == null ||
-                !ReferenceEquals(
-                    shooter,
-                    Agent.Main))
+            if (!PendingShots.TryGetValue(
+                    __instance,
+                    out MissionShip sourceShip))
             {
                 return;
             }
 
-            if (!IsPersonalShip(____ship))
+            if (!ReferenceEquals(
+                    sourceShip,
+                    ____ship))
+            {
+                return;
+            }
+
+            if (!NavalPlayerControl
+                    .IsPersonalShip(sourceShip))
+            {
+                return;
+            }
+
+            // Авторство личного выстрела уже
+            // определено при его успешном начале.
+            //
+            // Здесь сохраняем штатного автора
+            // снаряда для последующей проверки
+            // игрового события попадания.
+
+            Agent shooter =
+                __result.ShooterAgent;
+
+            if (shooter == null)
                 return;
 
-            // Не проверяем положение игрока
-            // за штурвалом: ГГ в этот момент
-            // непосредственно управляет орудием.
-
-            ConcurrentDictionary<int, ShotRecord> records =
-                Shots.GetOrCreateValue(logic);
+            ConcurrentDictionary<int, ShotRecord>
+                records =
+                    Shots.GetOrCreateValue(logic);
 
             records[__result.Index] =
                 new ShotRecord
                 {
                     Shooter = shooter,
-                    SourceShip = ____ship
+                    SourceShip = sourceShip
                 };
+        }
+
+        // ==========================================
+        // ЗАВЕРШЕНИЕ ВЫСТРЕЛА
+        // ==========================================
+
+        private static Exception ProjectileFinalizer(
+            RangedSiegeWeapon __instance,
+            Exception __exception)
+        {
+            ShipBallista weapon =
+                __instance as ShipBallista;
+
+            if (weapon != null)
+            {
+                PendingShots.Remove(weapon);
+            }
+
+            return __exception;
         }
 
         // ==========================================
@@ -253,7 +366,7 @@ namespace CrownCheatV2.Logic.Patches.Naval
             if (!CheatSettings.Get(SettingKey))
                 return;
 
-            if (!IsNavalBattle())
+            if (!NavalPlayerControl.IsNavalBattle())
                 return;
 
             if (__instance == null ||
@@ -271,9 +384,6 @@ namespace CrownCheatV2.Logic.Patches.Naval
 
             int missileIndex =
                 affectorWeaponSlotOrMissileIndex;
-
-            // Используем штатную проверку
-            // снаряда корабельного орудия.
 
             if (!logic.IsMissileFromShipSiegeEngine(
                     missileIndex))
@@ -310,8 +420,8 @@ namespace CrownCheatV2.Logic.Patches.Naval
                 return;
             }
 
-            if (!IsPersonalShip(
-                    record.SourceShip))
+            if (!NavalPlayerControl
+                    .IsPersonalShip(record.SourceShip))
             {
                 return;
             }
@@ -359,8 +469,7 @@ namespace CrownCheatV2.Logic.Patches.Naval
             if (!CheatSettings.Get(SettingKey))
                 return;
 
-            // Урон от тарана обрабатывается
-            // отдельным независимым читом.
+            // Таран обрабатывается отдельно.
 
             if (rammingShip != null)
                 return;
@@ -389,11 +498,8 @@ namespace CrownCheatV2.Logic.Patches.Naval
                 return;
             }
 
-            // Увеличиваем итоговый урон
-            // до оставшейся прочности корпуса.
-            //
-            // Потопление и прочие события
-            // обрабатываются штатной логикой.
+            // Сохраняем ванильный механизм
+            // нанесения урона и потопления.
 
             __result = Math.Max(
                 __result,

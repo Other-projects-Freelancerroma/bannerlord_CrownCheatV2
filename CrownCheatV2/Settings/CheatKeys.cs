@@ -177,6 +177,9 @@
         public const string NavalShipWeaponOneHit =
             "Naval_ShipWeaponOneHit";
 
+        public const string NavalShipWeaponReloadSpeed =
+            "Naval_ShipWeaponReloadSpeed";
+
         public const string NavalShipSpeed =
             "Naval_ShipSpeed";
 

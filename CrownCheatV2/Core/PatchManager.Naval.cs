@@ -13,6 +13,9 @@ namespace CrownCheatV2.Core
         private const string NavalShipWeaponOneHitHarmonyId =
             "CrownCheatV2.Naval.ShipWeaponOneHit";
 
+        private const string NavalShipWeaponReloadHarmonyId =
+            "CrownCheatV2.Naval.ShipWeaponReload";
+
         private const string NavalShipPropulsionHarmonyId =
             "CrownCheatV2.Naval.ShipPropulsion";
 
@@ -42,6 +45,12 @@ namespace CrownCheatV2.Core
         }
 
         public static bool IsNavalShipWeaponOneHitAvailable
+        {
+            get;
+            private set;
+        }
+
+        public static bool IsNavalShipWeaponReloadAvailable
         {
             get;
             private set;
@@ -91,6 +100,11 @@ namespace CrownCheatV2.Core
                 InstallGroup(
                     NavalShipWeaponOneHitHarmonyId,
                     NavalShipWeaponOneHitPatch.Install);
+
+            IsNavalShipWeaponReloadAvailable =
+                InstallGroup(
+                    NavalShipWeaponReloadHarmonyId,
+                    NavalShipWeaponReloadPatch.Install);
 
             IsNavalShipPropulsionAvailable =
                 InstallGroup(

@@ -267,6 +267,12 @@ namespace CrownCheatV2.Settings
                         CheatTabId.Naval,
                         () => PatchManager.IsNavalShipWeaponOneHitAvailable),
 
+                    Slider(CheatKeys.NavalShipWeaponReloadSpeed,
+                        "Скорость перезарядки орудий — ГГ",
+                        CheatTabId.Naval,
+                        0, 10, 0, 1,
+                        () => PatchManager.IsNavalShipWeaponReloadAvailable),
+
                     Slider(CheatKeys.NavalShipSpeed,
                         "Ходовые характеристики корабля",
                         CheatTabId.Naval,
