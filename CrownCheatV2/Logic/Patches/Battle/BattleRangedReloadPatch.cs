@@ -33,8 +33,6 @@ namespace CrownCheatV2.Logic.Patches.Battle
             public Agent Player;
 
             public int Multiplier;
-
-            public WeaponClass WeaponClass;
         }
 
         // ==========================================
@@ -142,54 +140,28 @@ namespace CrownCheatV2.Logic.Patches.Battle
         }
 
         // ==========================================
-        // ПРОВЕРКА ОРУЖИЯ
+        // ПРОВЕРКА АРБАЛЕТА
         // ==========================================
 
-        private static WeaponClass GetWeaponClass(
+        private static bool IsWieldingCrossbow(
             Agent agent)
         {
             MissionWeapon weapon =
                 agent.WieldedWeapon;
 
             if (weapon.IsEmpty)
-                return WeaponClass.Undefined;
+                return false;
 
             WeaponComponentData usage =
                 weapon.CurrentUsageItem;
 
-            if (usage == null ||
-                !usage.IsRangedWeapon)
-            {
-                return WeaponClass.Undefined;
-            }
-
-            return usage.WeaponClass;
-        }
-
-        private static bool IsSupportedWeapon(
-            WeaponClass weaponClass)
-        {
-            switch (weaponClass)
-            {
-                case WeaponClass.Bow:
-                case WeaponClass.Crossbow:
-                case WeaponClass.Javelin:
-                case WeaponClass.ThrowingAxe:
-                case WeaponClass.ThrowingKnife:
-                case WeaponClass.Stone:
-                case WeaponClass.Boulder:
-                case WeaponClass.Sling:
-
-                    return true;
-
-                default:
-
-                    return false;
-            }
+            return usage != null &&
+                   usage.IsRangedWeapon &&
+                   usage.WeaponClass == WeaponClass.Crossbow;
         }
 
         // ==========================================
-        // СКОРОСТЬ СТРЕЛЬБЫ И МЕТАНИЯ
+        // СКОРОСТЬ ПЕРЕЗАРЯДКИ АРБАЛЕТА
         // ==========================================
 
         private static void DrivenPropertiesPostfix(
@@ -208,37 +180,21 @@ namespace CrownCheatV2.Logic.Patches.Battle
 
             if (!IsActiveMission(mission) ||
                 !IsSupportedMode(mission) ||
-                !IsPlayerHero(agent, mission))
+                !IsPlayerHero(agent, mission) ||
+                !IsWieldingCrossbow(agent))
             {
                 return;
             }
 
-            WeaponClass weaponClass =
-                GetWeaponClass(agent);
-
-            if (!IsSupportedWeapon(weaponClass))
-                return;
-
-            // Скорость перезарядки и подготовки
-            // следующего снаряда.
+            // Умножаем уже рассчитанную игрой
+            // скорость перезарядки с учётом
+            // навыков и изученных умений.
 
             __instance.ReloadSpeed *= multiplier;
 
-            // Скорость натяжения лука,
-            // подготовки оружия и замаха
-            // перед броском.
-
-            __instance.ThrustOrRangedReadySpeedMultiplier
-                *= multiplier;
-
-            // Время достижения максимальной
-            // точности прицеливания.
-
-            __instance.WeaponBestAccuracyWaitTime
-                /= multiplier;
-
-            // Все остальные характеристики
-            // остаются ванильными.
+            // Скорость подготовки к выстрелу,
+            // время прицеливания, точность, урон
+            // и остальные параметры не изменяются.
         }
 
         // ==========================================
@@ -255,19 +211,11 @@ namespace CrownCheatV2.Logic.Patches.Battle
 
             int multiplier = GetMultiplier();
 
-            bool supported =
+            bool enabled =
                 multiplier > 1 &&
                 IsSupportedMode(__instance) &&
-                IsPlayerHero(player, __instance);
-
-            WeaponClass weaponClass =
-                supported
-                    ? GetWeaponClass(player)
-                    : WeaponClass.Undefined;
-
-            bool enabled =
-                supported &&
-                IsSupportedWeapon(weaponClass);
+                IsPlayerHero(player, __instance) &&
+                IsWieldingCrossbow(player);
 
             if (!MissionStates.TryGetValue(
                     __instance,
@@ -312,18 +260,17 @@ namespace CrownCheatV2.Logic.Patches.Battle
             //
             // Обновление выполняется только
             // при изменении настройки,
-            // оружия или режима его использования.
+            // переходе на арбалет
+            // или смене управляемого агента.
 
             if (state.Player == player &&
-                state.Multiplier == multiplier &&
-                state.WeaponClass == weaponClass)
+                state.Multiplier == multiplier)
             {
                 return;
             }
 
             state.Player = player;
             state.Multiplier = multiplier;
-            state.WeaponClass = weaponClass;
 
             player.UpdateAgentStats();
         }
