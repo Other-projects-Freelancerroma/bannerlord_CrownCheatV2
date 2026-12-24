@@ -113,6 +113,9 @@ namespace CrownCheatV2.UI.Components
         [DataSourceProperty]
         public virtual bool IsShipRecruiter => false;
 
+        [DataSourceProperty]
+        public virtual bool IsPersonalShipReserve => false;
+
         // ==========================================
         // ПРЕДМЕТЫ
         // ==========================================

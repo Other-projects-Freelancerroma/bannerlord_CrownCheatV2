@@ -116,7 +116,7 @@ namespace CrownCheatV2.Logic.Actions
         // ПОИСК ПОРТА ДЛЯ НОВОГО ФЛОТА
         // ==========================================
 
-        private static Settlement FindAnchorSettlement(
+        internal static Settlement FindAnchorSettlement(
             MobileParty party)
         {
             List<Town> allPorts = Town.AllTowns

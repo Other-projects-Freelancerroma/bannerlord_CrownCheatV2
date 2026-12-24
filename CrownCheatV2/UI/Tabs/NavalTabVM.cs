@@ -20,6 +20,12 @@ namespace CrownCheatV2.UI.Tabs
             items.Add(
                 new ShipRecruiterVM());
 
+            items.Add(
+                new HeaderVM("Личный резерв флота"));
+
+            items.Add(
+                new PersonalShipReserveVM());
+
             // ======================================
             // РЕМОНТ ФЛОТА
             // ======================================

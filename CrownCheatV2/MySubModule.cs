@@ -130,6 +130,12 @@ namespace CrownCheatV2
 
                 CheatLogger.Info(
                     "PersonalGarrisonBehavior зарегистрирован.");
+
+                campaignStarter.AddBehavior(
+                    new PersonalShipReserveBehavior());
+
+                CheatLogger.Info(
+                    "PersonalShipReserveBehavior зарегистрирован.");
             }
 
             CheatLogger.Info(
