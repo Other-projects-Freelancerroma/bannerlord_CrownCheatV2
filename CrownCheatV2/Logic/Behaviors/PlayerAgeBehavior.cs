@@ -20,10 +20,6 @@ namespace CrownCheatV2.Logic.Behaviors
 
         private bool _hasFrozenAge;
 
-        // ==========================================
-        // РЕГИСТРАЦИЯ СОБЫТИЙ
-        // ==========================================
-
         public override void RegisterEvents()
         {
             CampaignEvents.OnSessionLaunchedEvent
@@ -42,20 +38,10 @@ namespace CrownCheatV2.Logic.Behaviors
                     OnBeforeSave);
         }
 
-        // ==========================================
-        // СОХРАНЕНИЕ
-        // ==========================================
-
         public override void SyncData(
             IDataStore dataStore)
         {
-            // Собственные данные в сохранение
-            // не записываем.
         }
-
-        // ==========================================
-        // ПОЛУЧЕНИЕ ТЕКУЩЕГО BEHAVIOR
-        // ==========================================
 
         internal static PlayerAgeBehavior GetCurrent()
         {
@@ -66,54 +52,36 @@ namespace CrownCheatV2.Logic.Behaviors
                 .GetCampaignBehavior<PlayerAgeBehavior>();
         }
 
-        // ==========================================
-        // ЗАГРУЗКА КАМПАНИИ
-        // ==========================================
-
         private void OnSessionLaunched(
             CampaignGameStarter starter)
         {
             _trackedHero = null;
             _hasFrozenAge = false;
 
+            ClanAgeProtection.Initialize();
             Refresh();
         }
-
-        // ==========================================
-        // ЕЖЕЧАСНОЕ ОБНОВЛЕНИЕ
-        // ==========================================
 
         private void OnHourlyTick()
         {
             Refresh();
         }
 
-        // ==========================================
-        // ОБНОВЛЕНИЕ ПЕРЕД СОХРАНЕНИЕМ
-        // ==========================================
-
         private void OnBeforeSave()
         {
             Refresh();
         }
 
-        // ==========================================
-        // ОБЩЕЕ ОБНОВЛЕНИЕ
-        // ==========================================
-
         private void Refresh()
         {
             RefreshAge();
+            ClanAgeProtection.RefreshAll();
 
             if (PatchManager.IsPlayerIllnessAvailable)
             {
                 PlayerIllnessPatch.ClearExistingIllness();
             }
         }
-
-        // ==========================================
-        // ЗАМОРОЗКА ВОЗРАСТА
-        // ==========================================
 
         internal void RefreshAge()
         {
@@ -130,9 +98,6 @@ namespace CrownCheatV2.Logic.Behaviors
                 return;
             }
 
-            // При смене главного героя
-            // не переносим возраст предыдущего.
-
             if (_trackedHero != hero)
             {
                 _trackedHero = hero;
@@ -146,19 +111,12 @@ namespace CrownCheatV2.Logic.Behaviors
                 return;
             }
 
-            // Если старение отключено самой игрой,
-            // дополнительное вмешательство не требуется.
-
             if (CampaignOptions.IsLifeDeathCycleDisabled)
             {
                 _hasFrozenAge = false;
 
                 return;
             }
-
-            // При первом включении запоминаем
-            // фактический возраст персонажа.
-            // Сохраняем точность вплоть до игровых тиков.
 
             if (!_hasFrozenAge)
             {
@@ -168,18 +126,11 @@ namespace CrownCheatV2.Logic.Behaviors
             CampaignTime newBirthday =
                 CampaignTime.Now - _frozenAge;
 
-            // Вызываем игровой метод только
-            // при необходимости изменения даты.
-
             if (hero.BirthDay != newBirthday)
             {
                 hero.SetBirthDay(newBirthday);
             }
         }
-
-        // ==========================================
-        // ЗАПОМИНАНИЕ ТЕКУЩЕГО ВОЗРАСТА
-        // ==========================================
 
         private void CaptureCurrentAge(Hero hero)
         {
@@ -191,10 +142,6 @@ namespace CrownCheatV2.Logic.Behaviors
             _hasFrozenAge = true;
         }
 
-        // ==========================================
-        // ВКЛЮЧЕНИЕ И ВЫКЛЮЧЕНИЕ ЗАМОРОЗКИ
-        // ==========================================
-
         internal void SetNoAging(bool enabled)
         {
             bool oldValue =
@@ -202,9 +149,6 @@ namespace CrownCheatV2.Logic.Behaviors
 
             if (oldValue == enabled)
                 return;
-
-            // Перед отключением сохраняем точный
-            // замороженный возраст на текущий момент.
 
             if (oldValue)
             {
@@ -222,10 +166,6 @@ namespace CrownCheatV2.Logic.Behaviors
                 RefreshAge();
             }
         }
-
-        // ==========================================
-        // РУЧНАЯ УСТАНОВКА ВОЗРАСТА
-        // ==========================================
 
         internal bool ApplyAge(int age)
         {
@@ -255,9 +195,6 @@ namespace CrownCheatV2.Logic.Behaviors
             _trackedHero = hero;
 
             _hasFrozenAge = false;
-
-            // Если заморозка включена,
-            // запоминаем новый установленный возраст.
 
             if (CheatSettings.Get(NoAgingKey))
             {

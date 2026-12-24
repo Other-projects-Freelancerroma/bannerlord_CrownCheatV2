@@ -18,10 +18,6 @@ namespace CrownCheatV2.Logic.Patches.Player
         public const string SettingKey =
             CheatKeys.PlayerNoFatalIllness;
 
-        // ==========================================
-        // РЕГИСТРАЦИЯ HARMONY
-        // ==========================================
-
         internal static void Install(Harmony harmony)
         {
             MethodInfo isItTimeOfDeath = RequireMethod(
@@ -58,10 +54,6 @@ namespace CrownCheatV2.Logic.Patches.Player
                         typeof(Hero))));
         }
 
-        // ==========================================
-        // ПРОВЕРКА ГЛАВНОГО ГЕРОЯ
-        // ==========================================
-
         private static bool IsPlayerHero(Hero hero)
         {
             return Campaign.Current != null &&
@@ -70,37 +62,26 @@ namespace CrownCheatV2.Logic.Patches.Player
                    hero.IsAlive;
         }
 
-        // ==========================================
-        // ПРЕДОТВРАЩЕНИЕ СМЕРТЕЛЬНОЙ БОЛЕЗНИ
-        // ==========================================
-
         private static bool IsItTimeOfDeathPrefix(
             Hero hero)
         {
             if (!IsPlayerHero(hero))
-                return true;
+                return !ClanAgeProtection.IsNoOldAgeDeath(hero);
 
             if (!CheatSettings.Get(SettingKey))
                 return true;
 
-            // Блокируем исключительно возрастную
-            // проверку смерти главного героя.
-
             return false;
         }
-
-        // ==========================================
-        // ЕЖЕДНЕВНАЯ ПРОВЕРКА ГЕРОЯ
-        // ==========================================
 
         private static void DailyTickHeroPrefix(
             Hero hero)
         {
             if (!IsPlayerHero(hero))
+            {
+                ClanAgeProtection.RefreshAge(hero);
                 return;
-
-            // Сначала актуализируем замороженный
-            // возраст перед ванильной проверкой старости.
+            }
 
             PlayerAgeBehavior ageBehavior =
                 PlayerAgeBehavior.GetCurrent();
@@ -110,15 +91,8 @@ namespace CrownCheatV2.Logic.Patches.Player
                 ageBehavior.RefreshAge();
             }
 
-            // Затем прекращаем смертельную болезнь,
-            // если включена соответствующая галочка.
-
             ClearExistingIllness();
         }
-
-        // ==========================================
-        // ПРЕКРАЩЕНИЕ НАЧАВШЕЙСЯ БОЛЕЗНИ
-        // ==========================================
 
         internal static void ClearExistingIllness()
         {
@@ -138,16 +112,10 @@ namespace CrownCheatV2.Logic.Patches.Player
                 return;
             }
 
-            // Ванильное значение -1 означает,
-            // что главный герой не болен.
-
             if (campaign.MainHeroIllDays != -1)
             {
                 campaign.MainHeroIllDays = -1;
             }
-
-            // Здоровье не восстанавливаем.
-            // Другие причины смерти не изменяем.
         }
     }
 }

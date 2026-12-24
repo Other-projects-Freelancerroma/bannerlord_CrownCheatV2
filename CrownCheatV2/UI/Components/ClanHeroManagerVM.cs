@@ -1,6 +1,10 @@
 ﻿using System;
 
 using CrownCheatV2.Logic.Actions;
+using CrownCheatV2.Core;
+using CrownCheatV2.Logic.Behaviors;
+using TaleWorlds.CampaignSystem.GameState;
+using TaleWorlds.Core;
 
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.Library;
@@ -21,6 +25,9 @@ namespace CrownCheatV2.UI.Components
 
             CompanionOptions =
                 new MBBindingList<ClanHeroOptionVM>();
+
+            ActiveClanProtection =
+                new MBBindingList<ClanProtectionRowVM>();
 
             RefreshHeroes();
         }
@@ -117,6 +124,128 @@ namespace CrownCheatV2.UI.Components
                 : "(Текущие: "
                     + (int)SelectedHero.GetRelationWithPlayer() + ")";
 
+        [DataSourceProperty]
+        public bool CanChangeClanAgeProtection =>
+            HasSelectedHero &&
+            ClanAgeProtection.IsAvailable &&
+            GameStateManager.Current?.ActiveState is MapState;
+
+        [DataSourceProperty]
+        public bool CanChangeClanOldAgeProtection =>
+            CanChangeClanAgeProtection &&
+            PatchManager.IsPlayerIllnessAvailable;
+
+        [DataSourceProperty]
+        public bool CanResetClanProtection =>
+            ClanAgeProtection.IsAvailable &&
+            GameStateManager.Current?.ActiveState is MapState;
+
+        [DataSourceProperty]
+        public bool IsClanNoAging
+        {
+            get => ClanAgeProtection.IsNoAging(SelectedHero);
+            set
+            {
+                if (_refreshing || !CanChangeClanAgeProtection ||
+                    value == IsClanNoAging)
+                    return;
+
+                if (!ClanAgeProtection.SetNoAging(SelectedHero, value))
+                    ShowProtectionSaveWarning();
+
+                RefreshProtection();
+                RefreshHeroValues();
+            }
+        }
+
+        [DataSourceProperty]
+        public bool IsClanNoOldAgeDeath
+        {
+            get => ClanAgeProtection.IsNoOldAgeDeath(SelectedHero);
+            set
+            {
+                if (_refreshing || !CanChangeClanOldAgeProtection ||
+                    value == IsClanNoOldAgeDeath)
+                    return;
+
+                if (!ClanAgeProtection.SetNoOldAgeDeath(SelectedHero, value))
+                    ShowProtectionSaveWarning();
+
+                RefreshProtection();
+            }
+        }
+
+        [DataSourceProperty]
+        public MBBindingList<ClanProtectionRowVM> ActiveClanProtection
+        {
+            get;
+        }
+
+        [DataSourceProperty]
+        public string ClanProtectionSummary =>
+            !ClanAgeProtection.IsAvailable
+                ? "Индивидуальная защита недоступна"
+                : ActiveClanProtection.Count == 0
+                    ? "Активная защита: нет"
+                    : "Защищённые персонажи: " + ActiveClanProtection.Count;
+
+        private void RefreshProtection()
+        {
+            bool oldRefreshing = _refreshing;
+            _refreshing = true;
+
+            try
+            {
+                ActiveClanProtection.Clear();
+
+                foreach (Hero hero in ClanHeroAction.GetHeroes(_companions))
+                {
+                    bool noAging = ClanAgeProtection.IsNoAging(hero);
+                    bool noDeath = ClanAgeProtection.IsNoOldAgeDeath(hero);
+
+                    if (noAging || noDeath)
+                    {
+                        ActiveClanProtection.Add(
+                            new ClanProtectionRowVM(
+                                hero.Name.ToString(),
+                                noAging,
+                                noDeath));
+                    }
+                }
+
+                OnPropertyChanged(nameof(IsClanNoAging));
+                OnPropertyChanged(nameof(IsClanNoOldAgeDeath));
+                OnPropertyChanged(nameof(CanChangeClanAgeProtection));
+                OnPropertyChanged(nameof(CanChangeClanOldAgeProtection));
+                OnPropertyChanged(nameof(CanResetClanProtection));
+                OnPropertyChanged(nameof(ClanProtectionSummary));
+            }
+            finally
+            {
+                _refreshing = oldRefreshing;
+            }
+        }
+
+        public void ExecuteResetClanProtection()
+        {
+            if (!CanResetClanProtection)
+                return;
+
+            if (!ClanAgeProtection.ResetGroup(_companions))
+                ShowProtectionSaveWarning();
+
+            RefreshProtection();
+            RefreshHeroValues();
+        }
+
+        private static void ShowProtectionSaveWarning()
+        {
+            InformationManager.DisplayMessage(
+                new InformationMessage(
+                    "Не удалось сохранить индивидуальные настройки. " +
+                    "Проверьте журнал мода."));
+        }
+
         private void RefreshHeroes()
         {
             if (_refreshing)
@@ -167,6 +296,7 @@ namespace CrownCheatV2.UI.Components
             OnPropertyChanged(nameof(HasSelectedHero));
 
             RefreshHeroValues();
+            RefreshProtection();
 
             TargetAgeText = SelectedHero == null
                 ? ""
@@ -192,7 +322,13 @@ namespace CrownCheatV2.UI.Components
 
             Hero hero = SelectedHero;
 
+            CampaignTime previousBirthday =
+                hero == null ? CampaignTime.Now : hero.BirthDay;
+
             ClanHeroAction.SetAge(hero, _companions, age);
+
+            if (hero != null && hero.BirthDay != previousBirthday)
+                ClanAgeProtection.RecaptureAge(hero);
 
             if (!ClanHeroAction.IsEligible(hero, _companions))
                 RefreshHeroes();
@@ -223,6 +359,26 @@ namespace CrownCheatV2.UI.Components
             else
                 RefreshHeroValues();
         }
+    }
+
+    public sealed class ClanProtectionRowVM : ViewModel
+    {
+        public ClanProtectionRowVM(
+            string name,
+            bool noAging,
+            bool noDeath)
+        {
+            Name = name;
+            ProtectionText = noAging && noDeath
+                ? "Оба чита"
+                : noAging ? "Без старения" : "Без смерти от старости";
+        }
+
+        [DataSourceProperty]
+        public string Name { get; }
+
+        [DataSourceProperty]
+        public string ProtectionText { get; }
     }
 
     public sealed class ClanHeroOptionVM : ViewModel

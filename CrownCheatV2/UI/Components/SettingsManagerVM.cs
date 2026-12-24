@@ -3,16 +3,13 @@ using System.Linq;
 
 using CrownCheatV2.Core;
 using CrownCheatV2.Settings;
+using CrownCheatV2.Logic.Behaviors;
 using CrownCheatV2.UI.ViewModels;
 
 using TaleWorlds.Library;
 
 namespace CrownCheatV2.UI.Components
 {
-    // ==========================================
-    // СТРОКА СЧЁТЧИКА ВКЛАДКИ
-    // ==========================================
-
     public sealed class SettingsCountVM : ViewModel
     {
         private string _countText;
@@ -57,10 +54,6 @@ namespace CrownCheatV2.UI.Components
         }
     }
 
-    // ==========================================
-    // УПРАВЛЕНИЕ НАСТРОЙКАМИ
-    // ==========================================
-
     public sealed class SettingsManagerVM : ItemVM
     {
         private string _totalCountText;
@@ -73,10 +66,6 @@ namespace CrownCheatV2.UI.Components
         private bool _isConfirming;
 
         internal event Action ActiveConfigurationChanged;
-
-        // ======================================
-        // КОНСТРУКТОР
-        // ======================================
 
         public SettingsManagerVM()
         {
@@ -121,16 +110,8 @@ namespace CrownCheatV2.UI.Components
             RefreshCounts();
         }
 
-        // ======================================
-        // ТИП ЭЛЕМЕНТА
-        // ======================================
-
         [DataSourceProperty]
         public override bool IsSettingsManager => true;
-
-        // ======================================
-        // СПИСОК ВКЛАДОК
-        // ======================================
 
         [DataSourceProperty]
         public MBBindingList<SettingsCountVM> CheatCounts
@@ -138,17 +119,9 @@ namespace CrownCheatV2.UI.Components
             get;
         }
 
-        // ======================================
-        // ТЕКУЩАЯ КОНФИГУРАЦИЯ
-        // ======================================
-
         [DataSourceProperty]
         public string ActiveConfigurationText =>
             _activeConfigurationText;
-
-        // ======================================
-        // ОБЩИЕ СЧЁТЧИКИ
-        // ======================================
 
         [DataSourceProperty]
         public string TotalCountText =>
@@ -158,10 +131,6 @@ namespace CrownCheatV2.UI.Components
         public string BreakdownText =>
             _breakdownText;
 
-        // ======================================
-        // НЕДОСТУПНЫЕ ЧИТЫ
-        // ======================================
-
         [DataSourceProperty]
         public bool HasUnavailable =>
             _hasUnavailable;
@@ -169,10 +138,6 @@ namespace CrownCheatV2.UI.Components
         [DataSourceProperty]
         public string UnavailableText =>
             _unavailableText;
-
-        // ======================================
-        // ПОДТВЕРЖДЕНИЕ СБРОСА
-        // ======================================
 
         [DataSourceProperty]
         public bool IsConfirming =>
@@ -182,10 +147,6 @@ namespace CrownCheatV2.UI.Components
         public bool ShowResetButton =>
             !_isConfirming;
 
-        // ======================================
-        // СООБЩЕНИЕ О РЕЗУЛЬТАТЕ
-        // ======================================
-
         [DataSourceProperty]
         public string StatusText =>
             _statusText;
@@ -194,10 +155,6 @@ namespace CrownCheatV2.UI.Components
         public bool HasStatus =>
             !string.IsNullOrEmpty(
                 _statusText);
-
-        // ======================================
-        // ОБНОВЛЕНИЕ СЧЁТЧИКОВ
-        // ======================================
 
         internal void RefreshCounts()
         {
@@ -222,9 +179,15 @@ namespace CrownCheatV2.UI.Components
             int activeSliders = active.Count(
                 definition => definition.IsSlider);
 
+            int clanActive = ClanAgeProtection.ActiveCount;
+            int clanTotal = ClanAgeProtection.TotalCount;
+
+            totalToggles += clanTotal;
+            activeToggles += clanActive;
+
             _totalCountText =
-                active.Count + " / " +
-                definitions.Count;
+                (active.Count + clanActive) + " / " +
+                (definitions.Count + clanTotal);
 
             _breakdownText =
                 "Галочки: " +
@@ -244,17 +207,21 @@ namespace CrownCheatV2.UI.Components
                     definition =>
                         definition.Tab == row.TabId);
 
+                if (row.TabId == CheatTabId.Clan)
+                {
+                    enabled += clanActive;
+                    total += clanTotal;
+                }
+
                 row.SetCounts(
                     enabled,
                     total);
             }
 
-            // Включённые, но недоступные
-            // или частично подключённые читы.
-
             int unavailable = active.Count(
                 definition =>
-                    !definition.IsAvailable);
+                    !definition.IsAvailable) +
+                    ClanAgeProtection.UnavailableCount;
 
             _hasUnavailable = unavailable > 0;
 
@@ -277,17 +244,14 @@ namespace CrownCheatV2.UI.Components
             RefreshActiveConfiguration();
         }
 
-        // ======================================
-        // ОБНОВЛЕНИЕ ТЕКУЩЕЙ КОНФИГУРАЦИИ
-        // ======================================
-
         private void RefreshActiveConfiguration()
         {
             try
             {
                 _activeConfigurationText =
-                    CheatProfileStorage
-                        .GetCurrentConfigurationName();
+                    ClanAgeProtection.ActiveCount > 0
+                        ? "Изменённая"
+                        : CheatProfileStorage.GetCurrentConfigurationName();
             }
             catch (Exception ex)
             {
@@ -302,15 +266,8 @@ namespace CrownCheatV2.UI.Components
             OnPropertyChanged(
                 nameof(ActiveConfigurationText));
 
-            // Уведомляем блок конфигураций
-            // об изменении текущего состояния.
-
             ActiveConfigurationChanged?.Invoke();
         }
-
-        // ======================================
-        // СОСТОЯНИЕ ПОДТВЕРЖДЕНИЯ
-        // ======================================
 
         private void SetConfirmation(bool value)
         {
@@ -326,10 +283,6 @@ namespace CrownCheatV2.UI.Components
                 nameof(ShowResetButton));
         }
 
-        // ======================================
-        // ОБНОВЛЕНИЕ СООБЩЕНИЯ
-        // ======================================
-
         private void SetStatus(string text)
         {
             _statusText = text;
@@ -341,10 +294,6 @@ namespace CrownCheatV2.UI.Components
                 nameof(HasStatus));
         }
 
-        // ======================================
-        // ЗАПРОС СБРОСА
-        // ======================================
-
         public void ExecuteReset()
         {
             SetStatus(null);
@@ -352,18 +301,10 @@ namespace CrownCheatV2.UI.Components
             SetConfirmation(true);
         }
 
-        // ======================================
-        // ОТМЕНА СБРОСА
-        // ======================================
-
         public void ExecuteCancelReset()
         {
             SetConfirmation(false);
         }
-
-        // ======================================
-        // ПОДТВЕРЖДЕНИЕ СБРОСА
-        // ======================================
 
         public void ExecuteConfirmReset()
         {
@@ -374,8 +315,9 @@ namespace CrownCheatV2.UI.Components
 
             try
             {
-                bool saved =
-                    CheatSettings.ResetAll();
+                bool clanSaved = ClanAgeProtection.ResetAll();
+                bool globalSaved = CheatSettings.ResetAll();
+                bool saved = clanSaved && globalSaved;
 
                 RefreshCounts();
 

@@ -152,6 +152,7 @@
     <Compile Include="Logic\Behaviors\BattleLootBehavior.cs" />
     <Compile Include="Logic\Behaviors\BattleLootMissionBehavior.cs" />
     <Compile Include="Logic\Behaviors\BattlePartyProtectionBehavior.cs" />
+    <Compile Include="Logic\Behaviors\ClanAgeProtection.cs" />
     <Compile Include="Logic\Behaviors\PlayerAgeBehavior.cs" />
     <Compile Include="Logic\Patches\Battle\BattleBlockPenetrationPatch.cs" />
     <Compile Include="Logic\Patches\Battle\BattleCleavePatch.cs" />
