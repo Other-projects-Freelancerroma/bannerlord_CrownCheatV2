@@ -611,6 +611,7 @@ namespace CrownCheatV2.Core
                    IsBattleInfiniteAmmoAvailable &&
                    IsBattleSiegeAmmoAvailable &&
                    IsBattleStealthAvailable &&
+                   IsNavalCampaignShipInvulnerabilityAvailable &&
                    IsNavalShipInvulnerabilityAvailable &&
                    IsNavalShipRamOneHitAvailable &&
                    IsNavalShipWeaponOneHitAvailable &&
@@ -808,6 +809,7 @@ namespace CrownCheatV2.Core
             IsBattleSiegeAmmoAvailable = false;
             IsBattleStealthAvailable = false;
 
+            IsNavalCampaignShipInvulnerabilityAvailable = false;
             IsNavalShipInvulnerabilityAvailable = false;
             IsNavalShipRamOneHitAvailable = false;
             IsNavalShipWeaponOneHitAvailable = false;

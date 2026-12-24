@@ -4,6 +4,9 @@ namespace CrownCheatV2.Core
 {
     internal static partial class PatchManager
     {
+        private const string NavalCampaignShipInvulnerabilityHarmonyId =
+            "CrownCheatV2.Naval.CampaignShipInvulnerability";
+
         private const string NavalShipInvulnerabilityHarmonyId =
             "CrownCheatV2.Naval.ShipInvulnerability";
 
@@ -31,6 +34,12 @@ namespace CrownCheatV2.Core
         // ==========================================
         // ДОСТУПНОСТЬ МОРСКИХ ЧИТОВ
         // ==========================================
+
+        public static bool IsNavalCampaignShipInvulnerabilityAvailable
+        {
+            get;
+            private set;
+        }
 
         public static bool IsNavalShipInvulnerabilityAvailable
         {
@@ -86,6 +95,11 @@ namespace CrownCheatV2.Core
 
         private static void InstallNavalPatches()
         {
+            IsNavalCampaignShipInvulnerabilityAvailable =
+                InstallGroup(
+                    NavalCampaignShipInvulnerabilityHarmonyId,
+                    NavalCampaignShipInvulnerabilityPatch.Install);
+
             IsNavalShipInvulnerabilityAvailable =
                 InstallGroup(
                     NavalShipInvulnerabilityHarmonyId,

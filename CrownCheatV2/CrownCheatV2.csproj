@@ -189,6 +189,7 @@
     <Compile Include="Logic\Patches\Kingdom\KingdomActionCostsPatch.cs" />
     <Compile Include="Logic\Patches\Kingdom\KingdomAffordabilityPatch.cs" />
     <Compile Include="Logic\Patches\Naval\NavalAllUpgradePiecesPatch.cs" />
+    <Compile Include="Logic\Patches\Naval\NavalCampaignShipInvulnerabilityPatch.cs" />
     <Compile Include="Logic\Patches\Naval\NavalPlayerControl.cs" />
     <Compile Include="Logic\Patches\Naval\NavalShipHandlingPatch.cs" />
     <Compile Include="Logic\Patches\Naval\NavalShipInvulnerabilityPatch.cs" />

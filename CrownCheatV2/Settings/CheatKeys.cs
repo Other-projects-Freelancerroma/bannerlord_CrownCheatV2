@@ -177,6 +177,9 @@
         // ФЛОТ
         // ==========================================
 
+        public const string NavalCampaignShipInvulnerability =
+            "Naval_CampaignShipInvulnerability";
+
         public const string NavalShipInvulnerability =
             "Naval_ShipInvulnerability";
 

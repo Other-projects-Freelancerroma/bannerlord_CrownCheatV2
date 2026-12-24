@@ -267,6 +267,11 @@ namespace CrownCheatV2.Settings
 
                     // Naval
 
+                    Toggle(CheatKeys.NavalCampaignShipInvulnerability,
+                        "Неуязвимость флота в путешествии",
+                        CheatTabId.Naval,
+                        () => PatchManager.IsNavalCampaignShipInvulnerabilityAvailable),
+
                     Toggle(CheatKeys.NavalShipInvulnerability,
                         "Неуязвимость личного флота",
                         CheatTabId.Naval,
