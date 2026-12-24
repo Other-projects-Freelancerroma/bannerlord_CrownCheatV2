@@ -84,6 +84,9 @@ namespace CrownCheatV2.Core
         private const string ClanVillageProtectionHarmonyId =
             "CrownCheatV2.Clan.VillageProtection";
 
+        private const string PartyWageHarmonyId =
+            "CrownCheatV2.Party.Wage";
+
         private const string PartyMoraleProtectionHarmonyId =
             "CrownCheatV2.Party.MoraleProtection";
 
@@ -212,6 +215,8 @@ namespace CrownCheatV2.Core
         public static bool IsClanVillageProtectionAvailable { get; private set; }
 
         // Party
+
+        public static bool IsPartyWageAvailable { get; private set; }
 
         public static bool IsPartyMoraleProtectionAvailable { get; private set; }
 
@@ -505,6 +510,12 @@ namespace CrownCheatV2.Core
 
         private static void InstallPartyPatches()
         {
+            // До загрузки кампании, чтобы финансовые методы
+            // не успели скомпилироваться со старым расчётом.
+            IsPartyWageAvailable = InstallGroup(
+                PartyWageHarmonyId,
+                PartyWagePatch.Install);
+
             IsPartyFoodConsumptionAvailable = InstallGroup(
                 PartyFoodConsumptionHarmonyId,
                 PartyFoodConsumptionPatch.Install);
@@ -595,6 +606,7 @@ namespace CrownCheatV2.Core
                    IsSettlementTaxAvailable &&
                    IsClanPartyProtectionAvailable &&
                    IsClanVillageProtectionAvailable &&
+                   IsPartyWageAvailable &&
                    IsPartyFoodConsumptionAvailable &&
                    IsPartySiegeConstructionAvailable &&
                    IsPartyEscapeLossesAvailable &&
@@ -790,6 +802,7 @@ namespace CrownCheatV2.Core
             IsClanPartyProtectionAvailable = false;
             IsClanVillageProtectionAvailable = false;
 
+            IsPartyWageAvailable = false;
             IsPartyFoodConsumptionAvailable = false;
             IsPartySiegeConstructionAvailable = false;
             IsPartyEscapeLossesAvailable = false;
