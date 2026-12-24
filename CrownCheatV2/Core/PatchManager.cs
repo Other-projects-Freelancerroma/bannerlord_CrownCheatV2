@@ -96,6 +96,9 @@ namespace CrownCheatV2.Core
         private const string PartyRecruitmentHarmonyId =
             "CrownCheatV2.Party.Recruitment";
 
+        private const string PartyPrisonerEscapeHarmonyId =
+            "CrownCheatV2.Party.PrisonerEscape";
+
         private const string PartyAutoBattleHarmonyId =
             "CrownCheatV2.Party.AutoBattle";
 
@@ -214,6 +217,8 @@ namespace CrownCheatV2.Core
         public static bool IsPartyEscapeLossesAvailable { get; private set; }
 
         public static bool IsPartyRecruitmentAvailable { get; private set; }
+
+        public static bool IsPartyPrisonerEscapeAvailable { get; private set; }
 
         public static bool IsPartyAutoBattleAvailable { get; private set; }
 
@@ -505,6 +510,10 @@ namespace CrownCheatV2.Core
                 PartyRecruitmentHarmonyId,
                 PartyRecruitmentPatch.Install);
 
+            IsPartyPrisonerEscapeAvailable = InstallGroup(
+                PartyPrisonerEscapeHarmonyId,
+                PartyPrisonerEscapePatch.Install);
+
             IsPartyAutoBattleAvailable = InstallGroup(
                 PartyAutoBattleHarmonyId,
                 PartyAutoBattlePatch.Install);
@@ -579,6 +588,7 @@ namespace CrownCheatV2.Core
                    IsPartySiegeConstructionAvailable &&
                    IsPartyEscapeLossesAvailable &&
                    IsPartyRecruitmentAvailable &&
+                   IsPartyPrisonerEscapeAvailable &&
                    IsPartyAutoBattleAvailable &&
                    IsPartyHideoutAvailable &&
                    IsMapTeleportAvailable &&
@@ -771,6 +781,7 @@ namespace CrownCheatV2.Core
             IsPartySiegeConstructionAvailable = false;
             IsPartyEscapeLossesAvailable = false;
             IsPartyRecruitmentAvailable = false;
+            IsPartyPrisonerEscapeAvailable = false;
             IsPartyAutoBattleAvailable = false;
             IsPartyHideoutAvailable = false;
 

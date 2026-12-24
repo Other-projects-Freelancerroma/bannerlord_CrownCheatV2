@@ -63,6 +63,11 @@ namespace CrownCheatV2.Settings
                         CheatTabId.Party,
                         () => PatchManager.IsPartyRecruitmentAvailable),
 
+                    Toggle(CheatKeys.PartyNoPrisonerEscape,
+                        "Пленники не сбегают",
+                        CheatTabId.Party,
+                        () => PatchManager.IsPartyPrisonerEscapeAvailable),
+
                     Toggle(CheatKeys.PartyAlwaysWinAutoBattle,
                         "Всегда побеждать в автобитве",
                         CheatTabId.Party,

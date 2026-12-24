@@ -46,6 +46,9 @@
         public const string PartyAllRecruitSlots =
             "Party_AllRecruitSlots";
 
+        public const string PartyNoPrisonerEscape =
+            "Party_NoPrisonerEscape";
+
         public const string PartyAlwaysWinAutoBattle =
             "Party_AlwaysWinAutoBattle";
 
