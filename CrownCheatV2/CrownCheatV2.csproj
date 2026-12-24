@@ -153,6 +153,7 @@
     <Compile Include="Logic\Actions\PartyWoundAction.cs" />
     <Compile Include="Logic\Actions\PersonalGarrisonAction.cs" />
     <Compile Include="Logic\Actions\PersonalStashAction.cs" />
+    <Compile Include="Logic\Actions\PrisonerPersuasionAction.cs" />
     <Compile Include="Logic\Actions\SettlementTransferAction.cs" />
     <Compile Include="Logic\Actions\ShipRecruitAction.cs" />
     <Compile Include="Logic\Actions\ShipRepairAction.cs" />
@@ -242,6 +243,7 @@
     <Compile Include="UI\Components\PersonalGarrisonVM.cs" />
     <Compile Include="UI\Components\PersonalStashVM.cs" />
     <Compile Include="UI\Components\PlayerIllnessOptionVM.cs" />
+    <Compile Include="UI\Components\PrisonerPersuasionVM.cs" />
     <Compile Include="UI\Components\SettingsManagerVM.cs" />
     <Compile Include="UI\Components\SettlementTransferVM.cs" />
     <Compile Include="UI\Components\ShipRecruiterVM.cs" />
