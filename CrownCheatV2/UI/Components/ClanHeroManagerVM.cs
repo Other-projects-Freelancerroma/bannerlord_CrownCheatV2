@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Linq;
 
 using CrownCheatV2.Logic.Actions;
 using CrownCheatV2.Core;
@@ -16,6 +17,7 @@ namespace CrownCheatV2.UI.Components
         private readonly bool _companions;
         private int _selectedCompanionIndex = -1;
         private bool _refreshing;
+        private bool _showSkills;
         private string _targetAgeText = "";
         private string _relationInputText = "10";
 
@@ -28,6 +30,23 @@ namespace CrownCheatV2.UI.Components
 
             ActiveClanProtection =
                 new MBBindingList<ClanProtectionRowVM>();
+
+            DevelopmentItems = new MBBindingList<ItemVM>();
+            SkillRows = new MBBindingList<ClanSkillRowVM>();
+
+            DevelopmentItems.Add(new CharacterPointsVM(
+                "Очки атрибутов", amount =>
+                    CharacterPointsAction.AddAttributePoints(SelectedHero, amount)));
+
+            DevelopmentItems.Add(new CharacterPointsVM(
+                "Очки фокуса", amount =>
+                    CharacterPointsAction.AddFocusPoints(SelectedHero, amount)));
+
+            DevelopmentItems.Add(new ClanSkillLevelVM(
+                () => SelectedHero, RefreshSkillRows));
+
+            DevelopmentItems.Add(new SkillPerkResetVM(() => SelectedHero));
+            DevelopmentItems.Add(new PairedPerksVM(() => SelectedHero));
 
             RefreshHeroes();
         }
@@ -246,6 +265,68 @@ namespace CrownCheatV2.UI.Components
                     "Проверьте журнал мода."));
         }
 
+        [DataSourceProperty]
+        public MBBindingList<ItemVM> DevelopmentItems { get; }
+
+        [DataSourceProperty]
+        public MBBindingList<ClanSkillRowVM> SkillRows { get; }
+
+        [DataSourceProperty]
+        public bool ShowSkills => _showSkills && HasSelectedHero;
+
+        [DataSourceProperty]
+        public string SkillListButtonText =>
+            _showSkills ? "Скрыть" : "Показать";
+
+        [DataSourceProperty]
+        public bool CanDevelopSelectedHero =>
+            HeroDevelopmentAction.CanDevelop(SelectedHero) &&
+            ClanHeroAction.IsEligible(SelectedHero, _companions);
+
+        public void ExecuteToggleSkills()
+        {
+            if (!HasSelectedHero)
+                return;
+
+            _showSkills = !_showSkills;
+            RefreshSkillRows();
+
+            OnPropertyChanged(nameof(ShowSkills));
+            OnPropertyChanged(nameof(SkillListButtonText));
+        }
+
+        private void RefreshSkillRows()
+        {
+            SkillRows.Clear();
+
+            Hero hero = SelectedHero;
+
+            if (!ShowSkills || hero == null || Game.Current == null)
+                return;
+
+            var groups = Game.Current.ObjectManager
+                .GetObjectTypeList<SkillObject>()
+                .Where(skill => skill != null && skill.Name != null)
+                .GroupBy(skill =>
+                    skill.Attributes?.FirstOrDefault()?.Name?.ToString() ??
+                    "Прочие навыки");
+
+            foreach (var group in groups)
+            {
+                bool first = true;
+
+                foreach (SkillObject skill in group)
+                {
+                    SkillRows.Add(new ClanSkillRowVM(
+                        first ? group.Key : "",
+                        skill.Name.ToString(),
+                        hero.GetSkillValue(skill)));
+
+                    first = false;
+                }
+            }
+        }
+
         private void RefreshHeroes()
         {
             if (_refreshing)
@@ -297,6 +378,10 @@ namespace CrownCheatV2.UI.Components
 
             RefreshHeroValues();
             RefreshProtection();
+
+            OnPropertyChanged(nameof(CanDevelopSelectedHero));
+            OnPropertyChanged(nameof(ShowSkills));
+            RefreshSkillRows();
 
             TargetAgeText = SelectedHero == null
                 ? ""

@@ -8,21 +8,30 @@ namespace CrownCheatV2.Logic.Actions
 
         internal static string AddAttributePoints(int amount)
         {
-            return AddPoints(amount, true);
+            return AddAttributePoints(Hero.MainHero, amount);
         }
 
         internal static string AddFocusPoints(int amount)
         {
-            return AddPoints(amount, false);
+            return AddFocusPoints(Hero.MainHero, amount);
+        }
+
+        internal static string AddAttributePoints(Hero hero, int amount)
+        {
+            return AddPoints(hero, amount, true);
+        }
+
+        internal static string AddFocusPoints(Hero hero, int amount)
+        {
+            return AddPoints(hero, amount, false);
         }
 
         private static string AddPoints(
+            Hero hero,
             int amount,
             bool isAttribute)
         {
-            if (Campaign.Current == null ||
-                Hero.MainHero == null ||
-                Hero.MainHero.HeroDeveloper == null)
+            if (!HeroDevelopmentAction.CanDevelop(hero))
             {
                 return "Развитие персонажа недоступно.";
             }
@@ -32,7 +41,7 @@ namespace CrownCheatV2.Logic.Actions
                 return "Введите положительное количество очков.";
             }
 
-            var developer = Hero.MainHero.HeroDeveloper;
+            var developer = hero.HeroDeveloper;
 
             int currentPoints = isAttribute
                 ? developer.UnspentAttributePoints
@@ -53,7 +62,7 @@ namespace CrownCheatV2.Logic.Actions
                     (int)newPoints;
 
                 return
-                    $"Добавлено очков характеристик: {amount}. " +
+                    $"Добавлено очков атрибутов: {amount}. " +
                     $"Доступно: {newPoints}.";
             }
 

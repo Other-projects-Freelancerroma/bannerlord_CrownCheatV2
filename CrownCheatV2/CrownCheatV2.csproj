@@ -138,6 +138,7 @@
     <Compile Include="Logic\Actions\CompanionRecruitAction.cs" />
     <Compile Include="Logic\Actions\CrimeRatingResetAction.cs" />
     <Compile Include="Logic\Actions\FigureheadUnlockAction.cs" />
+    <Compile Include="Logic\Actions\HeroDevelopmentAction.cs" />
     <Compile Include="Logic\Actions\ItemCatalogAction.cs" />
     <Compile Include="Logic\Actions\LordRelationAction.cs" />
     <Compile Include="Logic\Actions\PairedPerksAction.cs" />
@@ -213,6 +214,7 @@
     <Compile Include="UI\Components\CheatControlBuilder.cs" />
     <Compile Include="UI\Components\CheatProfilesVM.cs" />
     <Compile Include="UI\Components\ClanHeroManagerVM.cs" />
+    <Compile Include="UI\Components\ClanSkillLevelVM.cs" />
     <Compile Include="UI\Components\CrimeManagerVM.cs" />
     <Compile Include="UI\Components\DropdownLayout.cs" />
     <Compile Include="UI\Components\DropdownVM.cs" />

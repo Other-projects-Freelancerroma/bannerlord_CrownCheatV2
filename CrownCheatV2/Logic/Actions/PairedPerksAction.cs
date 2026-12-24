@@ -12,9 +12,13 @@ namespace CrownCheatV2.Logic.Actions
             SkillObject selectedSkill,
             bool allSkills)
         {
-            if (Campaign.Current == null ||
-                Hero.MainHero == null ||
-                Hero.MainHero.HeroDeveloper == null)
+            return LearnPairedPerks(Hero.MainHero, selectedSkill, allSkills);
+        }
+
+        internal static string LearnPairedPerks(
+            Hero hero, SkillObject selectedSkill, bool allSkills)
+        {
+            if (!HeroDevelopmentAction.CanDevelop(hero))
             {
                 return "Изучение умений недоступно.";
             }
@@ -23,8 +27,6 @@ namespace CrownCheatV2.Logic.Actions
             {
                 return "Выберите навык.";
             }
-
-            Hero hero = Hero.MainHero;
 
             var developer = hero.HeroDeveloper;
 
