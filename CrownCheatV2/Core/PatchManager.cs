@@ -84,6 +84,9 @@ namespace CrownCheatV2.Core
         private const string ClanVillageProtectionHarmonyId =
             "CrownCheatV2.Clan.VillageProtection";
 
+        private const string PartyMoraleProtectionHarmonyId =
+            "CrownCheatV2.Party.MoraleProtection";
+
         private const string PartyFoodConsumptionHarmonyId =
             "CrownCheatV2.Party.FoodConsumption";
 
@@ -209,6 +212,8 @@ namespace CrownCheatV2.Core
         public static bool IsClanVillageProtectionAvailable { get; private set; }
 
         // Party
+
+        public static bool IsPartyMoraleProtectionAvailable { get; private set; }
 
         public static bool IsPartyFoodConsumptionAvailable { get; private set; }
 
@@ -355,6 +360,12 @@ namespace CrownCheatV2.Core
                 InstallBattlePatches();
 
                 InstallNavalPatches();
+
+                // Мораль использует модели War Sails.
+                // Регистрируем защиту вместе с отложенными патчами.
+                IsPartyMoraleProtectionAvailable = InstallGroup(
+                    PartyMoraleProtectionHarmonyId,
+                    PartyMoraleProtectionPatch.Install);
 
                 // Энциклопедия использует игровые
                 // интерфейсные классы и тексты.
@@ -611,6 +622,7 @@ namespace CrownCheatV2.Core
                    IsBattleInfiniteAmmoAvailable &&
                    IsBattleSiegeAmmoAvailable &&
                    IsBattleStealthAvailable &&
+                   IsPartyMoraleProtectionAvailable &&
                    IsNavalCampaignShipInvulnerabilityAvailable &&
                    IsNavalShipInvulnerabilityAvailable &&
                    IsNavalShipRamOneHitAvailable &&
@@ -809,6 +821,7 @@ namespace CrownCheatV2.Core
             IsBattleSiegeAmmoAvailable = false;
             IsBattleStealthAvailable = false;
 
+            IsPartyMoraleProtectionAvailable = false;
             IsNavalCampaignShipInvulnerabilityAvailable = false;
             IsNavalShipInvulnerabilityAvailable = false;
             IsNavalShipRamOneHitAvailable = false;

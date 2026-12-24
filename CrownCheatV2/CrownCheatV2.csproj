@@ -166,6 +166,7 @@
     <Compile Include="Logic\Behaviors\BattleLootMissionBehavior.cs" />
     <Compile Include="Logic\Behaviors\BattlePartyProtectionBehavior.cs" />
     <Compile Include="Logic\Behaviors\ClanAgeProtection.cs" />
+    <Compile Include="Logic\Behaviors\PartyMoraleProtectionBehavior.cs" />
     <Compile Include="Logic\Behaviors\PersonalGarrisonBehavior.cs" />
     <Compile Include="Logic\Behaviors\PersonalShipReserveBehavior.cs" />
     <Compile Include="Logic\Behaviors\PersonalStashBehavior.cs" />
@@ -201,6 +202,7 @@
     <Compile Include="Logic\Patches\Party\PartyEscapeLossesPatch.cs" />
     <Compile Include="Logic\Patches\Party\PartyFoodConsumptionPatch.cs" />
     <Compile Include="Logic\Patches\Party\PartyHideoutPatch.cs" />
+    <Compile Include="Logic\Patches\Party\PartyMoraleProtectionPatch.cs" />
     <Compile Include="Logic\Patches\Party\PartyPrisonerEscapePatch.cs" />
     <Compile Include="Logic\Patches\Party\PartyRecruitmentPatch.cs" />
     <Compile Include="Logic\Patches\Party\PartySiegeConstructionPatch.cs" />

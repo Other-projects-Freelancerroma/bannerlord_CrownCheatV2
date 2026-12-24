@@ -48,6 +48,11 @@ namespace CrownCheatV2.Settings
                         CheatTabId.Party,
                         () => PatchManager.IsPartyFoodConsumptionAvailable),
 
+                    Toggle(CheatKeys.PartyNoMoraleLoss,
+                        "Без снижения морали",
+                        CheatTabId.Party,
+                        () => PatchManager.IsPartyMoraleProtectionAvailable),
+
                     Toggle(CheatKeys.PartyInstantSiegeEngines,
                         "Мгновенное строительство осадных орудий",
                         CheatTabId.Party,

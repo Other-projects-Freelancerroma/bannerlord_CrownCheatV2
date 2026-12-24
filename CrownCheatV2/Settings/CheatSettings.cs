@@ -385,6 +385,8 @@ namespace CrownCheatV2.Settings
         {
             Initialize();
 
+            bool moraleChanged = false;
+
             lock (SyncRoot)
             {
                 if (!CheatRegistry.TryGet(
@@ -427,6 +429,9 @@ namespace CrownCheatV2.Settings
 
                     nextSettings[key] = value;
 
+                    moraleChanged =
+                        key == CheatKeys.PartyNoMoraleLoss;
+
                     _snapshot =
                         new SettingsSnapshot(
                             nextSettings);
@@ -459,6 +464,11 @@ namespace CrownCheatV2.Settings
                     ScheduleSave(
                         SaveDelaySeconds);
                 }
+            }
+
+            if (moraleChanged)
+            {
+                PartyMoraleProtectionBehavior.GetCurrent()?.OnSettingChanged();
             }
         }
 
@@ -581,6 +591,14 @@ namespace CrownCheatV2.Settings
             SettingsSnapshot nextSnapshot =
                 new SettingsSnapshot(nextSettings);
 
+            bool oldNoMoraleLoss =
+                Get(CheatKeys.PartyNoMoraleLoss);
+
+            bool newNoMoraleLoss =
+                nextSnapshot.BooleanValues.TryGetValue(
+                    CheatKeys.PartyNoMoraleLoss,
+                    out bool moraleEnabled) && moraleEnabled;
+
             // ======================================
             // ОБРАБОТКА ЗАМОРОЗКИ ВОЗРАСТА
             // ======================================
@@ -641,6 +659,11 @@ namespace CrownCheatV2.Settings
                     ageBehavior != null)
                 {
                     ageBehavior.RefreshAge();
+                }
+
+                if (oldNoMoraleLoss != newNoMoraleLoss)
+                {
+                    PartyMoraleProtectionBehavior.GetCurrent()?.OnSettingChanged();
                 }
 
                 // Учитываем уже начавшуюся

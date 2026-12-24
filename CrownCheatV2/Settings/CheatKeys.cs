@@ -37,6 +37,9 @@
         public const string PartyNoFoodConsumption =
             "Party_NoFoodConsumption";
 
+        public const string PartyNoMoraleLoss =
+            "Party_NoMoraleLoss";
+
         public const string PartyInstantSiegeEngines =
             "Party_InstantSiegeEngines";
 

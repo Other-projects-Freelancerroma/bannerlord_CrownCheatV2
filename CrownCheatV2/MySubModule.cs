@@ -136,6 +136,12 @@ namespace CrownCheatV2
 
                 CheatLogger.Info(
                     "PersonalShipReserveBehavior зарегистрирован.");
+
+                campaignStarter.AddBehavior(
+                    new PartyMoraleProtectionBehavior());
+
+                CheatLogger.Info(
+                    "PartyMoraleProtectionBehavior зарегистрирован.");
             }
 
             CheatLogger.Info(
