@@ -11,20 +11,11 @@ namespace CrownCheatV2.UI.Tabs
             MBBindingList<ItemVM> items)
         {
             // ======================================
-            // ЧЛЕНЫ СЕМЬИ И СПУТНИКИ
+            // ЧЛЕНЫ КЛАНА
             // ======================================
 
-            items.Add(
-                new HeaderVM("Члены семьи"));
-
-            items.Add(
-                new ClanHeroManagerVM(false));
-
-            items.Add(
-                new HeaderVM("Спутники"));
-
-            items.Add(
-                new ClanHeroManagerVM(true));
+            items.Add(new HeaderVM("Члены клана"));
+            items.Add(new ClanHeroManagerVM());
 
             // ======================================
             // БЕЗОПАСНОСТЬ КЛАНА

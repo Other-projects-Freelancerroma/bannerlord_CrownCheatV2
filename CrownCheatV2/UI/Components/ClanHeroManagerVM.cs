@@ -1,38 +1,47 @@
 ﻿using System;
+using System.Collections.Generic;
 using System.Linq;
 
-using CrownCheatV2.Logic.Actions;
 using CrownCheatV2.Core;
+using CrownCheatV2.Logic.Actions;
 using CrownCheatV2.Logic.Behaviors;
-using TaleWorlds.CampaignSystem.GameState;
-using TaleWorlds.Core;
 
 using TaleWorlds.CampaignSystem;
+using TaleWorlds.CampaignSystem.GameState;
+using TaleWorlds.CampaignSystem.ViewModelCollection;
+using TaleWorlds.Core;
+using TaleWorlds.Core.ViewModelCollection.Information;
 using TaleWorlds.Library;
 
 namespace CrownCheatV2.UI.Components
 {
     public sealed class ClanHeroManagerVM : ItemVM
     {
-        private readonly bool _companions;
+        private const int AllHeroes = 0;
+        private const int Family = 1;
+        private const int Companions = 2;
+
+        private int _categoryIndex;
         private int _selectedCompanionIndex = -1;
         private bool _refreshing;
-        private bool _showSkills;
+
         private string _targetAgeText = "";
         private string _relationInputText = "10";
 
-        public ClanHeroManagerVM(bool companions)
+        private readonly ClanSkillHintVM _skillHint;
+
+        public ClanHeroManagerVM()
         {
-            _companions = companions;
+            CategoryOptions = new MBBindingList<DropdownOptionVM>();
+            CategoryOptions.Add(new DropdownOptionVM("Все персонажи"));
+            CategoryOptions.Add(new DropdownOptionVM("Члены семьи"));
+            CategoryOptions.Add(new DropdownOptionVM("Спутники"));
 
-            CompanionOptions =
-                new MBBindingList<ClanHeroOptionVM>();
-
-            ActiveClanProtection =
-                new MBBindingList<ClanProtectionRowVM>();
-
+            CompanionOptions = new MBBindingList<ClanHeroOptionVM>();
+            ActiveClanProtection = new MBBindingList<ClanProtectionRowVM>();
             DevelopmentItems = new MBBindingList<ItemVM>();
-            SkillRows = new MBBindingList<ClanSkillRowVM>();
+
+            _skillHint = new ClanSkillHintVM(() => SelectedHero);
 
             DevelopmentItems.Add(new CharacterPointsVM(
                 "Очки атрибутов", amount =>
@@ -42,8 +51,10 @@ namespace CrownCheatV2.UI.Components
                 "Очки фокуса", amount =>
                     CharacterPointsAction.AddFocusPoints(SelectedHero, amount)));
 
+            DevelopmentItems.Add(_skillHint);
+
             DevelopmentItems.Add(new ClanSkillLevelVM(
-                () => SelectedHero, RefreshSkillRows));
+                () => SelectedHero, _skillHint.ExecuteEndHint));
 
             DevelopmentItems.Add(new SkillPerkResetVM(() => SelectedHero));
             DevelopmentItems.Add(new PairedPerksVM(() => SelectedHero));
@@ -55,8 +66,67 @@ namespace CrownCheatV2.UI.Components
         public override bool IsCompanionAgeManager => true;
 
         [DataSourceProperty]
-        public override string SelectorLabel =>
-            _companions ? "Спутник" : "Член семьи";
+        public override string SelectorLabel => "Персонаж";
+
+        [DataSourceProperty]
+        public MBBindingList<DropdownOptionVM> CategoryOptions { get; }
+
+        [DataSourceProperty]
+        public int CategoryIndex
+        {
+            get => _categoryIndex;
+            set
+            {
+                if (_refreshing || value < AllHeroes ||
+                    value > Companions || value == _categoryIndex)
+                    return;
+
+                _skillHint.ExecuteEndHint();
+                _categoryIndex = value;
+
+                OnPropertyChanged(nameof(CategoryIndex));
+                OnPropertyChanged(nameof(CategoryName));
+
+                RefreshHeroes();
+            }
+        }
+
+        [DataSourceProperty]
+        public string CategoryName => CategoryOptions[_categoryIndex].Name;
+
+        [DataSourceProperty]
+        public float CategoryDropdownHeight =>
+            DropdownLayout.GetHeight(CategoryOptions.Count);
+
+        private IEnumerable<Hero> GetCategoryHeroes()
+        {
+            switch (_categoryIndex)
+            {
+                case Family:
+                    return ClanHeroAction.GetHeroes(false);
+
+                case Companions:
+                    return ClanHeroAction.GetHeroes(true);
+
+                default:
+                    return ClanHeroAction.GetHeroes(false)
+                        .Concat(ClanHeroAction.GetHeroes(true))
+                        .Distinct()
+                        .OrderBy(hero => hero.Name.ToString())
+                        .ThenBy(hero => hero.StringId);
+            }
+        }
+
+        private static bool IsCompanion(Hero hero)
+        {
+            return ClanHeroAction.IsEligible(hero, true);
+        }
+
+        private static bool IsEligible(Hero hero)
+        {
+            return ClanHeroAction.IsEligible(hero, true) ||
+                   ClanHeroAction.IsEligible(hero, false);
+        }
 
         [DataSourceProperty]
         public MBBindingList<ClanHeroOptionVM> CompanionOptions { get; }
@@ -66,8 +136,8 @@ namespace CrownCheatV2.UI.Components
             DropdownLayout.GetHeight(CompanionOptions.Count);
 
         private Hero SelectedHero =>
-            _selectedCompanionIndex >= 0
-            && _selectedCompanionIndex < CompanionOptions.Count
+            _selectedCompanionIndex >= 0 &&
+            _selectedCompanionIndex < CompanionOptions.Count
                 ? CompanionOptions[_selectedCompanionIndex].Hero
                 : null;
 
@@ -80,23 +150,21 @@ namespace CrownCheatV2.UI.Components
             get => _selectedCompanionIndex;
             set
             {
-                if (_refreshing
-                    || value < 0
-                    || value >= CompanionOptions.Count
-                    || value == _selectedCompanionIndex)
-                {
+                if (_refreshing || value < 0 ||
+                    value >= CompanionOptions.Count ||
+                    value == _selectedCompanionIndex)
                     return;
-                }
 
+                _skillHint.ExecuteEndHint();
                 _selectedCompanionIndex = value;
+
                 RefreshSelection();
             }
         }
 
         [DataSourceProperty]
         public string SelectedCompanionName =>
-            SelectedHero?.Name.ToString()
-            ?? (_companions ? "Нет спутников" : "Нет членов семьи");
+            SelectedHero?.Name.ToString() ?? "Нет персонажей";
 
         [DataSourceProperty]
         public string TargetAgeText
@@ -140,12 +208,12 @@ namespace CrownCheatV2.UI.Components
         public string CurrentRelationText =>
             SelectedHero == null
                 ? ""
-                : "(Текущие: "
-                    + (int)SelectedHero.GetRelationWithPlayer() + ")";
+                : "(Текущие: " +
+                    (int)SelectedHero.GetRelationWithPlayer() + ")";
 
         [DataSourceProperty]
         public bool CanChangeClanAgeProtection =>
-            HasSelectedHero &&
+            IsEligible(SelectedHero) &&
             ClanAgeProtection.IsAvailable &&
             GameStateManager.Current?.ActiveState is MapState;
 
@@ -157,12 +225,14 @@ namespace CrownCheatV2.UI.Components
         [DataSourceProperty]
         public bool CanResetClanProtection =>
             ClanAgeProtection.IsAvailable &&
+            ActiveClanProtection.Count > 0 &&
             GameStateManager.Current?.ActiveState is MapState;
 
         [DataSourceProperty]
         public bool IsClanNoAging
         {
             get => ClanAgeProtection.IsNoAging(SelectedHero);
+
             set
             {
                 if (_refreshing || !CanChangeClanAgeProtection ||
@@ -181,6 +251,7 @@ namespace CrownCheatV2.UI.Components
         public bool IsClanNoOldAgeDeath
         {
             get => ClanAgeProtection.IsNoOldAgeDeath(SelectedHero);
+
             set
             {
                 if (_refreshing || !CanChangeClanOldAgeProtection ||
@@ -204,9 +275,7 @@ namespace CrownCheatV2.UI.Components
         public string ClanProtectionSummary =>
             !ClanAgeProtection.IsAvailable
                 ? "Индивидуальная защита недоступна"
-                : ActiveClanProtection.Count == 0
-                    ? "Активная защита: нет"
-                    : "Защищённые персонажи: " + ActiveClanProtection.Count;
+                : "Активная защита: " + ActiveClanProtection.Count;
 
         private void RefreshProtection()
         {
@@ -217,18 +286,21 @@ namespace CrownCheatV2.UI.Components
             {
                 ActiveClanProtection.Clear();
 
-                foreach (Hero hero in ClanHeroAction.GetHeroes(_companions))
+                foreach (Hero hero in GetCategoryHeroes())
                 {
                     bool noAging = ClanAgeProtection.IsNoAging(hero);
                     bool noDeath = ClanAgeProtection.IsNoOldAgeDeath(hero);
 
                     if (noAging || noDeath)
                     {
-                        ActiveClanProtection.Add(
-                            new ClanProtectionRowVM(
-                                hero.Name.ToString(),
-                                noAging,
-                                noDeath));
+                        string category = IsCompanion(hero)
+                            ? " (спутник)"
+                            : " (семья)";
+
+                        ActiveClanProtection.Add(new ClanProtectionRowVM(
+                            hero.Name.ToString() + category,
+                            noAging,
+                            noDeath));
                     }
                 }
 
@@ -250,7 +322,15 @@ namespace CrownCheatV2.UI.Components
             if (!CanResetClanProtection)
                 return;
 
-            if (!ClanAgeProtection.ResetGroup(_companions))
+            bool saved;
+
+            if (_categoryIndex == AllHeroes)
+                saved = ClanAgeProtection.ResetAll();
+            else
+                saved = ClanAgeProtection.ResetGroup(
+                    _categoryIndex == Companions);
+
+            if (!saved)
                 ShowProtectionSaveWarning();
 
             RefreshProtection();
@@ -259,73 +339,18 @@ namespace CrownCheatV2.UI.Components
 
         private static void ShowProtectionSaveWarning()
         {
-            InformationManager.DisplayMessage(
-                new InformationMessage(
-                    "Не удалось сохранить индивидуальные настройки. " +
-                    "Проверьте журнал мода."));
+            InformationManager.DisplayMessage(new InformationMessage(
+                "Не удалось сохранить индивидуальные настройки. " +
+                "Проверьте журнал мода."));
         }
 
         [DataSourceProperty]
         public MBBindingList<ItemVM> DevelopmentItems { get; }
 
         [DataSourceProperty]
-        public MBBindingList<ClanSkillRowVM> SkillRows { get; }
-
-        [DataSourceProperty]
-        public bool ShowSkills => _showSkills && HasSelectedHero;
-
-        [DataSourceProperty]
-        public string SkillListButtonText =>
-            _showSkills ? "Скрыть" : "Показать";
-
-        [DataSourceProperty]
         public bool CanDevelopSelectedHero =>
-            HeroDevelopmentAction.CanDevelop(SelectedHero) &&
-            ClanHeroAction.IsEligible(SelectedHero, _companions);
-
-        public void ExecuteToggleSkills()
-        {
-            if (!HasSelectedHero)
-                return;
-
-            _showSkills = !_showSkills;
-            RefreshSkillRows();
-
-            OnPropertyChanged(nameof(ShowSkills));
-            OnPropertyChanged(nameof(SkillListButtonText));
-        }
-
-        private void RefreshSkillRows()
-        {
-            SkillRows.Clear();
-
-            Hero hero = SelectedHero;
-
-            if (!ShowSkills || hero == null || Game.Current == null)
-                return;
-
-            var groups = Game.Current.ObjectManager
-                .GetObjectTypeList<SkillObject>()
-                .Where(skill => skill != null && skill.Name != null)
-                .GroupBy(skill =>
-                    skill.Attributes?.FirstOrDefault()?.Name?.ToString() ??
-                    "Прочие навыки");
-
-            foreach (var group in groups)
-            {
-                bool first = true;
-
-                foreach (SkillObject skill in group)
-                {
-                    SkillRows.Add(new ClanSkillRowVM(
-                        first ? group.Key : "",
-                        skill.Name.ToString(),
-                        hero.GetSkillValue(skill)));
-
-                    first = false;
-                }
-            }
-        }
+            IsEligible(SelectedHero) &&
+            HeroDevelopmentAction.CanDevelop(SelectedHero);
 
         private void RefreshHeroes()
         {
@@ -338,28 +363,20 @@ namespace CrownCheatV2.UI.Components
             try
             {
                 _selectedCompanionIndex = -1;
-
                 OnPropertyChanged(nameof(SelectedCompanionIndex));
 
                 CompanionOptions.Clear();
 
-                foreach (Hero hero
-                         in ClanHeroAction.GetHeroes(_companions))
+                foreach (Hero hero in GetCategoryHeroes())
                 {
                     CompanionOptions.Add(new ClanHeroOptionVM(hero));
 
                     if (hero == previous)
-                    {
-                        _selectedCompanionIndex =
-                            CompanionOptions.Count - 1;
-                    }
+                        _selectedCompanionIndex = CompanionOptions.Count - 1;
                 }
 
-                if (_selectedCompanionIndex < 0
-                    && CompanionOptions.Count > 0)
-                {
+                if (_selectedCompanionIndex < 0 && CompanionOptions.Count > 0)
                     _selectedCompanionIndex = 0;
-                }
             }
             finally
             {
@@ -367,6 +384,7 @@ namespace CrownCheatV2.UI.Components
             }
 
             OnPropertyChanged(nameof(ClanHeroDropdownHeight));
+
             RefreshSelection();
         }
 
@@ -380,8 +398,6 @@ namespace CrownCheatV2.UI.Components
             RefreshProtection();
 
             OnPropertyChanged(nameof(CanDevelopSelectedHero));
-            OnPropertyChanged(nameof(ShowSkills));
-            RefreshSkillRows();
 
             TargetAgeText = SelectedHero == null
                 ? ""
@@ -398,10 +414,8 @@ namespace CrownCheatV2.UI.Components
         {
             if (!int.TryParse(TargetAgeText, out int age))
             {
-                InformationManager.DisplayMessage(
-                    new InformationMessage(
-                        "Введите целый возраст от 20 до 100."));
-
+                InformationManager.DisplayMessage(new InformationMessage(
+                    "Введите целый возраст от 20 до 100."));
                 return;
             }
 
@@ -410,12 +424,12 @@ namespace CrownCheatV2.UI.Components
             CampaignTime previousBirthday =
                 hero == null ? CampaignTime.Now : hero.BirthDay;
 
-            ClanHeroAction.SetAge(hero, _companions, age);
+            ClanHeroAction.SetAge(hero, IsCompanion(hero), age);
 
             if (hero != null && hero.BirthDay != previousBirthday)
                 ClanAgeProtection.RecaptureAge(hero);
 
-            if (!ClanHeroAction.IsEligible(hero, _companions))
+            if (!IsEligible(hero))
                 RefreshHeroes();
             else
                 RefreshHeroValues();
@@ -425,24 +439,66 @@ namespace CrownCheatV2.UI.Components
         {
             if (!int.TryParse(RelationInputText, out int amount))
             {
-                InformationManager.DisplayMessage(
-                    new InformationMessage(
-                        "Введите целое число, например 20 или -15."));
-
+                InformationManager.DisplayMessage(new InformationMessage(
+                    "Введите целое число, например 20 или -15."));
                 return;
             }
 
             Hero hero = SelectedHero;
 
             ClanHeroAction.ChangeRelation(
-                hero,
-                _companions,
-                amount);
+                hero, IsCompanion(hero), amount);
 
-            if (!ClanHeroAction.IsEligible(hero, _companions))
+            if (!IsEligible(hero))
                 RefreshHeroes();
             else
                 RefreshHeroValues();
+        }
+    }
+
+    public sealed class ClanSkillHintVM : ItemVM
+    {
+        private readonly Func<Hero> _getHero;
+        private readonly BasicTooltipViewModel _tooltip;
+        private bool _visible;
+
+        internal ClanSkillHintVM(Func<Hero> getHero)
+        {
+            _name = "Все навыки выбранного персонажа";
+            _getHero = getHero;
+
+            _tooltip = new BasicTooltipViewModel(() =>
+            {
+                Hero hero = _getHero();
+
+                if (hero == null)
+                    return new List<TooltipProperty>();
+
+                return CampaignUIHelper.GetInventoryCharacterTooltip(hero);
+            });
+        }
+
+        [DataSourceProperty]
+        public override bool IsHeader => true;
+
+        public override void ExecuteBeginHint()
+        {
+            Hero hero = _getHero();
+
+            if (hero == null || !HeroDevelopmentAction.CanDevelop(hero))
+                return;
+
+            _tooltip.ExecuteBeginHint();
+            _visible = true;
+        }
+
+        public override void ExecuteEndHint()
+        {
+            if (!_visible)
+                return;
+
+            _visible = false;
+            _tooltip.ExecuteEndHint();
         }
     }
 
@@ -454,6 +510,7 @@ namespace CrownCheatV2.UI.Components
             bool noDeath)
         {
             Name = name;
+
             ProtectionText = noAging && noDeath
                 ? "Оба чита"
                 : noAging ? "Без старения" : "Без смерти от старости";
