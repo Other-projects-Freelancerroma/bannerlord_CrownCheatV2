@@ -13,6 +13,9 @@ namespace CrownCheatV2.Core
         private const string AlwaysPersuadeHarmonyId =
             "CrownCheatV2.World.AlwaysPersuade";
 
+        private const string AlwaysAcceptBarterHarmonyId =
+            "CrownCheatV2.World.AlwaysAcceptBarter";
+
         private const string NoCrimeHarmonyId =
             "CrownCheatV2.World.NoCrime";
 
@@ -35,6 +38,12 @@ namespace CrownCheatV2.Core
         }
 
         public static bool IsAlwaysPersuadeAvailable
+        {
+            get;
+            private set;
+        }
+
+        public static bool IsAlwaysAcceptBarterAvailable
         {
             get;
             private set;
@@ -74,6 +83,11 @@ namespace CrownCheatV2.Core
                 InstallGroup(
                     AlwaysPersuadeHarmonyId,
                     AlwaysPersuadePatch.Install);
+
+            IsAlwaysAcceptBarterAvailable =
+                InstallGroup(
+                    AlwaysAcceptBarterHarmonyId,
+                    AlwaysAcceptBarterPatch.Install);
 
             IsNoCrimeAvailable =
                 InstallGroup(

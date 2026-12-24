@@ -584,6 +584,7 @@ namespace CrownCheatV2.Core
                    IsMapTeleportAvailable &&
                    IsNoRelationLossAvailable &&
                    IsAlwaysPersuadeAvailable &&
+                   IsAlwaysAcceptBarterAvailable &&
                    IsNoCrimeAvailable &&
                    IsNoTradePenaltyAvailable &&
                    _isDropdownInitializationAvailable;
@@ -776,6 +777,7 @@ namespace CrownCheatV2.Core
             IsMapTeleportAvailable = false;
             IsNoRelationLossAvailable = false;
             IsAlwaysPersuadeAvailable = false;
+            IsAlwaysAcceptBarterAvailable = false;
             IsNoCrimeAvailable = false;
             IsNoTradePenaltyAvailable = false;
             IsWandererInformationAvailable = false;

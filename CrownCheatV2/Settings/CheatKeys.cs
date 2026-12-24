@@ -112,6 +112,9 @@
         public const string GlobalAlwaysPersuade =
             "Global_AlwaysPersuade";
 
+        public const string GlobalAlwaysAcceptBarter =
+            "Global_AlwaysAcceptBarter";
+
         public const string GlobalNoCrime =
             "Global_NoCrime";
 

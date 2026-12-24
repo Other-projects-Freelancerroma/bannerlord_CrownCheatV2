@@ -167,6 +167,11 @@ namespace CrownCheatV2.Settings
                         CheatTabId.World,
                         () => PatchManager.IsAlwaysPersuadeAvailable),
 
+                    Toggle(CheatKeys.GlobalAlwaysAcceptBarter,
+                        "Любой бартер принимается",
+                        CheatTabId.World,
+                        () => PatchManager.IsAlwaysAcceptBarterAvailable),
+
                     Toggle(CheatKeys.GlobalNoCrime,
                         "Без авторитета преступника",
                         CheatTabId.World,

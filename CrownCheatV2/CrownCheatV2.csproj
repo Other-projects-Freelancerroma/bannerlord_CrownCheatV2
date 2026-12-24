@@ -205,6 +205,7 @@
     <Compile Include="Logic\Patches\Settlements\SettlementGrowthPatch.cs" />
     <Compile Include="Logic\Patches\Smithing\SmithingMaterialsPatch.cs" />
     <Compile Include="Logic\Patches\Smithing\SmithingStaminaPatch.cs" />
+    <Compile Include="Logic\Patches\World\AlwaysAcceptBarterPatch.cs" />
     <Compile Include="Logic\Patches\World\AlwaysPersuadePatch.cs" />
     <Compile Include="Logic\Patches\World\MapTeleportPatch.cs" />
     <Compile Include="Logic\Patches\World\NoCrimePatch.cs" />
