@@ -114,6 +114,14 @@ namespace CrownCheatV2
 
                 CheatLogger.Info(
                     "BattleLootBehavior зарегистрирован.");
+
+                // Личный склад кампании.
+
+                campaignStarter.AddBehavior(
+                    new PersonalStashBehavior());
+
+                CheatLogger.Info(
+                    "PersonalStashBehavior зарегистрирован.");
             }
 
             CheatLogger.Info(

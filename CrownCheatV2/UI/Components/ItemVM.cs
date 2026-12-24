@@ -115,6 +115,9 @@ namespace CrownCheatV2.UI.Components
         // ==========================================
 
         [DataSourceProperty]
+        public virtual bool IsPersonalStash => false;
+
+        [DataSourceProperty]
         public virtual bool IsItemCatalog => false;
 
         // ==========================================

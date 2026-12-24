@@ -122,6 +122,10 @@
       <HintPath>F:\steam\steamapps\common\Mount &amp; Blade II Bannerlord\bin\Win64_Shipping_Client\TaleWorlds.ObjectSystem.dll</HintPath>
       <Private>False</Private>
     </Reference>
+    <Reference Include="TaleWorlds.SaveSystem">
+      <HintPath>F:\steam\steamapps\common\Mount &amp; Blade II Bannerlord\bin\Win64_Shipping_Client\TaleWorlds.SaveSystem.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
     <Reference Include="TaleWorlds.ScreenSystem">
       <HintPath>F:\steam\steamapps\common\Mount &amp; Blade II Bannerlord\bin\Win64_Shipping_Client\TaleWorlds.ScreenSystem.dll</HintPath>
       <Private>False</Private>
@@ -147,6 +151,7 @@
     <Compile Include="Logic\Actions\LordRelationAction.cs" />
     <Compile Include="Logic\Actions\PairedPerksAction.cs" />
     <Compile Include="Logic\Actions\PartyWoundAction.cs" />
+    <Compile Include="Logic\Actions\PersonalStashAction.cs" />
     <Compile Include="Logic\Actions\SettlementTransferAction.cs" />
     <Compile Include="Logic\Actions\ShipRecruitAction.cs" />
     <Compile Include="Logic\Actions\ShipRepairAction.cs" />
@@ -158,6 +163,7 @@
     <Compile Include="Logic\Behaviors\BattleLootMissionBehavior.cs" />
     <Compile Include="Logic\Behaviors\BattlePartyProtectionBehavior.cs" />
     <Compile Include="Logic\Behaviors\ClanAgeProtection.cs" />
+    <Compile Include="Logic\Behaviors\PersonalStashBehavior.cs" />
     <Compile Include="Logic\Behaviors\PlayerAgeBehavior.cs" />
     <Compile Include="Logic\Patches\Battle\BattleBlockPenetrationPatch.cs" />
     <Compile Include="Logic\Patches\Battle\BattleCleavePatch.cs" />
@@ -230,6 +236,7 @@
     <Compile Include="UI\Components\OptionVM.cs" />
     <Compile Include="UI\Components\PairedPerksVM.cs" />
     <Compile Include="UI\Components\PartyWoundActionVM.cs" />
+    <Compile Include="UI\Components\PersonalStashVM.cs" />
     <Compile Include="UI\Components\PlayerIllnessOptionVM.cs" />
     <Compile Include="UI\Components\SettingsManagerVM.cs" />
     <Compile Include="UI\Components\SettlementTransferVM.cs" />

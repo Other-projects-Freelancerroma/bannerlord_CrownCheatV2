@@ -10,6 +10,12 @@ namespace CrownCheatV2.UI.Tabs
             MBBindingList<ItemVM> items)
         {
             items.Add(
+                new HeaderVM("Личный склад"));
+
+            items.Add(
+                new PersonalStashVM());
+
+            items.Add(
                 new HeaderVM("Магазин предметов"));
 
             items.Add(
