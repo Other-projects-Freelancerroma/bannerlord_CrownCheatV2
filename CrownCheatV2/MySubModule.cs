@@ -122,6 +122,14 @@ namespace CrownCheatV2
 
                 CheatLogger.Info(
                     "PersonalStashBehavior зарегистрирован.");
+
+                // Личный гарнизон кампании.
+
+                campaignStarter.AddBehavior(
+                    new PersonalGarrisonBehavior());
+
+                CheatLogger.Info(
+                    "PersonalGarrisonBehavior зарегистрирован.");
             }
 
             CheatLogger.Info(

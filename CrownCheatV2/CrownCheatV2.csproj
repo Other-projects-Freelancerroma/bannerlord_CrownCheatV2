@@ -151,6 +151,7 @@
     <Compile Include="Logic\Actions\LordRelationAction.cs" />
     <Compile Include="Logic\Actions\PairedPerksAction.cs" />
     <Compile Include="Logic\Actions\PartyWoundAction.cs" />
+    <Compile Include="Logic\Actions\PersonalGarrisonAction.cs" />
     <Compile Include="Logic\Actions\PersonalStashAction.cs" />
     <Compile Include="Logic\Actions\SettlementTransferAction.cs" />
     <Compile Include="Logic\Actions\ShipRecruitAction.cs" />
@@ -163,6 +164,7 @@
     <Compile Include="Logic\Behaviors\BattleLootMissionBehavior.cs" />
     <Compile Include="Logic\Behaviors\BattlePartyProtectionBehavior.cs" />
     <Compile Include="Logic\Behaviors\ClanAgeProtection.cs" />
+    <Compile Include="Logic\Behaviors\PersonalGarrisonBehavior.cs" />
     <Compile Include="Logic\Behaviors\PersonalStashBehavior.cs" />
     <Compile Include="Logic\Behaviors\PlayerAgeBehavior.cs" />
     <Compile Include="Logic\Patches\Battle\BattleBlockPenetrationPatch.cs" />
@@ -236,6 +238,7 @@
     <Compile Include="UI\Components\OptionVM.cs" />
     <Compile Include="UI\Components\PairedPerksVM.cs" />
     <Compile Include="UI\Components\PartyWoundActionVM.cs" />
+    <Compile Include="UI\Components\PersonalGarrisonVM.cs" />
     <Compile Include="UI\Components\PersonalStashVM.cs" />
     <Compile Include="UI\Components\PlayerIllnessOptionVM.cs" />
     <Compile Include="UI\Components\SettingsManagerVM.cs" />

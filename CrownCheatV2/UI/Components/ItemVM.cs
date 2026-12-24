@@ -70,6 +70,9 @@ namespace CrownCheatV2.UI.Components
         // ==========================================
 
         [DataSourceProperty]
+        public virtual bool IsPersonalGarrison => false;
+
+        [DataSourceProperty]
         public virtual bool IsTroopRecruiter => false;
 
         [DataSourceProperty]
