@@ -104,7 +104,8 @@ namespace CrownCheatV2.Logic.Patches.Battle
 
             // Вьючное животное может не иметь признака
             // IsMount, если на него нельзя сесть.
-            // Для таких животных расширяем только ванхит ГГ.
+            // Для таких животных ванхит ГГ допустим только
+            // при подтверждённой принадлежности к противнику.
             if (!victim.IsHuman && !victim.IsMount)
             {
                 return BattlePartyProtectionBehavior
@@ -131,7 +132,7 @@ namespace CrownCheatV2.Logic.Patches.Battle
                     .IsPlayerHero(attacker))
                 {
                     // Исключение исключительно для личного
-                    // ванхита ГГ: свободные животные.
+                    // ванхита ГГ: свободные вражеские животные.
                     // Для бойцов отряда оставляем прежнюю
                     // проверку вражеской команды.
                     return IsFreeMountTarget(attacker, victim);
@@ -201,6 +202,15 @@ namespace CrownCheatV2.Logic.Patches.Battle
 
             Team attackerTeam = attacker.Team;
 
+            if (attackerTeam == null ||
+                !attackerTeam.IsValid ||
+                attackerTeam.Side == BattleSideEnum.None)
+            {
+                return false;
+            }
+
+            bool wasEnemyMount = false;
+
             // Если после спешивания команда животного
             // исчезла, используем память о последнем всаднике.
             if (BattlePartyProtectionBehavior.TryGetLastMountRider(
@@ -213,6 +223,9 @@ namespace CrownCheatV2.Logic.Patches.Battle
                 {
                     return false;
                 }
+
+                wasEnemyMount =
+                    IsKnownEnemyCombatTeam(attackerTeam, riderTeam);
             }
 
             // Сохраняем ванильный урон по известным
@@ -220,9 +233,25 @@ namespace CrownCheatV2.Logic.Patches.Battle
             if (IsKnownFriendlyCombatTeam(attackerTeam, mount.Team))
                 return false;
 
-            // Вражеские, нейтральные и свободные
-            // животные без достоверной принадлежности.
-            return true;
+            // Ванхит только при наличии подтверждённой
+            // вражеской принадлежности. Нейтральные животные
+            // и животные без известной команды — ванильный урон.
+            return wasEnemyMount ||
+                   IsKnownEnemyCombatTeam(attackerTeam, mount.Team);
+        }
+
+        private static bool IsKnownEnemyCombatTeam(
+            Team attackerTeam,
+            Team targetTeam)
+        {
+            return attackerTeam != null &&
+                   attackerTeam.IsValid &&
+                   attackerTeam.Side != BattleSideEnum.None &&
+                   targetTeam != null &&
+                   targetTeam.IsValid &&
+                   targetTeam.Side != BattleSideEnum.None &&
+                   attackerTeam != targetTeam &&
+                   attackerTeam.IsEnemyOf(targetTeam);
         }
 
         private static bool IsKnownFriendlyCombatTeam(
@@ -230,7 +259,7 @@ namespace CrownCheatV2.Logic.Patches.Battle
             Team targetTeam)
         {
             // Отсутствие команды или нейтральная сторона
-            // сами по себе не мешают ванхиту по животному.
+            // не подтверждают ни дружбу, ни враждебность.
             if (targetTeam == null ||
                 !targetTeam.IsValid ||
                 targetTeam.Side == BattleSideEnum.None)
