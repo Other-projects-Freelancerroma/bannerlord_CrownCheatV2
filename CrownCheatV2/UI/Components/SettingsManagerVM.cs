@@ -107,6 +107,11 @@ namespace CrownCheatV2.UI.Components
                     CheatTabId.Naval,
                     "Флот"));
 
+            CheatCounts.Add(
+                new SettingsCountVM(
+                    CheatTabId.Smithing,
+                    "Кузница"));
+
             RefreshCounts();
         }
 

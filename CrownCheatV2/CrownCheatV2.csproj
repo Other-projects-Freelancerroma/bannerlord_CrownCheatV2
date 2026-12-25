@@ -215,6 +215,7 @@
     <Compile Include="Logic\Patches\Settlements\SettlementGrowthPatch.cs" />
     <Compile Include="Logic\Patches\Smithing\SmithingMaterialsPatch.cs" />
     <Compile Include="Logic\Patches\Smithing\SmithingStaminaPatch.cs" />
+    <Compile Include="Logic\Patches\Smithing\SmithingWeaponStatsPatch.cs" />
     <Compile Include="Logic\Patches\World\AlwaysAcceptBarterPatch.cs" />
     <Compile Include="Logic\Patches\World\AlwaysPersuadePatch.cs" />
     <Compile Include="Logic\Patches\World\MapTeleportPatch.cs" />
@@ -280,6 +281,7 @@
     <Compile Include="UI\Tabs\PartyTabVM.cs" />
     <Compile Include="UI\Tabs\PlayerTabVM.cs" />
     <Compile Include="UI\Tabs\SettingsTabVM.cs" />
+    <Compile Include="UI\Tabs\SmithingTabVM.cs" />
     <Compile Include="UI\Tabs\WorldTabVM.cs" />
     <Compile Include="UI\ViewModels\CrownCheatViewModel.cs" />
     <Compile Include="UI\ViewModels\TabVM.cs" />

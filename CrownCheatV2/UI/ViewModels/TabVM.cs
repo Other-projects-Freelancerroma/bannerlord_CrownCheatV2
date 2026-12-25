@@ -14,7 +14,8 @@ namespace CrownCheatV2.UI.ViewModels
         Battle = 6,
         Naval = 7,
         Settings = 8,
-        Catalog = 9
+        Catalog = 9,
+        Smithing = 10
     }
 
     public class TabVM : ViewModel

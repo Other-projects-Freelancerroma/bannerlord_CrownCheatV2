@@ -18,6 +18,27 @@
         public const string SmithingNoMaterialCost =
             "Smithing_NoMaterialCost";
 
+        public const string SmithingSwingSpeed =
+            "Smithing_SwingSpeed";
+
+        public const string SmithingThrustSpeed =
+            "Smithing_ThrustSpeed";
+
+        public const string SmithingSwingDamage =
+            "Smithing_SwingDamage";
+
+        public const string SmithingThrustDamage =
+            "Smithing_ThrustDamage";
+
+        public const string SmithingHandling =
+            "Smithing_Handling";
+
+        public const string SmithingMissileSpeed =
+            "Smithing_MissileSpeed";
+
+        public const string SmithingMissileDamage =
+            "Smithing_MissileDamage";
+
         public const string PlayerSkillExperiencePrefix =
             "Player_SkillExperience_";
 

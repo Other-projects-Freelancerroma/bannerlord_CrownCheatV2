@@ -28,13 +28,55 @@ namespace CrownCheatV2.Settings
 
                     Toggle(CheatKeys.SmithingInfiniteStamina,
                         "Бесконечная выносливость",
-                        CheatTabId.Player,
+                        CheatTabId.Smithing,
                         () => PatchManager.IsSmithingStaminaAvailable),
 
                     Toggle(CheatKeys.SmithingNoMaterialCost,
                         "Ковка без расхода материалов",
-                        CheatTabId.Player,
+                        CheatTabId.Smithing,
                         () => PatchManager.IsSmithingMaterialsAvailable),
+
+                    Slider(CheatKeys.SmithingSwingSpeed,
+                        "Скорость взмаха (%)",
+                        CheatTabId.Smithing,
+                        0, 100, 0, 0,
+                        () => PatchManager.IsSmithingWeaponStatsAvailable),
+
+                    Slider(CheatKeys.SmithingThrustSpeed,
+                        "Скорость укола (%)",
+                        CheatTabId.Smithing,
+                        0, 100, 0, 0,
+                        () => PatchManager.IsSmithingWeaponStatsAvailable),
+
+                    Slider(CheatKeys.SmithingSwingDamage,
+                        "Урон от взмаха (%)",
+                        CheatTabId.Smithing,
+                        0, 100, 0, 0,
+                        () => PatchManager.IsSmithingWeaponStatsAvailable),
+
+                    Slider(CheatKeys.SmithingThrustDamage,
+                        "Урон от укола (%)",
+                        CheatTabId.Smithing,
+                        0, 100, 0, 0,
+                        () => PatchManager.IsSmithingWeaponStatsAvailable),
+
+                    Slider(CheatKeys.SmithingHandling,
+                        "Управляемость (%)",
+                        CheatTabId.Smithing,
+                        0, 100, 0, 0,
+                        () => PatchManager.IsSmithingWeaponStatsAvailable),
+
+                    Slider(CheatKeys.SmithingMissileSpeed,
+                        "Скорость полёта (%)",
+                        CheatTabId.Smithing,
+                        0, 100, 0, 0,
+                        () => PatchManager.IsSmithingWeaponStatsAvailable),
+
+                    Slider(CheatKeys.SmithingMissileDamage,
+                        "Урон при броске (%)",
+                        CheatTabId.Smithing,
+                        0, 100, 0, 0,
+                        () => PatchManager.IsSmithingWeaponStatsAvailable),
 
                     // Party
 

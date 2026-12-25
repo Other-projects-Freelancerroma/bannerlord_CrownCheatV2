@@ -39,6 +39,9 @@ namespace CrownCheatV2.Core
         private const string SmithingMaterialsHarmonyId =
             "CrownCheatV2.Smithing.Materials";
 
+        private const string SmithingWeaponStatsHarmonyId =
+            "CrownCheatV2.Smithing.WeaponStats";
+
         private const string FreeVotingHarmonyId =
             "CrownCheatV2.Kingdom.FreeVoting";
 
@@ -173,6 +176,8 @@ namespace CrownCheatV2.Core
         public static bool IsSmithingStaminaAvailable { get; private set; }
 
         public static bool IsSmithingMaterialsAvailable { get; private set; }
+
+        public static bool IsSmithingWeaponStatsAvailable { get; private set; }
 
         // Kingdom
 
@@ -435,6 +440,10 @@ namespace CrownCheatV2.Core
             IsSmithingMaterialsAvailable = InstallGroup(
                 SmithingMaterialsHarmonyId,
                 SmithingMaterialsPatch.Install);
+
+            IsSmithingWeaponStatsAvailable = InstallGroup(
+                SmithingWeaponStatsHarmonyId,
+                SmithingWeaponStatsPatch.Install);
         }
 
         // Kingdom patches
@@ -604,6 +613,7 @@ namespace CrownCheatV2.Core
                    IsSkillExperienceMultiplierAvailable &&
                    IsSmithingStaminaAvailable &&
                    IsSmithingMaterialsAvailable &&
+                   IsSmithingWeaponStatsAvailable &&
                    IsInfiniteInfluenceAvailable &&
                    IsAbsoluteSupportAvailable &&
                    IsDailyInfluenceAvailable &&
@@ -793,6 +803,7 @@ namespace CrownCheatV2.Core
             IsSkillExperienceMultiplierAvailable = false;
             IsSmithingStaminaAvailable = false;
             IsSmithingMaterialsAvailable = false;
+            IsSmithingWeaponStatsAvailable = false;
 
             IsFreeVotingAvailable = false;
             IsFreeProposalAvailable = false;
