@@ -141,6 +141,7 @@
     <Compile Include="Core\PatchManager.cs" />
     <Compile Include="Core\PatchManager.Naval.cs" />
     <Compile Include="Core\PatchManager.World.cs" />
+    <Compile Include="Logic\Actions\CharacterDeathAction.cs" />
     <Compile Include="Logic\Actions\CharacterPointsAction.cs" />
     <Compile Include="Logic\Actions\ClanHeroAction.cs" />
     <Compile Include="Logic\Actions\CompanionRecruitAction.cs" />
@@ -149,6 +150,7 @@
     <Compile Include="Logic\Actions\HeroDevelopmentAction.cs" />
     <Compile Include="Logic\Actions\ItemCatalogAction.cs" />
     <Compile Include="Logic\Actions\LordRelationAction.cs" />
+    <Compile Include="Logic\Actions\NotableRelationAction.cs" />
     <Compile Include="Logic\Actions\PairedPerksAction.cs" />
     <Compile Include="Logic\Actions\PartyWoundAction.cs" />
     <Compile Include="Logic\Actions\PersonalGarrisonAction.cs" />
@@ -231,6 +233,7 @@
     <Compile Include="Settings\SkillLearningSettings.cs" />
     <Compile Include="UI\Components\AgeManagerVM.cs" />
     <Compile Include="UI\Components\CatalogSelectionMemory.cs" />
+    <Compile Include="UI\Components\CharacterDeathManagerVM.cs" />
     <Compile Include="UI\Components\CharacterPointsVM.cs" />
     <Compile Include="UI\Components\CheatControlBuilder.cs" />
     <Compile Include="UI\Components\CheatProfilesVM.cs" />
@@ -244,6 +247,7 @@
     <Compile Include="UI\Components\ItemCatalogVM.cs" />
     <Compile Include="UI\Components\ItemVM.cs" />
     <Compile Include="UI\Components\LordRelationManagerVM.cs" />
+    <Compile Include="UI\Components\NotableRelationManagerVM.cs" />
     <Compile Include="UI\Components\OptionVM.cs" />
     <Compile Include="UI\Components\PairedPerksVM.cs" />
     <Compile Include="UI\Components\PartyWoundActionVM.cs" />

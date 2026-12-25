@@ -106,6 +106,12 @@ namespace CrownCheatV2.UI.Components
         [DataSourceProperty]
         public virtual bool IsLordRelationManager => false;
 
+        [DataSourceProperty]
+        public virtual bool IsNotableRelationManager => false;
+
+        [DataSourceProperty]
+        public virtual bool IsCharacterDeathManager => false;
+
         // ==========================================
         // ФЛОТ
         // ==========================================
