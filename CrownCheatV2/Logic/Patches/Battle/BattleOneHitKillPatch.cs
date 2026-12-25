@@ -9,6 +9,7 @@ using CrownCheatV2.Settings;
 using static CrownCheatV2.Core.HarmonyPatchHelper;
 
 using TaleWorlds.CampaignSystem;
+using TaleWorlds.CampaignSystem.Party;
 using TaleWorlds.Core;
 using TaleWorlds.Engine;
 using TaleWorlds.MountAndBlade;
@@ -78,10 +79,10 @@ namespace CrownCheatV2.Logic.Patches.Battle
         }
 
         // ==========================================
-        // ПРОВЕРКА ВРАЖЕСКОЙ ЦЕЛИ
+        // ПРОВЕРКА ДОПУСТИМОЙ ЦЕЛИ
         // ==========================================
 
-        private static bool IsEnemyTarget(
+        private static bool IsValidTarget(
             Agent attacker,
             Agent victim)
         {
@@ -95,16 +96,22 @@ namespace CrownCheatV2.Logic.Patches.Battle
             if (!victim.IsActive())
                 return false;
 
-            if (!victim.IsHuman &&
-                !victim.IsMount)
-            {
-                return false;
-            }
-
             if (victim.CurrentMortalityState !=
                 Agent.MortalityState.Mortal)
             {
                 return false;
+            }
+
+            // Вьючное животное может не иметь признака
+            // IsMount, если на него нельзя сесть.
+            // Для таких животных расширяем только ванхит ГГ.
+            if (!victim.IsHuman && !victim.IsMount)
+            {
+                return BattlePartyProtectionBehavior
+                           .IsPlayerHero(attacker) &&
+                       IsPackAnimal(victim) &&
+                       victim.RiderAgent == null &&
+                       IsFreeMountTarget(attacker, victim);
             }
 
             Agent target = victim;
@@ -117,7 +124,18 @@ namespace CrownCheatV2.Logic.Patches.Battle
                 Agent rider = victim.RiderAgent;
 
                 if (rider != null)
+                {
                     target = rider;
+                }
+                else if (BattlePartyProtectionBehavior
+                    .IsPlayerHero(attacker))
+                {
+                    // Исключение исключительно для личного
+                    // ванхита ГГ: свободные животные.
+                    // Для бойцов отряда оставляем прежнюю
+                    // проверку вражеской команды.
+                    return IsFreeMountTarget(attacker, victim);
+                }
             }
 
             Team attackerTeam = attacker.Team;
@@ -134,6 +152,102 @@ namespace CrownCheatV2.Logic.Patches.Battle
 
             return attackerTeam.IsEnemyOf(
                 victimTeam);
+        }
+
+        // ==========================================
+        // ПРОВЕРКА ВЬЮЧНОГО ЖИВОТНОГО
+        // ==========================================
+
+        private static bool IsPackAnimal(Agent agent)
+        {
+            if (agent == null || agent.IsHuman ||
+                agent.SpawnEquipment == null)
+            {
+                return false;
+            }
+
+            ItemObject animalItem = agent.SpawnEquipment[
+                EquipmentIndex.Horse].Item;
+
+            return animalItem != null &&
+                   animalItem.HorseComponent != null &&
+                   animalItem.HorseComponent.IsPackAnimal;
+        }
+
+        // ==========================================
+        // ЖИВОТНОЕ БЕЗ ВСАДНИКА — ТОЛЬКО ГГ
+        // ==========================================
+
+        private static bool IsFreeMountTarget(
+            Agent attacker,
+            Agent mount)
+        {
+            // Собственный скакун и известные животные
+            // личного отряда не получают усиленный урон.
+            if (mount == attacker.MountAgent ||
+                BattlePartyProtectionBehavior.IsPartyMember(mount))
+            {
+                return false;
+            }
+
+            PartyBase playerParty = PartyBase.MainParty;
+
+            if (playerParty != null &&
+                mount.Origin != null &&
+                mount.Origin.BattleCombatant == playerParty)
+            {
+                return false;
+            }
+
+            Team attackerTeam = attacker.Team;
+
+            // Если после спешивания команда животного
+            // исчезла, используем память о последнем всаднике.
+            if (BattlePartyProtectionBehavior.TryGetLastMountRider(
+                    mount,
+                    out Team riderTeam,
+                    out bool wasPlayerHeroMount))
+            {
+                if (wasPlayerHeroMount ||
+                    IsKnownFriendlyCombatTeam(attackerTeam, riderTeam))
+                {
+                    return false;
+                }
+            }
+
+            // Сохраняем ванильный урон по известным
+            // дружественным боевым командам.
+            if (IsKnownFriendlyCombatTeam(attackerTeam, mount.Team))
+                return false;
+
+            // Вражеские, нейтральные и свободные
+            // животные без достоверной принадлежности.
+            return true;
+        }
+
+        private static bool IsKnownFriendlyCombatTeam(
+            Team attackerTeam,
+            Team targetTeam)
+        {
+            // Отсутствие команды или нейтральная сторона
+            // сами по себе не мешают ванхиту по животному.
+            if (targetTeam == null ||
+                !targetTeam.IsValid ||
+                targetTeam.Side == BattleSideEnum.None)
+            {
+                return false;
+            }
+
+            // Если команда ГГ неизвестна, не усиливаем
+            // урон по животному известной боевой команды.
+            if (attackerTeam == null ||
+                !attackerTeam.IsValid)
+            {
+                return true;
+            }
+
+            return attackerTeam == targetTeam ||
+                   !attackerTeam.IsEnemyOf(targetTeam);
         }
 
         // ==========================================
@@ -431,7 +545,7 @@ namespace CrownCheatV2.Logic.Patches.Battle
             if (!IsEnabledForAttacker(attacker))
                 return;
 
-            if (!IsEnemyTarget(attacker, victim))
+            if (!IsValidTarget(attacker, victim))
                 return;
 
             if (!IsValidWeaponHit(

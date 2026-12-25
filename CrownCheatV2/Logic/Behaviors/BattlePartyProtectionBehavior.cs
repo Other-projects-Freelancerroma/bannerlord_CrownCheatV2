@@ -22,13 +22,17 @@ namespace CrownCheatV2.Logic.Behaviors
         {
             public readonly bool IsPlayerPartyMount;
 
+            public readonly bool IsPlayerHeroMount;
+
             public readonly Team RiderTeam;
 
             public MountOwnerData(
                 bool isPlayerPartyMount,
+                bool isPlayerHeroMount,
                 Team riderTeam)
             {
                 IsPlayerPartyMount = isPlayerPartyMount;
+                IsPlayerHeroMount = isPlayerHeroMount;
                 RiderTeam = riderTeam;
             }
         }
@@ -260,7 +264,41 @@ namespace CrownCheatV2.Logic.Behaviors
             ownership.Owner =
                 new MountOwnerData(
                     IsOwnPartyTroop(rider),
+                    IsPlayerHero(rider),
                     rider.Team);
+        }
+
+        // ==========================================
+        // ПОСЛЕДНИЙ ИЗВЕСТНЫЙ ВСАДНИК
+        // ==========================================
+
+        internal static bool TryGetLastMountRider(
+            Agent mount,
+            out Team riderTeam,
+            out bool wasPlayerHeroMount)
+        {
+            riderTeam = null;
+            wasPlayerHeroMount = false;
+
+            if (mount == null ||
+                !mount.IsMount ||
+                !MountOwners.TryGetValue(
+                    mount,
+                    out MountOwnership ownership))
+            {
+                return false;
+            }
+
+            // Читаем единую неизменяемую запись.
+            MountOwnerData owner = ownership.Owner;
+
+            if (owner == null)
+                return false;
+
+            riderTeam = owner.RiderTeam;
+            wasPlayerHeroMount = owner.IsPlayerHeroMount;
+
+            return true;
         }
 
         // ==========================================
