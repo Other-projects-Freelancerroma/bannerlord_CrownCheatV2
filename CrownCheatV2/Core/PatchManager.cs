@@ -24,6 +24,9 @@ namespace CrownCheatV2.Core
         private const string DropdownInitializationHarmonyId =
             "CrownCheatV2.UI.DropdownInitialization";
 
+        private const string CatalogDiscardWarningHarmonyId =
+            "CrownCheatV2.UI.CatalogDiscardWarning";
+
         private const string PlayerIllnessHarmonyId =
             "CrownCheatV2.Player.Illness";
 
@@ -143,6 +146,9 @@ namespace CrownCheatV2.Core
         private static bool _initializationAttempted;
 
         private static bool _isDropdownInitializationAvailable;
+
+        internal static bool IsCatalogDiscardWarningAvailable
+        { get; private set; }
 
         private static readonly List<string> RegisteredHarmonyIds =
             new List<string>();
@@ -296,6 +302,10 @@ namespace CrownCheatV2.Core
                     InstallGroup(
                         DropdownInitializationHarmonyId,
                         DropdownInitializationPatch.Install);
+
+                IsCatalogDiscardWarningAvailable = InstallGroup(
+                    CatalogDiscardWarningHarmonyId,
+                    CatalogDiscardWarningPatch.Install);
 
                 CheatLogger.Info(
                     "Battle, naval and wanderer information patches " +
@@ -620,7 +630,8 @@ namespace CrownCheatV2.Core
                    IsAlwaysAcceptBarterAvailable &&
                    IsNoCrimeAvailable &&
                    IsNoTradePenaltyAvailable &&
-                   _isDropdownInitializationAvailable;
+                   _isDropdownInitializationAvailable &&
+                   IsCatalogDiscardWarningAvailable;
         }
 
         private static bool AllBattlePatchesAvailable()
@@ -820,6 +831,7 @@ namespace CrownCheatV2.Core
             IsWandererInformationAvailable = false;
 
             _isDropdownInitializationAvailable = false;
+            IsCatalogDiscardWarningAvailable = false;
         }
 
         private static void ResetBattleAvailability()

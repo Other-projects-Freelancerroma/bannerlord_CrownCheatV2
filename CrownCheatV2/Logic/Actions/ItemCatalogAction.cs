@@ -4,6 +4,7 @@ using System.Linq;
 
 using CrownCheatV2.Core;
 using CrownCheatV2.UI;
+using CrownCheatV2.UI.Patches;
 
 using Helpers;
 
@@ -252,11 +253,15 @@ namespace CrownCheatV2.Logic.Actions
                 // с последующим возвратом в чит-меню.
 
                 CrownCheatUI.OpenCatalog(
-                    () => InventoryScreenHelper
-                        .OpenScreenAsReceiveItems(
+                    () =>
+                    {
+                        InventoryScreenHelper.OpenScreenAsReceiveItems(
                             roster,
                             new TextObject("Магазин предметов"),
-                            null));
+                            null);
+
+                        CatalogDiscardWarningPatch.RegisterCatalog(roster);
+                    });
 
                 CheatLogger.Info(
                     "Item catalog opened. Variants: " +

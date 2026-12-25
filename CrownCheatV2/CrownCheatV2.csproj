@@ -270,6 +270,7 @@
     <Compile Include="UI\Components\WandererRecruiterVM.cs" />
     <Compile Include="UI\CrownCheatGlobalLayer.cs" />
     <Compile Include="UI\CrownCheatUI.cs" />
+    <Compile Include="UI\Patches\CatalogDiscardWarningPatch.cs" />
     <Compile Include="UI\Patches\DropdownInitializationPatch.cs" />
     <Compile Include="UI\Tabs\BattleTabVM.cs" />
     <Compile Include="UI\Tabs\CatalogTabVM.cs" />
