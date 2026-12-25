@@ -1,4 +1,5 @@
 ﻿using System;
+using Stopwatch = System.Diagnostics.Stopwatch;
 
 using CrownCheatV2.Settings;
 using CrownCheatV2.Core;
@@ -83,6 +84,8 @@ namespace CrownCheatV2.UI
                 return;
             }
 
+            Stopwatch openTimer = Stopwatch.StartNew();
+
             CancelCatalogReturn();
 
             _isOpening = true;
@@ -108,6 +111,8 @@ namespace CrownCheatV2.UI
                 _viewModel =
                     new CrownCheatViewModel();
 
+                long viewModelMs = openTimer.ElapsedMilliseconds;
+
                 _globalLayer =
                     new CrownCheatGlobalLayer(
                         "CrownCheatV2Layer",
@@ -118,9 +123,13 @@ namespace CrownCheatV2.UI
 
                 layer.IsFocusLayer = true;
 
+                long movieStartMs = openTimer.ElapsedMilliseconds;
+
                 _movie = layer.LoadMovie(
                     "CrownCheatV2Panel",
                     _viewModel);
+
+                long movieMs = openTimer.ElapsedMilliseconds - movieStartMs;
 
                 if (_movie == null)
                 {
@@ -168,7 +177,9 @@ namespace CrownCheatV2.UI
                 }
 
                 CheatLogger.Info(
-                    "Меню открыто.");
+                    $"Меню открыто. UI: vm={viewModelMs} ms; " +
+                    $"movie={movieMs} ms; " +
+                    $"total={openTimer.ElapsedMilliseconds} ms.");
             }
             catch (Exception ex)
             {

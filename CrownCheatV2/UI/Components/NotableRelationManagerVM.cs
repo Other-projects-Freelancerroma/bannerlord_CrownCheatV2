@@ -1,6 +1,8 @@
 ﻿using System;
+using Stopwatch = System.Diagnostics.Stopwatch;
 using System.Collections.Generic;
 
+using CrownCheatV2.Core;
 using CrownCheatV2.Logic.Actions;
 
 using TaleWorlds.CampaignSystem;
@@ -33,10 +35,18 @@ namespace CrownCheatV2.UI.Components
             NotableOptions =
                 new MBBindingList<NotableRelationOptionVM>();
 
-            _allNotables =
-                GetOptions();
+            Stopwatch timer = Stopwatch.StartNew();
 
-            RefreshNotables();
+            _allNotables = GetOptions();
+
+            long sourceMs = timer.ElapsedMilliseconds;
+
+            RefreshNotables(true);
+
+            CheatLogger.Info(
+                $"UI World: Notables; count={_allNotables.Count}; " +
+                $"source={sourceMs} ms; " +
+                $"filter={timer.ElapsedMilliseconds - sourceMs} ms.");
         }
 
         [DataSourceProperty]
@@ -244,7 +254,7 @@ namespace CrownCheatV2.UI.Components
         // ОБНОВЛЕНИЕ СПИСКА
         // ==========================================
 
-        private void RefreshNotables()
+        private void RefreshNotables(bool sourceIsFresh = false)
         {
             if (_refreshing)
                 return;
@@ -269,7 +279,8 @@ namespace CrownCheatV2.UI.Components
                 {
                     Hero hero = option.Hero;
 
-                    if (!NotableRelationAction.IsEligible(hero))
+                    if (!sourceIsFresh &&
+                        !NotableRelationAction.IsEligible(hero))
                         continue;
 
                     if (_selectedSettlementTypeIndex == 1 &&
@@ -361,10 +372,9 @@ namespace CrownCheatV2.UI.Components
 
             if (!NotableRelationAction.IsEligible(hero))
             {
-                _allNotables =
-                    GetOptions();
+                _allNotables = GetOptions();
 
-                RefreshNotables();
+                RefreshNotables(true);
             }
             else
             {
@@ -387,25 +397,16 @@ namespace CrownCheatV2.UI.Components
         {
             Hero = hero;
             Settlement = settlement;
+
+            string name = hero.Name.ToString();
+
+            if (settlement != null)
+                name += " (" + settlement.Name + ")";
+
+            Name = name;
         }
 
         [DataSourceProperty]
-        public string Name
-        {
-            get
-            {
-                string name =
-                    Hero.Name.ToString();
-
-                if (Settlement != null)
-                {
-                    name += " (" +
-                            Settlement.Name +
-                            ")";
-                }
-
-                return name;
-            }
-        }
+        public string Name { get; }
     }
 }

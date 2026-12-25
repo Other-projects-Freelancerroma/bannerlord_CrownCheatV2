@@ -1,6 +1,8 @@
 ﻿using System;
+using Stopwatch = System.Diagnostics.Stopwatch;
 using System.Collections.Generic;
 
+using CrownCheatV2.Core;
 using CrownCheatV2.Logic.Actions;
 
 using TaleWorlds.CampaignSystem;
@@ -16,17 +18,25 @@ namespace CrownCheatV2.UI.Components
         private int _selectedLordIndex = -1;
         private bool _refreshing;
 
-        private List<Hero> _allLords;
+        private List<LordRelationOptionVM> _allLords;
 
         public LordRelationManagerVM()
         {
             LordOptions =
                 new MBBindingList<LordRelationOptionVM>();
 
-            _allLords =
-                LordRelationAction.GetLords();
+            Stopwatch timer = Stopwatch.StartNew();
 
-            RefreshLords();
+            _allLords = GetOptions();
+
+            long sourceMs = timer.ElapsedMilliseconds;
+
+            RefreshLords(true);
+
+            CheatLogger.Info(
+                $"UI World: Lords; count={_allLords.Count}; " +
+                $"source={sourceMs} ms; " +
+                $"filter={timer.ElapsedMilliseconds - sourceMs} ms.");
         }
 
         [DataSourceProperty]
@@ -168,7 +178,20 @@ namespace CrownCheatV2.UI.Components
         // ОБНОВЛЕНИЕ СПИСКА
         // ==========================================
 
-        private void RefreshLords()
+        private static List<LordRelationOptionVM> GetOptions()
+        {
+            List<Hero> heroes = LordRelationAction.GetLords();
+
+            var result =
+                new List<LordRelationOptionVM>(heroes.Count);
+
+            foreach (Hero hero in heroes)
+                result.Add(new LordRelationOptionVM(hero));
+
+            return result;
+        }
+
+        private void RefreshLords(bool sourceIsFresh = false)
         {
             if (_refreshing)
                 return;
@@ -189,13 +212,13 @@ namespace CrownCheatV2.UI.Components
                 string query =
                     _searchText.Trim();
 
-                foreach (Hero hero in _allLords)
+                foreach (LordRelationOptionVM option in _allLords)
                 {
-                    if (!LordRelationAction.IsEligible(hero))
-                        continue;
+                    Hero hero = option.Hero;
 
-                    var option =
-                        new LordRelationOptionVM(hero);
+                    if (!sourceIsFresh &&
+                        !LordRelationAction.IsEligible(hero))
+                        continue;
 
                     // Поиск по имени персонажа
                     // и названию его клана.
@@ -278,10 +301,9 @@ namespace CrownCheatV2.UI.Components
 
             if (!LordRelationAction.IsEligible(hero))
             {
-                _allLords =
-                    LordRelationAction.GetLords();
+                _allLords = GetOptions();
 
-                RefreshLords();
+                RefreshLords(true);
             }
             else
             {
@@ -301,25 +323,16 @@ namespace CrownCheatV2.UI.Components
         public LordRelationOptionVM(Hero hero)
         {
             Hero = hero;
+
+            string name = hero.Name.ToString();
+
+            if (hero.Clan != null)
+                name += " (" + hero.Clan.Name + ")";
+
+            Name = name;
         }
 
         [DataSourceProperty]
-        public string Name
-        {
-            get
-            {
-                string name =
-                    Hero.Name.ToString();
-
-                if (Hero.Clan != null)
-                {
-                    name += " (" +
-                            Hero.Clan.Name +
-                            ")";
-                }
-
-                return name;
-            }
-        }
+        public string Name { get; }
     }
 }

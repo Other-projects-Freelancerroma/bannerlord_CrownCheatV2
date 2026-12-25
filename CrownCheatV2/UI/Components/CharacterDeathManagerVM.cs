@@ -1,7 +1,9 @@
 ﻿using System;
+using Stopwatch = System.Diagnostics.Stopwatch;
 using System.Collections.Generic;
 using System.Linq;
 
+using CrownCheatV2.Core;
 using CrownCheatV2.Logic.Actions;
 
 using TaleWorlds.CampaignSystem;
@@ -17,7 +19,7 @@ namespace CrownCheatV2.UI.Components
         private bool _refreshing;
         private Hero _pendingHero;
 
-        private List<Hero> _allHeroes;
+        private List<CharacterDeathOptionVM> _allHeroes;
 
         public CharacterDeathManagerVM()
         {
@@ -30,8 +32,18 @@ namespace CrownCheatV2.UI.Components
             CategoryOptions.Add(new DropdownOptionVM("Влиятельные лица"));
 
             CharacterOptions = new MBBindingList<CharacterDeathOptionVM>();
-            _allHeroes = CharacterDeathAction.GetHeroes();
-            RefreshCharacters(null);
+            Stopwatch timer = Stopwatch.StartNew();
+
+            _allHeroes = GetOptions();
+
+            long sourceMs = timer.ElapsedMilliseconds;
+
+            RefreshCharacters(null, true);
+
+            CheatLogger.Info(
+                $"UI World: Characters; count={_allHeroes.Count}; " +
+                $"source={sourceMs} ms; " +
+                $"filter={timer.ElapsedMilliseconds - sourceMs} ms.");
         }
 
         [DataSourceProperty]
@@ -156,13 +168,21 @@ namespace CrownCheatV2.UI.Components
                 ? "Подтвердить смерть: " + _pendingHero.Name + "?"
                 : "";
 
-        private bool MatchesCategory(Hero hero)
+        private static List<CharacterDeathOptionVM> GetOptions()
         {
-            Clan clan = Clan.PlayerClan;
+            List<Hero> heroes = CharacterDeathAction.GetHeroes();
 
-            bool isCompanion =
-                clan != null && clan.Companions.Contains(hero);
+            var result =
+                new List<CharacterDeathOptionVM>(heroes.Count);
 
+            foreach (Hero hero in heroes)
+                result.Add(new CharacterDeathOptionVM(hero));
+
+            return result;
+        }
+
+        private bool MatchesCategory(Hero hero, Clan clan)
+        {
             switch (_selectedCategoryIndex)
             {
                 case 1:
@@ -171,13 +191,16 @@ namespace CrownCheatV2.UI.Components
                 case 2:
                     return clan != null &&
                            clan.Heroes.Contains(hero) &&
-                           !isCompanion;
+                           !clan.Companions.Contains(hero);
 
                 case 3:
-                    return isCompanion;
+                    return clan != null &&
+                           clan.Companions.Contains(hero);
 
                 case 4:
-                    return hero.IsWanderer && !isCompanion;
+                    return hero.IsWanderer &&
+                           (clan == null ||
+                            !clan.Companions.Contains(hero));
 
                 case 5:
                     return hero.IsNotable;
@@ -187,7 +210,9 @@ namespace CrownCheatV2.UI.Components
             }
         }
 
-        private void RefreshCharacters(Hero previous)
+        private void RefreshCharacters(
+            Hero previous,
+            bool sourceIsFresh = false)
         {
             if (_refreshing)
                 return;
@@ -204,13 +229,16 @@ namespace CrownCheatV2.UI.Components
 
                 string query = _searchText.Trim();
 
-                foreach (Hero hero in _allHeroes)
-                {
-                    if (!CharacterDeathAction.IsEligible(hero) ||
-                        !MatchesCategory(hero))
-                        continue;
+                Clan clan = Clan.PlayerClan;
 
-                    var option = new CharacterDeathOptionVM(hero);
+                foreach (CharacterDeathOptionVM option in _allHeroes)
+                {
+                    Hero hero = option.Hero;
+
+                    if ((!sourceIsFresh &&
+                         !CharacterDeathAction.IsEligible(hero)) ||
+                        !MatchesCategory(hero, clan))
+                        continue;
 
                     if (query.Length > 0 &&
                         option.Name.IndexOf(query,
@@ -279,8 +307,8 @@ namespace CrownCheatV2.UI.Components
 
             CharacterDeathAction.Apply(hero);
 
-            _allHeroes = CharacterDeathAction.GetHeroes();
-            RefreshCharacters(hero);
+            _allHeroes = GetOptions();
+            RefreshCharacters(hero, true);
         }
     }
 
@@ -291,23 +319,18 @@ namespace CrownCheatV2.UI.Components
         public CharacterDeathOptionVM(Hero hero)
         {
             Hero = hero;
+
+            string name = hero.Name.ToString();
+
+            if (hero.Clan != null)
+                name += " (" + hero.Clan.Name + ")";
+            else if (hero.StayingInSettlement != null)
+                name += " (" + hero.StayingInSettlement.Name + ")";
+
+            Name = name;
         }
 
         [DataSourceProperty]
-        public string Name
-        {
-            get
-            {
-                string name = Hero.Name.ToString();
-
-                if (Hero.Clan != null)
-                    return name + " (" + Hero.Clan.Name + ")";
-
-                if (Hero.StayingInSettlement != null)
-                    return name + " (" + Hero.StayingInSettlement.Name + ")";
-
-                return name;
-            }
-        }
+        public string Name { get; }
     }
 }
