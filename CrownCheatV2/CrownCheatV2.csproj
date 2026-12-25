@@ -181,6 +181,7 @@
     <Compile Include="Logic\Patches\Battle\BattleCleavePatch.cs" />
     <Compile Include="Logic\Patches\Battle\BattleInfiniteAmmoPatch.cs" />
     <Compile Include="Logic\Patches\Battle\BattleInvulnerabilityPatch.cs" />
+    <Compile Include="Logic\Patches\Battle\BattleMassDefeatPatch.cs" />
     <Compile Include="Logic\Patches\Battle\BattleNoDeathPatch.cs" />
     <Compile Include="Logic\Patches\Battle\BattleOneHitKillPatch.cs" />
     <Compile Include="Logic\Patches\Battle\BattleRangedReloadPatch.cs" />

@@ -185,6 +185,9 @@
         public const string PartyOneHitKill =
             "Party_OneHitKill";
 
+        public const string PlayerMassDefeat =
+            "Player_MassDefeat";
+
         public const string PlayerCrushThrough =
             "Player_CrushThrough";
 

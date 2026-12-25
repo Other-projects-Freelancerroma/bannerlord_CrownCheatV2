@@ -2,6 +2,7 @@
 using CrownCheatV2.Settings;
 using CrownCheatV2.UI;
 using CrownCheatV2.Logic.Behaviors;
+using CrownCheatV2.Logic.Patches.Battle;
 
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.Core;
@@ -326,6 +327,8 @@ namespace CrownCheatV2
             // ======================================
             // УПРАВЛЕНИЕ ЧИТ-МЕНЮ
             // ======================================
+
+            BattleMassDefeatPatch.HandleHotkey();
 
             if (!Input.IsKeyPressed(InputKey.F11))
                 return;

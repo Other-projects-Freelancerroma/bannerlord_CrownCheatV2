@@ -126,6 +126,9 @@ namespace CrownCheatV2.Core
         private const string BattleOneHitKillHarmonyId =
             "CrownCheatV2.Battle.OneHitKill";
 
+        private const string BattleMassDefeatHarmonyId =
+            "CrownCheatV2.Battle.MassDefeat";
+
         private const string BattleBlockPenetrationHarmonyId =
             "CrownCheatV2.Battle.BlockPenetration";
 
@@ -252,6 +255,8 @@ namespace CrownCheatV2.Core
         public static bool IsBattleNoDeathAvailable { get; private set; }
 
         public static bool IsBattleOneHitKillAvailable { get; private set; }
+
+        public static bool IsBattleMassDefeatAvailable { get; private set; }
 
         public static bool IsBattleBlockPenetrationAvailable { get; private set; }
 
@@ -580,6 +585,10 @@ namespace CrownCheatV2.Core
                 BattleOneHitKillHarmonyId,
                 BattleOneHitKillPatch.Install);
 
+            IsBattleMassDefeatAvailable = InstallGroup(
+                BattleMassDefeatHarmonyId,
+                BattleMassDefeatPatch.Install);
+
             IsBattleBlockPenetrationAvailable = InstallGroup(
                 BattleBlockPenetrationHarmonyId,
                 BattleBlockPenetrationPatch.Install);
@@ -649,6 +658,7 @@ namespace CrownCheatV2.Core
             return IsBattleInvulnerabilityAvailable &&
                    IsBattleNoDeathAvailable &&
                    IsBattleOneHitKillAvailable &&
+                   IsBattleMassDefeatAvailable &&
                    IsBattleBlockPenetrationAvailable &&
                    IsBattleCleaveAvailable &&
                    IsBattleRangedReloadAvailable &&
@@ -850,6 +860,7 @@ namespace CrownCheatV2.Core
             IsBattleInvulnerabilityAvailable = false;
             IsBattleNoDeathAvailable = false;
             IsBattleOneHitKillAvailable = false;
+            IsBattleMassDefeatAvailable = false;
             IsBattleBlockPenetrationAvailable = false;
             IsBattleCleaveAvailable = false;
             IsBattleRangedReloadAvailable = false;

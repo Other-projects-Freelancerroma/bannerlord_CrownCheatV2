@@ -291,6 +291,11 @@ namespace CrownCheatV2.Settings
                         CheatTabId.Battle,
                         () => PatchManager.IsBattleOneHitKillAvailable),
 
+                    Toggle(CheatKeys.PlayerMassDefeat,
+                        "Мгновенное поражение врагов",
+                        CheatTabId.Battle,
+                        () => PatchManager.IsBattleMassDefeatAvailable),
+
                     Toggle(CheatKeys.PlayerCrushThrough,
                         "Пробитие блока — ГГ",
                         CheatTabId.Battle,
