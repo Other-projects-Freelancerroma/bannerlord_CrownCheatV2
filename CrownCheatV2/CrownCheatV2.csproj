@@ -154,6 +154,7 @@
     <Compile Include="Logic\Actions\PairedPerksAction.cs" />
     <Compile Include="Logic\Actions\PartyWoundAction.cs" />
     <Compile Include="Logic\Actions\PersonalGarrisonAction.cs" />
+    <Compile Include="Logic\Actions\PersonalPrisonerStorageAction.cs" />
     <Compile Include="Logic\Actions\PersonalShipReserveAction.cs" />
     <Compile Include="Logic\Actions\PersonalStashAction.cs" />
     <Compile Include="Logic\Actions\PersonalTreasuryAction.cs" />
@@ -171,6 +172,7 @@
     <Compile Include="Logic\Behaviors\ClanAgeProtection.cs" />
     <Compile Include="Logic\Behaviors\PartyMoraleProtectionBehavior.cs" />
     <Compile Include="Logic\Behaviors\PersonalGarrisonBehavior.cs" />
+    <Compile Include="Logic\Behaviors\PersonalPrisonerStorageBehavior.cs" />
     <Compile Include="Logic\Behaviors\PersonalShipReserveBehavior.cs" />
     <Compile Include="Logic\Behaviors\PersonalStashBehavior.cs" />
     <Compile Include="Logic\Behaviors\PersonalTreasuryBehavior.cs" />
@@ -255,6 +257,7 @@
     <Compile Include="UI\Components\PairedPerksVM.cs" />
     <Compile Include="UI\Components\PartyWoundActionVM.cs" />
     <Compile Include="UI\Components\PersonalGarrisonVM.cs" />
+    <Compile Include="UI\Components\PersonalPrisonerStorageVM.cs" />
     <Compile Include="UI\Components\PersonalShipReserveVM.cs" />
     <Compile Include="UI\Components\PersonalStashVM.cs" />
     <Compile Include="UI\Components\PersonalTreasuryVM.cs" />

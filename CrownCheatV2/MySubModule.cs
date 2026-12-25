@@ -139,6 +139,14 @@ namespace CrownCheatV2
                 CheatLogger.Info(
                     "PersonalGarrisonBehavior зарегистрирован.");
 
+                // Личное хранилище обычных пленников.
+
+                campaignStarter.AddBehavior(
+                    new PersonalPrisonerStorageBehavior());
+
+                CheatLogger.Info(
+                    "PersonalPrisonerStorageBehavior зарегистрирован.");
+
                 // Личный резерв кораблей.
 
                 campaignStarter.AddBehavior(

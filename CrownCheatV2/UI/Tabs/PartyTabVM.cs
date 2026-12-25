@@ -112,6 +112,16 @@ namespace CrownCheatV2.UI.Tabs
                 "Стоимость и пополнение рекрутов " +
                 "остаются ванильными.");
 
+            // ======================================
+            // ПЛЕННИКИ
+            // ======================================
+
+            items.Add(
+                new HeaderVM("Пленники"));
+
+            items.Add(
+                new PersonalPrisonerStorageVM());
+
             items.Add(
                 new PrisonerPersuasionVM());
 
