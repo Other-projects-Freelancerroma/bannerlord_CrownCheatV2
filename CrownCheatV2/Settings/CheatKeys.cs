@@ -167,8 +167,14 @@
         public const string PlayerCrushThrough =
             "Player_CrushThrough";
 
+        public const string PartyCrushThrough =
+            "Party_CrushThrough";
+
         public const string PlayerCleave =
             "Player_Cleave";
+
+        public const string PartyCleave =
+            "Party_Cleave";
 
         public const string PlayerRangedReloadSpeed =
             "Player_RangedReloadSpeed";

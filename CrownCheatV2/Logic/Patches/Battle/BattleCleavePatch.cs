@@ -2,6 +2,7 @@
 using System.Reflection;
 using HarmonyLib;
 using CrownCheatV2.Settings;
+using CrownCheatV2.Logic.Behaviors;
 
 using static CrownCheatV2.Core.HarmonyPatchHelper;
 
@@ -15,6 +16,9 @@ namespace CrownCheatV2.Logic.Patches.Battle
     {
         public const string SettingKey =
             CheatKeys.PlayerCleave;
+
+        public const string PartyKey =
+            CheatKeys.PartyCleave;
 
         // ==========================================
         // РЕГИСТРАЦИЯ
@@ -73,7 +77,10 @@ namespace CrownCheatV2.Logic.Patches.Battle
             in AttackCollisionData collisionData,
             in MissionWeapon attackerWeapon)
         {
-            if (!CheatSettings.Get(SettingKey))
+            bool playerEnabled = CheatSettings.Get(SettingKey);
+            bool partyEnabled = CheatSettings.Get(PartyKey);
+
+            if (!playerEnabled && !partyEnabled)
                 return false;
 
             if (Campaign.Current == null ||
@@ -91,8 +98,7 @@ namespace CrownCheatV2.Logic.Patches.Battle
                 return false;
             }
 
-            if (attacker == victim ||
-                attacker != Agent.Main)
+            if (attacker == victim)
             {
                 return false;
             }
@@ -103,10 +109,17 @@ namespace CrownCheatV2.Logic.Patches.Battle
                 return false;
             }
 
-            Hero player = Hero.MainHero;
+            // ГГ и отряд имеют независимые настройки.
+            // Для отряда используется общая проверка,
+            // исключающая соревнования и вражеские команды.
 
-            if (player == null ||
-                attacker.Character != player.CharacterObject)
+            if (BattlePartyProtectionBehavior.IsPlayerHero(attacker))
+            {
+                if (!playerEnabled || attacker != Agent.Main)
+                    return false;
+            }
+            else if (!partyEnabled ||
+                     !BattlePartyProtectionBehavior.IsPartyMember(attacker))
             {
                 return false;
             }

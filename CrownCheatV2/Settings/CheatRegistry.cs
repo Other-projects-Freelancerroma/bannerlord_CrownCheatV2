@@ -254,8 +254,18 @@ namespace CrownCheatV2.Settings
                         CheatTabId.Battle,
                         () => PatchManager.IsBattleBlockPenetrationAvailable),
 
+                    Toggle(CheatKeys.PartyCrushThrough,
+                        "Пробитие блока — отряд",
+                        CheatTabId.Battle,
+                        () => PatchManager.IsBattleBlockPenetrationAvailable),
+
                     Toggle(CheatKeys.PlayerCleave,
                         "Рассечение — ГГ",
+                        CheatTabId.Battle,
+                        () => PatchManager.IsBattleCleaveAvailable),
+
+                    Toggle(CheatKeys.PartyCleave,
+                        "Рассечение — отряд",
                         CheatTabId.Battle,
                         () => PatchManager.IsBattleCleaveAvailable),
 
