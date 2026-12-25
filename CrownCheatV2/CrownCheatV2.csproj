@@ -156,6 +156,7 @@
     <Compile Include="Logic\Actions\PersonalGarrisonAction.cs" />
     <Compile Include="Logic\Actions\PersonalShipReserveAction.cs" />
     <Compile Include="Logic\Actions\PersonalStashAction.cs" />
+    <Compile Include="Logic\Actions\PersonalTreasuryAction.cs" />
     <Compile Include="Logic\Actions\PrisonerPersuasionAction.cs" />
     <Compile Include="Logic\Actions\SettlementTransferAction.cs" />
     <Compile Include="Logic\Actions\ShipRecruitAction.cs" />
@@ -172,6 +173,7 @@
     <Compile Include="Logic\Behaviors\PersonalGarrisonBehavior.cs" />
     <Compile Include="Logic\Behaviors\PersonalShipReserveBehavior.cs" />
     <Compile Include="Logic\Behaviors\PersonalStashBehavior.cs" />
+    <Compile Include="Logic\Behaviors\PersonalTreasuryBehavior.cs" />
     <Compile Include="Logic\Behaviors\PlayerAgeBehavior.cs" />
     <Compile Include="Logic\Patches\Battle\BattleBlockPenetrationPatch.cs" />
     <Compile Include="Logic\Patches\Battle\BattleCleavePatch.cs" />
@@ -255,6 +257,7 @@
     <Compile Include="UI\Components\PersonalGarrisonVM.cs" />
     <Compile Include="UI\Components\PersonalShipReserveVM.cs" />
     <Compile Include="UI\Components\PersonalStashVM.cs" />
+    <Compile Include="UI\Components\PersonalTreasuryVM.cs" />
     <Compile Include="UI\Components\PlayerIllnessOptionVM.cs" />
     <Compile Include="UI\Components\PrisonerPersuasionVM.cs" />
     <Compile Include="UI\Components\SettingsManagerVM.cs" />

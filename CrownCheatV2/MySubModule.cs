@@ -115,6 +115,14 @@ namespace CrownCheatV2
                 CheatLogger.Info(
                     "BattleLootBehavior зарегистрирован.");
 
+                // Личная казна кампании.
+
+                campaignStarter.AddBehavior(
+                    new PersonalTreasuryBehavior());
+
+                CheatLogger.Info(
+                    "PersonalTreasuryBehavior зарегистрирован.");
+
                 // Личный склад кампании.
 
                 campaignStarter.AddBehavior(
@@ -131,11 +139,15 @@ namespace CrownCheatV2
                 CheatLogger.Info(
                     "PersonalGarrisonBehavior зарегистрирован.");
 
+                // Личный резерв кораблей.
+
                 campaignStarter.AddBehavior(
                     new PersonalShipReserveBehavior());
 
                 CheatLogger.Info(
                     "PersonalShipReserveBehavior зарегистрирован.");
+
+                // Защита морали.
 
                 campaignStarter.AddBehavior(
                     new PartyMoraleProtectionBehavior());
