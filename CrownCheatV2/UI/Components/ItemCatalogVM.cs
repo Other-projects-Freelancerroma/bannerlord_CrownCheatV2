@@ -54,6 +54,10 @@ namespace CrownCheatV2.UI.Components
     {
         private readonly List<ItemObject> _items;
 
+        private readonly List<ItemObject> _craftedItems;
+
+        private CatalogOptionVM _craftedCategory;
+
         private int _categoryIndex = -1;
         private int _typeIndex = -1;
         private int _tierIndex;
@@ -67,7 +71,18 @@ namespace CrownCheatV2.UI.Components
 
         public ItemCatalogVM()
         {
-            _items = ItemCatalogAction.GetAllItems();
+            // Разделяем предметы один раз при создании каталога.
+            // Обычные категории больше не перебирают изделия кузницы.
+            _items = new List<ItemObject>();
+            _craftedItems = new List<ItemObject>();
+
+            foreach (ItemObject item in ItemCatalogAction.GetAllItems())
+            {
+                if (item.IsCraftedByPlayer)
+                    _craftedItems.Add(item);
+                else
+                    _items.Add(item);
+            }
 
             CategoryOptions =
                 new MBBindingList<CatalogOptionVM>();
@@ -361,7 +376,8 @@ namespace CrownCheatV2.UI.Components
 
         private void BuildCategories()
         {
-            // Полный каталог без ограничений.
+            // Полный каталог стандартных предметов.
+            // Изделия игрока находятся в отдельной категории.
 
             AddGroup(
                 "Все предметы",
@@ -371,14 +387,8 @@ namespace CrownCheatV2.UI.Components
             // ОРУЖИЕ БЛИЖНЕГО БОЯ
             // --------------------------------------
 
-            AddGroup(
-                "Оружие ближнего боя",
-
-                ByType(
-                    ItemType.OneHandedWeapon,
-                    ItemType.TwoHandedWeapon,
-                    ItemType.Polearm),
-
+            CatalogOptionVM[] meleeTypes =
+            {
                 Weapon(
                     "Кинжалы",
                     WeaponClass.Dagger),
@@ -418,23 +428,25 @@ namespace CrownCheatV2.UI.Components
                 Weapon(
                     "Двуручное древковое",
                     WeaponClass.TwoHandedPolearm,
-                    WeaponClass.LowGripPolearm));
+                    WeaponClass.LowGripPolearm)
+            };
+
+            AddGroup(
+                "Оружие ближнего боя",
+
+                ByType(
+                    ItemType.OneHandedWeapon,
+                    ItemType.TwoHandedWeapon,
+                    ItemType.Polearm),
+
+                meleeTypes);
 
             // --------------------------------------
             // СТРЕЛКОВОЕ И МЕТАТЕЛЬНОЕ
             // --------------------------------------
 
-            AddGroup(
-                "Дальнобойное оружие",
-
-                ByType(
-                    ItemType.Bow,
-                    ItemType.Crossbow,
-                    ItemType.Sling,
-                    ItemType.Thrown,
-                    ItemType.Pistol,
-                    ItemType.Musket),
-
+            CatalogOptionVM[] rangedTypes =
+            {
                 Weapon(
                     "Луки",
                     WeaponClass.Bow),
@@ -465,7 +477,21 @@ namespace CrownCheatV2.UI.Components
 
                 Weapon(
                     "Мушкеты",
-                    WeaponClass.Musket));
+                    WeaponClass.Musket)
+            };
+
+            AddGroup(
+                "Дальнобойное оружие",
+
+                ByType(
+                    ItemType.Bow,
+                    ItemType.Crossbow,
+                    ItemType.Sling,
+                    ItemType.Thrown,
+                    ItemType.Pistol,
+                    ItemType.Musket),
+
+                rangedTypes);
 
             // --------------------------------------
             // БОЕПРИПАСЫ
@@ -648,6 +674,27 @@ namespace CrownCheatV2.UI.Components
                 Type(
                     "Книги",
                     ItemType.Book));
+
+            // Добавляем в конец: индексы остальных категорий
+            // не меняются из-за новой категории.
+            _craftedCategory = new CatalogOptionVM(
+                "Выкованное оружие",
+                item => item.IsCraftedByPlayer);
+
+            _craftedCategory.Types.Add(new CatalogOptionVM(
+                "Все типы",
+                _craftedCategory.Matches));
+
+            // Используем те же проверки классов оружия.
+            // Наличие типов проверяется при выборе категории.
+            foreach (CatalogOptionVM type in meleeTypes.Concat(rangedTypes))
+            {
+                _craftedCategory.Types.Add(new CatalogOptionVM(
+                    type.Name,
+                    type.Matches));
+            }
+
+            CategoryOptions.Add(_craftedCategory);
         }
 
         // ==========================================
@@ -709,9 +756,24 @@ namespace CrownCheatV2.UI.Components
                 if (_categoryIndex >= 0 &&
                     _categoryIndex < CategoryOptions.Count)
                 {
-                    foreach (CatalogOptionVM type
-                             in CategoryOptions[_categoryIndex].Types)
+                    CatalogOptionVM category =
+                        CategoryOptions[_categoryIndex];
+
+                    bool isCrafted = ReferenceEquals(
+                        category, _craftedCategory);
+
+                    for (int i = 0; i < category.Types.Count; i++)
                     {
+                        CatalogOptionVM type = category.Types[i];
+
+                        // Первый пункт всегда доступен — «Все типы».
+                        // Для изделий показываем только имеющиеся типы.
+                        if (isCrafted && i > 0 &&
+                            !_craftedItems.Any(type.Matches))
+                        {
+                            continue;
+                        }
+
                         TypeOptions.Add(type);
                     }
                 }
@@ -769,7 +831,12 @@ namespace CrownCheatV2.UI.Components
                     "Все культуры",
                     item => true));
 
-            var cultures = _items
+            // Общий перечень культур обеспечивает одинаковые
+            // фильтры для обеих частей каталога.
+            IEnumerable<ItemObject> allItems =
+                _items.Concat(_craftedItems);
+
+            var cultures = allItems
                 .Select(item => item.Culture)
                 .Where(culture => culture != null)
                 .Distinct()
@@ -787,7 +854,7 @@ namespace CrownCheatV2.UI.Components
                             item.Culture == selectedCulture));
             }
 
-            if (_items.Any(item => item.Culture == null))
+            if (allItems.Any(item => item.Culture == null))
             {
                 CultureOptions.Add(
                     new CatalogOptionVM(
@@ -826,7 +893,12 @@ namespace CrownCheatV2.UI.Components
             CatalogOptionVM culture =
                 CultureOptions[_cultureIndex];
 
-            return _items
+            List<ItemObject> source = ReferenceEquals(
+                category, _craftedCategory)
+                ? _craftedItems
+                : _items;
+
+            return source
                 .Where(item =>
                     category.Matches(item) &&
                     type.Matches(item) &&
