@@ -10,7 +10,7 @@ namespace CrownCheatV2.UI.Tabs
     internal static class PlayerTabVM
     {
         public static void Build(
-            MBBindingList<ItemVM> items)
+            FavoriteItemBuilder items)
         {
             // ======================================
             // ВОЗРАСТ
@@ -19,8 +19,8 @@ namespace CrownCheatV2.UI.Tabs
             items.Add(
                 new HeaderVM("Возраст"));
 
-            items.Add(
-                new AgeManagerVM());
+            items.AddControl("Block.AgeManager",
+                () => new AgeManagerVM());
 
             CheatControlBuilder.AddCustom(
                 items,
@@ -35,24 +35,24 @@ namespace CrownCheatV2.UI.Tabs
             items.Add(
                 new HeaderVM("Развитие персонажа"));
 
-            items.Add(
-                new CharacterPointsVM(
+            items.AddControl("Block.AttributePoints",
+                () => new CharacterPointsVM(
                     "Очки характеристик",
                     CharacterPointsAction.AddAttributePoints));
 
-            items.Add(
-                new CharacterPointsVM(
+            items.AddControl("Block.FocusPoints",
+                () => new CharacterPointsVM(
                     "Очки фокуса",
                     CharacterPointsAction.AddFocusPoints));
 
-            items.Add(
-                new SkillExperienceVM());
+            items.AddControl("Block.SkillExperience",
+                () => new SkillExperienceVM());
 
-            items.Add(
-                new SkillPerkResetVM());
+            items.AddControl("Block.SkillPerkReset",
+                () => new SkillPerkResetVM());
 
-            items.Add(
-                new PairedPerksVM());
+            items.AddControl("Block.PairedPerks",
+                () => new PairedPerksVM());
 
             // ======================================
             // ОБУЧЕНИЕ НАВЫКАМ
@@ -63,12 +63,12 @@ namespace CrownCheatV2.UI.Tabs
 
             if (PatchManager.IsSkillExperienceMultiplierAvailable)
             {
-                items.Add(
-                    new SkillLearningVM());
+                items.AddControl("Block.SkillLearning",
+                () => new SkillLearningVM());
             }
             else
             {
-                items.Add(
+                items.AddUnavailableHeader(
                     new HeaderVM(
                         "Ускоренное обучение недоступно"));
             }

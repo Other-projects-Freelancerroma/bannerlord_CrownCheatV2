@@ -8,7 +8,7 @@ namespace CrownCheatV2.UI.Tabs
     internal static class KingdomTabVM
     {
         public static void Build(
-            MBBindingList<ItemVM> items)
+            FavoriteItemBuilder items)
         {
             // ======================================
             // ВНУТРЕННЯЯ ПОЛИТИКА
@@ -54,8 +54,8 @@ namespace CrownCheatV2.UI.Tabs
             items.Add(
                 new HeaderVM("Передача поселений"));
 
-            items.Add(
-                new SettlementTransferVM());
+            items.AddControl("Block.SettlementTransfer",
+                () => new SettlementTransferVM());
         }
     }
 }

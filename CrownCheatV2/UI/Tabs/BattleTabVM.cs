@@ -8,7 +8,7 @@ namespace CrownCheatV2.UI.Tabs
     internal static class BattleTabVM
     {
         public static void Build(
-            MBBindingList<ItemVM> items)
+            FavoriteItemBuilder items)
         {
             // ======================================
             // НЕУЯЗВИМОСТЬ
@@ -45,7 +45,7 @@ namespace CrownCheatV2.UI.Tabs
             }
             else
             {
-                items.Add(
+                items.AddUnavailableHeader(
                     new HeaderVM(
                         "Неуязвимость недоступна"));
             }
@@ -99,7 +99,7 @@ namespace CrownCheatV2.UI.Tabs
             }
             else
             {
-                items.Add(
+                items.AddUnavailableHeader(
                     new HeaderVM(
                         "Убийство с одного удара недоступно"));
             }
@@ -285,8 +285,8 @@ namespace CrownCheatV2.UI.Tabs
             items.Add(
                 new HeaderVM("Дополнительные действия"));
 
-            items.Add(
-                new PartyWoundActionVM());
+            items.AddControl("Block.PartyWoundAction",
+                () => new PartyWoundActionVM());
         }
     }
 }

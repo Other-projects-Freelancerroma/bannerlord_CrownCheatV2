@@ -1,10 +1,42 @@
-﻿using TaleWorlds.Library;
+﻿using System;
+using CrownCheatV2.Settings;
+using TaleWorlds.Library;
 
 namespace CrownCheatV2.UI.Components
 {
     public abstract class ItemVM : ViewModel
     {
         protected string _name;
+
+        private string _favoriteKey;
+        private Action<ItemVM> _onUnfavorite;
+
+        internal bool HasFavoriteKey => _favoriteKey != null;
+
+        [DataSourceProperty]
+        public bool CanFavorite => HasFavoriteKey;
+
+        [DataSourceProperty]
+        public string FavoriteText =>
+            FavoritesStorage.Contains(_favoriteKey) ? "★" : "☆";
+
+        internal void BindFavorite(string key, Action<ItemVM> onUnfavorite)
+        {
+            _favoriteKey = key;
+            _onUnfavorite = onUnfavorite;
+        }
+
+        public void ExecuteToggleFavorite()
+        {
+            if (!HasFavoriteKey || !FavoritesStorage.TryToggle(_favoriteKey))
+                return;
+
+            OnPropertyChanged(nameof(FavoriteText));
+
+            if (!FavoritesStorage.Contains(_favoriteKey))
+                _onUnfavorite?.Invoke(this);
+        }
+
 
         // ==========================================
         // ОСНОВНЫЕ СВОЙСТВА
@@ -36,6 +68,13 @@ namespace CrownCheatV2.UI.Components
 
         [DataSourceProperty]
         public virtual bool IsHeader => false;
+
+        // Отдельное визуальное оформление названий вкладок в избранном.
+        [DataSourceProperty]
+        public bool IsFavoriteGroupHeader { get; internal set; }
+
+        [DataSourceProperty]
+        public bool IsRegularHeader => IsHeader && !IsFavoriteGroupHeader;
 
         [DataSourceProperty]
         public virtual bool IsToggle => false;

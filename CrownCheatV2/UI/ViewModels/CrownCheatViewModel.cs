@@ -1,4 +1,6 @@
 ﻿using System.Diagnostics;
+using System.Collections.Generic;
+using CrownCheatV2.Settings;
 
 using CrownCheatV2.Core;
 using CrownCheatV2.UI.Components;
@@ -18,7 +20,8 @@ namespace CrownCheatV2.UI.ViewModels
 
         private TabVM _selectedTab;
 
-        private MBBindingList<ItemVM> _activeItems;
+        private readonly List<MBBindingList<ItemVM>> _activeLists =
+            new List<MBBindingList<ItemVM>>();
 
         public CrownCheatViewModel()
         {
@@ -26,6 +29,7 @@ namespace CrownCheatV2.UI.ViewModels
 
             Tabs = new MBBindingList<TabVM>();
 
+            AddTab(CheatTabId.Favorites, "Избранное");
             AddTab(CheatTabId.Player, "Персонаж");
             AddTab(CheatTabId.Party, "Отряд");
             AddTab(CheatTabId.Clan, "Клан");
@@ -122,47 +126,77 @@ namespace CrownCheatV2.UI.ViewModels
 
         internal void SaveCatalogSelections()
         {
-            CatalogSelectionMemory.Capture(
-                _campaign,
-                _activeItems);
+            foreach (MBBindingList<ItemVM> items in _activeLists)
+                CatalogSelectionMemory.Capture(_campaign, items);
         }
 
-        // ==========================================
-        // ВЫБОР ВКЛАДКИ
-        // ==========================================
-
+        // Избранное повторно использует исходные шаблоны вкладок.
+        // В каждый список попадают только нужные элементы.
         public void SelectTab(TabVM tab)
         {
             if (tab == null)
                 return;
 
-            MBBindingList<ItemVM> target =
-                GetTabItems(tab.Id);
-
-            if (target == null)
-                return;
-
             Stopwatch timer = Stopwatch.StartNew();
-
             SaveCatalogSelections();
-
             InformationManager.HideTooltip();
 
-            // Сначала создаём и настраиваем элементы
-            // в списке, не привязанном к интерфейсу.
-            MBBindingList<ItemVM> prepared =
-                new MBBindingList<ItemVM>();
+            bool favorites = tab.Id == CheatTabId.Favorites;
+            var prepared = new Dictionary<CheatTabId, MBBindingList<ItemVM>>();
 
-            BuildTab(tab.Id, prepared);
+            if (favorites)
+            {
+                foreach (TabVM source in Tabs)
+                {
+                    if (source.Id == CheatTabId.Favorites ||
+                        source.Id == CheatTabId.Settings ||
+                        FavoritesStorage.GetKeys(source.Id + ":").Length == 0)
+                        continue;
 
-            CatalogSelectionMemory.Restore(
-                _campaign,
-                prepared);
+                    var rows = new MBBindingList<ItemVM>();
+                    var builder = new FavoriteItemBuilder(source.Id, rows, true,
+                        RemoveFromFavorites);
+                    BuildTab(source.Id, builder);
+                    builder.AddMissing();
+
+                    if (rows.Count == 0)
+                        continue;
+
+                    var group = new MBBindingList<ItemVM>();
+                    group.Add(new HeaderVM(source.Name.ToUpperInvariant())
+                    {
+                        IsFavoriteGroupHeader = true
+                    });
+                    foreach (ItemVM row in rows)
+                        group.Add(row);
+                    prepared.Add(source.Id, group);
+                }
+
+                if (prepared.Count == 0)
+                    prepared.Add(CheatTabId.Player, CreateEmptyFavorites());
+            }
+            else
+            {
+                if (GetTabItems(tab.Id) == null)
+                    return;
+
+                var rows = new MBBindingList<ItemVM>();
+                if (tab.Id == CheatTabId.Settings)
+                    SettingsTabVM.Build(rows);
+                else
+                    BuildTab(tab.Id, new FavoriteItemBuilder(tab.Id, rows, false, null));
+
+                prepared.Add(tab.Id, rows);
+            }
+
+            foreach (var group in prepared)
+                CatalogSelectionMemory.Restore(_campaign, group.Value);
 
             long prepareMs = timer.ElapsedMilliseconds;
 
-            // Убираем только предыдущую вкладку.
-            _activeItems?.Clear();
+            foreach (MBBindingList<ItemVM> oldList in _activeLists)
+                oldList.Clear();
+            _activeLists.Clear();
 
             if (_selectedTab != null)
                 _selectedTab.IsSelected = false;
@@ -170,21 +204,76 @@ namespace CrownCheatV2.UI.ViewModels
             _selectedTab = tab;
             _selectedTab.IsSelected = true;
 
-            _activeItems = target;
-
-            // В Gauntlet попадают уже готовые элементы.
-            foreach (ItemVM item in prepared)
-                target.Add(item);
+            int totalRows = 0;
+            foreach (var group in prepared)
+            {
+                MBBindingList<ItemVM> target = GetTabItems(group.Key);
+                _activeLists.Add(target);
+                foreach (ItemVM row in group.Value)
+                    target.Add(row);
+                totalRows += target.Count;
+            }
 
             _lastSelectedTabId = tab.Id;
-
             long totalMs = timer.ElapsedMilliseconds;
-
             CheatLogger.Info(
-                $"UI: tab={tab.Id}; rows={target.Count}; " +
+                $"UI: tab={tab.Id}; rows={totalRows}; " +
                 $"prepare={prepareMs} ms; " +
-                $"publish={totalMs - prepareMs} ms; " +
-                $"total={totalMs} ms.");
+                $"publish={totalMs - prepareMs} ms; total={totalMs} ms.");
+        }
+
+        private static MBBindingList<ItemVM> CreateEmptyFavorites()
+        {
+            var rows = new MBBindingList<ItemVM>();
+            rows.Add(new HeaderVM("Избранное пока пусто",
+                "Нажмите звёздочку рядом с нужной функцией в любой вкладке читов."));
+            return rows;
+        }
+
+        private void RemoveFromFavorites(ItemVM item)
+        {
+            if (_selectedTab?.Id != CheatTabId.Favorites)
+                return;
+
+            // Запоминаем фильтры до удаления компонента.
+            SaveCatalogSelections();
+            InformationManager.HideTooltip();
+
+            MBBindingList<ItemVM> found = null;
+            foreach (MBBindingList<ItemVM> list in _activeLists)
+            {
+                if (list.Contains(item))
+                {
+                    found = list;
+                    break;
+                }
+            }
+            if (found == null)
+                return;
+
+            found.Remove(item);
+
+            // Убираем заголовки подразделов, оставшихся без читов.
+            // Первый заголовок — название исходной вкладки.
+            for (int i = found.Count - 1; i >= 1; i--)
+            {
+                if (!found[i].HasFavoriteKey &&
+                    (i == found.Count - 1 || !found[i + 1].HasFavoriteKey))
+                    found.RemoveAt(i);
+            }
+
+            if (found.Count <= 1)
+            {
+                found.Clear();
+                _activeLists.Remove(found);
+            }
+
+            if (_activeLists.Count == 0)
+            {
+                _activeLists.Add(PlayerItems);
+                foreach (ItemVM row in CreateEmptyFavorites())
+                    PlayerItems.Add(row);
+            }
         }
 
         // ==========================================
@@ -237,7 +326,7 @@ namespace CrownCheatV2.UI.ViewModels
 
         private static void BuildTab(
             CheatTabId id,
-            MBBindingList<ItemVM> items)
+            FavoriteItemBuilder items)
         {
             switch (id)
             {
@@ -277,9 +366,6 @@ namespace CrownCheatV2.UI.ViewModels
                     CatalogTabVM.Build(items);
                     break;
 
-                case CheatTabId.Settings:
-                    SettingsTabVM.Build(items);
-                    break;
             }
         }
 

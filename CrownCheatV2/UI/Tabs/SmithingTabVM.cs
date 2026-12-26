@@ -9,7 +9,7 @@ namespace CrownCheatV2.UI.Tabs
     internal static class SmithingTabVM
     {
         public static void Build(
-            MBBindingList<ItemVM> items)
+            FavoriteItemBuilder items)
         {
             // ======================================
             // КУЗНЕЧНОЕ ДЕЛО
@@ -35,15 +35,15 @@ namespace CrownCheatV2.UI.Tabs
                 "оружие расходуется как обычно.",
                 "Ковка без расхода материалов недоступна");
 
-            items.Add(
-                new SmithingUnlockVM());
+            items.AddControl("Block.SmithingUnlock",
+                () => new SmithingUnlockVM());
 
             // Бонусы применяются только при свободной ручной ковке.
             items.Add(new HeaderVM("Характеристики изделий"));
 
             if (!PatchManager.IsSmithingWeaponStatsAvailable)
             {
-                items.Add(new HeaderVM("Улучшение изделий недоступно"));
+                items.AddUnavailableHeader(new HeaderVM("Улучшение изделий недоступно"));
                 return;
             }
 

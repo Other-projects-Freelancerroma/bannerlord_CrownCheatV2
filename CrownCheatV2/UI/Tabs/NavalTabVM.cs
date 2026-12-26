@@ -8,7 +8,7 @@ namespace CrownCheatV2.UI.Tabs
     internal static class NavalTabVM
     {
         public static void Build(
-            MBBindingList<ItemVM> items)
+            FavoriteItemBuilder items)
         {
             // ======================================
             // ПОПОЛНЕНИЕ ФЛОТА
@@ -17,14 +17,14 @@ namespace CrownCheatV2.UI.Tabs
             items.Add(
                 new HeaderVM("Пополнение флота"));
 
-            items.Add(
-                new ShipRecruiterVM());
+            items.AddControl("Block.ShipRecruiter",
+                () => new ShipRecruiterVM());
 
             items.Add(
                 new HeaderVM("Личный резерв флота"));
 
-            items.Add(
-                new PersonalShipReserveVM());
+            items.AddControl("Block.PersonalShipReserve",
+                () => new PersonalShipReserveVM());
 
             // ======================================
             // РЕМОНТ ФЛОТА
@@ -33,8 +33,8 @@ namespace CrownCheatV2.UI.Tabs
             items.Add(
                 new HeaderVM("Ремонт флота"));
 
-            items.Add(
-                new ShipRepairVM());
+            items.AddControl("Block.ShipRepair",
+                () => new ShipRepairVM());
 
             // ======================================
             // МОРСКИЕ ПУТЕШЕСТВИЯ
@@ -164,8 +164,8 @@ namespace CrownCheatV2.UI.Tabs
             items.Add(
                 new HeaderVM("Улучшения кораблей"));
 
-            items.Add(
-                new FigureheadUnlockVM());
+            items.AddControl("Block.FigureheadUnlock",
+                () => new FigureheadUnlockVM());
 
             CheatControlBuilder.Add(
                 items,

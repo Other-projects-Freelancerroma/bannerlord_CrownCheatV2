@@ -8,7 +8,7 @@ namespace CrownCheatV2.UI.Tabs
     internal static class WorldTabVM
     {
         public static void Build(
-            MBBindingList<ItemVM> items)
+            FavoriteItemBuilder items)
         {
             // ======================================
             // ПЕРЕМЕЩЕНИЕ
@@ -68,8 +68,8 @@ namespace CrownCheatV2.UI.Tabs
             items.Add(
                 new HeaderVM("Преступность"));
 
-            items.Add(
-                new CrimeManagerVM());
+            items.AddControl("Block.CrimeManager",
+                () => new CrimeManagerVM());
 
             CheatControlBuilder.Add(
                 items,
@@ -90,8 +90,8 @@ namespace CrownCheatV2.UI.Tabs
                     "Изменение отношений с представителем чужого клана " +
                     "влияет на базовые отношения со всем его кланом."));
 
-            items.Add(
-                new LordRelationManagerVM());
+            items.AddControl("Block.LordRelationManager",
+                () => new LordRelationManagerVM());
 
             // ======================================
             // ОТНОШЕНИЯ С ВЛИЯТЕЛЬНЫМИ ЛИЦАМИ
@@ -100,8 +100,8 @@ namespace CrownCheatV2.UI.Tabs
             items.Add(
                 new HeaderVM("Отношения с влиятельными лицами"));
 
-            items.Add(
-                new NotableRelationManagerVM());
+            items.AddControl("Block.NotableRelationManager",
+                () => new NotableRelationManagerVM());
 
             // ======================================
             // ВНЕЗАПНАЯ СМЕРТЬ
@@ -114,8 +114,8 @@ namespace CrownCheatV2.UI.Tabs
                     "Не считается казнью или убийством главным героем. " +
                     "Действие необратимо и требует подтверждения."));
 
-            items.Add(
-                new CharacterDeathManagerVM());
+            items.AddControl("Block.CharacterDeathManager",
+                () => new CharacterDeathManagerVM());
 
             // ======================================
             // ТОРГОВЛЯ

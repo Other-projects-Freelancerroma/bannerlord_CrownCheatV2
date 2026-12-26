@@ -35,11 +35,14 @@ namespace CrownCheatV2.UI.Components
         // ==========================================
 
         internal static void Add(
-            MBBindingList<ItemVM> items,
+            FavoriteItemBuilder items,
             string settingKey,
             string description,
             string unavailableText = null)
         {
+            if (!items.Wants(settingKey))
+                return;
+
             if (!TryResolve(
                     items,
                     settingKey,
@@ -51,16 +54,16 @@ namespace CrownCheatV2.UI.Components
 
             if (definition.IsSlider)
             {
-                items.Add(
-                    new SliderVM(
+                items.AddControl(settingKey,
+                    () => new SliderVM(
                         definition.Name,
                         description,
                         definition.Key));
             }
             else
             {
-                items.Add(
-                    new OptionVM(
+                items.AddControl(settingKey,
+                    () => new OptionVM(
                         definition.Name,
                         description,
                         definition.Key));
@@ -72,7 +75,7 @@ namespace CrownCheatV2.UI.Components
         // ==========================================
 
         internal static void AddCustom(
-            MBBindingList<ItemVM> items,
+            FavoriteItemBuilder items,
             string settingKey,
             Func<string, ItemVM> factory,
             string unavailableText = null)
@@ -82,6 +85,9 @@ namespace CrownCheatV2.UI.Components
                 throw new ArgumentNullException(
                     nameof(factory));
             }
+
+            if (!items.Wants(settingKey))
+                return;
 
             if (!TryResolve(
                     items,
@@ -97,7 +103,7 @@ namespace CrownCheatV2.UI.Components
 
             if (item != null)
             {
-                items.Add(item);
+                items.AddControl(settingKey, () => item);
             }
         }
 
@@ -106,7 +112,7 @@ namespace CrownCheatV2.UI.Components
         // ==========================================
 
         private static bool TryResolve(
-            MBBindingList<ItemVM> items,
+            FavoriteItemBuilder items,
             string settingKey,
             string unavailableText,
             out CheatDefinition definition)
@@ -119,7 +125,7 @@ namespace CrownCheatV2.UI.Components
                     "Неизвестный чит интерфейса: " +
                     settingKey);
 
-                items.Add(
+                items.AddUnavailable(settingKey,
                     new HeaderVM(
                         unavailableText ??
                         "Настройка недоступна: " +
@@ -130,7 +136,7 @@ namespace CrownCheatV2.UI.Components
 
             if (!definition.IsAvailable)
             {
-                items.Add(
+                items.AddUnavailable(settingKey,
                     new HeaderVM(
                         unavailableText ??
                         definition.Name +

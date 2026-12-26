@@ -8,7 +8,7 @@ namespace CrownCheatV2.UI.Tabs
     internal static class PartyTabVM
     {
         public static void Build(
-            MBBindingList<ItemVM> items)
+            FavoriteItemBuilder items)
         {
             // ======================================
             // БЕЗОПАСНОСТЬ ОТРЯДА
@@ -90,8 +90,8 @@ namespace CrownCheatV2.UI.Tabs
             items.Add(
                 new HeaderVM("Личный гарнизон"));
 
-            items.Add(
-                new PersonalGarrisonVM());
+            items.AddControl("Block.PersonalGarrison",
+                () => new PersonalGarrisonVM());
 
             // ======================================
             // НАБОР ВОЙСК
@@ -100,8 +100,8 @@ namespace CrownCheatV2.UI.Tabs
             items.Add(
                 new HeaderVM("Набор войск"));
 
-            items.Add(
-                new TroopRecruiterVM());
+            items.AddControl("Block.TroopRecruiter",
+                () => new TroopRecruiterVM());
 
             CheatControlBuilder.Add(
                 items,
@@ -119,11 +119,11 @@ namespace CrownCheatV2.UI.Tabs
             items.Add(
                 new HeaderVM("Пленники"));
 
-            items.Add(
-                new PersonalPrisonerStorageVM());
+            items.AddControl("Block.PersonalPrisonerStorage",
+                () => new PersonalPrisonerStorageVM());
 
-            items.Add(
-                new PrisonerPersuasionVM());
+            items.AddControl("Block.PrisonerPersuasion",
+                () => new PrisonerPersuasionVM());
 
             CheatControlBuilder.Add(
                 items,
@@ -142,8 +142,8 @@ namespace CrownCheatV2.UI.Tabs
             items.Add(
                 new HeaderVM("Найм спутников"));
 
-            items.Add(
-                new WandererRecruiterVM());
+            items.AddControl("Block.WandererRecruiter",
+                () => new WandererRecruiterVM());
 
             // ======================================
             // АВТОБИТВЫ

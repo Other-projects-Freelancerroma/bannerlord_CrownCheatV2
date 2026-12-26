@@ -236,6 +236,7 @@
     <Compile Include="Settings\CheatProfileStorage.cs" />
     <Compile Include="Settings\CheatRegistry.cs" />
     <Compile Include="Settings\CheatSettings.cs" />
+    <Compile Include="Settings\FavoritesStorage.cs" />
     <Compile Include="Settings\SettingsStorage.cs" />
     <Compile Include="Settings\SkillLearningSettings.cs" />
     <Compile Include="UI\Components\AgeManagerVM.cs" />
@@ -249,6 +250,7 @@
     <Compile Include="UI\Components\CrimeManagerVM.cs" />
     <Compile Include="UI\Components\DropdownLayout.cs" />
     <Compile Include="UI\Components\DropdownVM.cs" />
+    <Compile Include="UI\Components\FavoriteItemBuilder.cs" />
     <Compile Include="UI\Components\FigureheadUnlockVM.cs" />
     <Compile Include="UI\Components\HeaderVM.cs" />
     <Compile Include="UI\Components\ItemCatalogVM.cs" />

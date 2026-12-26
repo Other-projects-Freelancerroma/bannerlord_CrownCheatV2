@@ -8,14 +8,15 @@ namespace CrownCheatV2.UI.Tabs
     internal static class ClanTabVM
     {
         public static void Build(
-            MBBindingList<ItemVM> items)
+            FavoriteItemBuilder items)
         {
             // ======================================
             // ЧЛЕНЫ КЛАНА
             // ======================================
 
             items.Add(new HeaderVM("Члены клана"));
-            items.Add(new ClanHeroManagerVM());
+            items.AddControl("Block.ClanHeroManager",
+                () => new ClanHeroManagerVM());
 
             // ======================================
             // БЕЗОПАСНОСТЬ КЛАНА
@@ -43,7 +44,7 @@ namespace CrownCheatV2.UI.Tabs
             }
             else
             {
-                items.Add(
+                items.AddUnavailableHeader(
                     new HeaderVM(
                         "Защита отрядов недоступна"));
             }

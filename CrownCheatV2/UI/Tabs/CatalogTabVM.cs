@@ -7,7 +7,7 @@ namespace CrownCheatV2.UI.Tabs
     internal static class CatalogTabVM
     {
         public static void Build(
-            MBBindingList<ItemVM> items)
+            FavoriteItemBuilder items)
         {
             // ======================================
             // ЛИЧНАЯ КАЗНА
@@ -16,8 +16,8 @@ namespace CrownCheatV2.UI.Tabs
             items.Add(
                 new HeaderVM("Личная казна"));
 
-            items.Add(
-                new PersonalTreasuryVM());
+            items.AddControl("Block.PersonalTreasury",
+                () => new PersonalTreasuryVM());
 
             // ======================================
             // ЛИЧНЫЙ СКЛАД
@@ -26,8 +26,8 @@ namespace CrownCheatV2.UI.Tabs
             items.Add(
                 new HeaderVM("Личный склад"));
 
-            items.Add(
-                new PersonalStashVM());
+            items.AddControl("Block.PersonalStash",
+                () => new PersonalStashVM());
 
             // ======================================
             // МАГАЗИН ПРЕДМЕТОВ
@@ -36,8 +36,8 @@ namespace CrownCheatV2.UI.Tabs
             items.Add(
                 new HeaderVM("Магазин предметов"));
 
-            items.Add(
-                new ItemCatalogVM());
+            items.AddControl("Block.ItemCatalog",
+                () => new ItemCatalogVM());
         }
     }
 }
