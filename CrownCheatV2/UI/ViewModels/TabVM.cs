@@ -16,7 +16,8 @@ namespace CrownCheatV2.UI.ViewModels
         Settings = 8,
         Catalog = 9,
         Smithing = 10,
-        Favorites = 11
+        Favorites = 11,
+        Search = 12
     }
 
     public class TabVM : ViewModel

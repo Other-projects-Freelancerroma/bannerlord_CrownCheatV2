@@ -314,12 +314,17 @@ namespace CrownCheatV2.UI
                 positions[tab] = Math.Max(0f, position);
         }
 
-        internal static void QueueMenuScroll(CheatTabId tab)
+        internal static void QueueMenuScroll(CheatTabId tab, bool reset = false)
         {
             var positions = GetScrollPositions();
             _scrollTarget = 0f;
             if (positions != null)
-                positions.TryGetValue(tab, out _scrollTarget);
+            {
+                if (reset)
+                    positions.Remove(tab);
+                else
+                    positions.TryGetValue(tab, out _scrollTarget);
+            }
 
             _menuScroll?.ResetTweenSpeed();
 

@@ -11,6 +11,43 @@ namespace CrownCheatV2.UI.Components
         private string _favoriteKey;
         private Action<ItemVM> _onUnfavorite;
 
+        internal bool IsSectionHeader { get; set; }
+        private bool _isRowVisible = true;
+        private bool _isCollapsed;
+        private Action<bool> _onCollapse;
+
+        [DataSourceProperty]
+        public bool IsRowVisible => _isRowVisible;
+
+        [DataSourceProperty]
+        public bool CanCollapse => _onCollapse != null;
+
+        [DataSourceProperty]
+        public string CollapseText => _isCollapsed ? "+" : "−";
+
+        internal void SetRowVisible(bool visible)
+        {
+            if (_isRowVisible == visible)
+                return;
+            _isRowVisible = visible;
+            OnPropertyChanged(nameof(IsRowVisible));
+        }
+
+        internal void BindCollapse(bool collapsed, Action<bool> onCollapse)
+        {
+            _isCollapsed = collapsed;
+            _onCollapse = onCollapse;
+        }
+
+        public void ExecuteToggleCollapse()
+        {
+            if (_onCollapse == null)
+                return;
+            _isCollapsed = !_isCollapsed;
+            OnPropertyChanged(nameof(CollapseText));
+            _onCollapse(_isCollapsed);
+        }
+
         internal bool HasFavoriteKey => _favoriteKey != null;
 
         [DataSourceProperty]
