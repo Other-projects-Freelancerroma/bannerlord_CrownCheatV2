@@ -42,6 +42,8 @@ namespace CrownCheatV2.UI
             if (!CrownCheatUI.IsActiveLayer(this))
                 return;
 
+            CrownCheatUI.UpdateMenuPresentation(dt);
+
             // ======================================
             // ВОССТАНОВЛЕНИЕ ФОКУСА
             // ======================================

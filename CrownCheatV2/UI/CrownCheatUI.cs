@@ -1,4 +1,7 @@
 ﻿using System;
+using System.Collections.Generic;
+using System.Runtime.CompilerServices;
+using TaleWorlds.GauntletUI.BaseTypes;
 using Stopwatch = System.Diagnostics.Stopwatch;
 
 using CrownCheatV2.Settings;
@@ -28,6 +31,20 @@ namespace CrownCheatV2.UI
         private static GauntletMovieIdentifier _movie;
 
         private static CrownCheatViewModel _viewModel;
+
+        // Только скролл главного окна мода. Позиции хранятся
+        // в памяти для текущей кампании, независимо от настроек читов.
+        private static readonly ConditionalWeakTable<
+            Campaign, Dictionary<CheatTabId, float>> ScrollPositions =
+                new ConditionalWeakTable<Campaign, Dictionary<CheatTabId, float>>();
+
+        private static ScrollablePanel _menuScroll;
+        private static bool _scrollPending;
+        private static int _scrollWaitFrames;
+        private static int _scrollAttempts;
+        private static float _scrollTarget;
+        private static float _countRefreshTimer;
+
 
         private static GameStateManager _stateManager;
 
@@ -248,6 +265,139 @@ namespace CrownCheatV2.UI
                        layer,
                        _globalLayer) &&
                    IsCurrentContext();
+        }
+
+        // ==========================================
+        // ПРОКРУТКА И СЧЁТЧИКИ ВКЛАДОК
+        // ==========================================
+
+        private static Dictionary<CheatTabId, float> GetScrollPositions()
+        {
+            return _ownerCampaign == null ? null :
+                ScrollPositions.GetValue(_ownerCampaign,
+                    campaign => new Dictionary<CheatTabId, float>());
+        }
+
+        private static ScrollablePanel FindMenuScroll(Widget widget)
+        {
+            if (widget == null)
+                return null;
+
+            if (widget.Id == "CrownCheatMainScroll" &&
+                widget is ScrollablePanel scroll)
+                return scroll;
+
+            for (int i = 0; i < widget.ChildCount; i++)
+            {
+                ScrollablePanel found = FindMenuScroll(widget.GetChild(i));
+                if (found != null)
+                    return found;
+            }
+
+            return null;
+        }
+
+        internal static void CaptureMenuScroll(CheatTabId tab)
+        {
+            // При быстром переключении не сохраняем временное
+            // положение предыдущего содержимого вместо нового.
+            if (_scrollPending || _menuScroll?.VerticalScrollbar == null)
+                return;
+
+            ScrollbarWidget scrollbar = _menuScroll.VerticalScrollbar;
+            float position = scrollbar.ValueFloat;
+            if (float.IsNaN(position) || float.IsInfinity(position))
+                return;
+
+            var positions = GetScrollPositions();
+            if (positions != null)
+                positions[tab] = Math.Max(0f, position);
+        }
+
+        internal static void QueueMenuScroll(CheatTabId tab)
+        {
+            var positions = GetScrollPositions();
+            _scrollTarget = 0f;
+            if (positions != null)
+                positions.TryGetValue(tab, out _scrollTarget);
+
+            _menuScroll?.ResetTweenSpeed();
+
+            // Gauntlet должен сначала измерить новое содержимое.
+            // Не используем диапазон старой вкладки.
+            _scrollWaitFrames = 2;
+            _scrollAttempts = 20;
+            _scrollPending = true;
+        }
+
+        internal static void UpdateMenuPresentation(float dt)
+        {
+            if (_viewModel == null)
+                return;
+
+            _countRefreshTimer -= Math.Max(0f, dt);
+            if (_countRefreshTimer <= 0f)
+            {
+                _countRefreshTimer = 0.25f;
+                _viewModel.RefreshTabCounts();
+            }
+
+            if (!_scrollPending)
+                return;
+
+            try
+            {
+                if (_scrollWaitFrames > 0)
+                {
+                    _scrollWaitFrames--;
+                    return;
+                }
+
+                _menuScroll = _menuScroll ??
+                    FindMenuScroll(_movie?.Movie?.RootWidget);
+
+                ScrollbarWidget scrollbar = _menuScroll?.VerticalScrollbar;
+                if (scrollbar == null || _menuScroll.ClipRect == null ||
+                    _menuScroll.InnerPanel == null ||
+                    _menuScroll.ClipRect.Size.Y <= 0f)
+                {
+                    if (--_scrollAttempts <= 0)
+                        _scrollPending = false;
+                    return;
+                }
+
+                // После пересчёта высоты возможен меньший диапазон.
+                float contentHeight = _menuScroll.InnerPanel.Size.Y +
+                    _menuScroll.InnerPanel.ScaledMarginTop +
+                    _menuScroll.InnerPanel.ScaledMarginBottom;
+                float viewportHeight = _menuScroll.ClipRect.Size.Y;
+                float expectedMax = Math.Max(1f, contentHeight - viewportHeight);
+                bool hasScrollableContent =
+                    Math.Floor(contentHeight) > Math.Ceiling(viewportHeight);
+
+                // MaxValue пересчитывается штатным OnLateUpdate.
+                // Ждём, пока он соответствует новой геометрии.
+                if (hasScrollableContent &&
+                    Math.Abs(scrollbar.MaxValue - expectedMax) > 2f &&
+                    --_scrollAttempts > 0)
+                    return;
+
+                float value = hasScrollableContent
+                    ? Math.Max(scrollbar.MinValue, Math.Min(scrollbar.MaxValue, _scrollTarget))
+                    : scrollbar.MinValue;
+
+                // Штатные публичные API Gauntlet; без обращения
+                // к приватным полям и без патчей игровых окон.
+                _menuScroll.ResetTweenSpeed();
+                scrollbar.ValueFloat = value;
+                _menuScroll.SetVerticalScrollTarget(value, 0f);
+                _scrollPending = false;
+            }
+            catch (Exception ex)
+            {
+                _scrollPending = false;
+                CheatLogger.Error("Не удалось восстановить прокрутку меню.", ex);
+            }
         }
 
         // ==========================================
@@ -528,6 +678,12 @@ namespace CrownCheatV2.UI
                     "Сохранение выбора каталогов",
                     () => _viewModel?.SaveCatalogSelections());
 
+                TryCleanup("Сохранение прокрутки", () =>
+                {
+                    if (_viewModel != null)
+                        CaptureMenuScroll(_viewModel.SelectedTabId);
+                });
+
                 // Сохраняем локальные ссылки,
                 // необходимые для очистки.
 
@@ -555,6 +711,9 @@ namespace CrownCheatV2.UI
                 _globalLayer = null;
                 _movie = null;
                 _viewModel = null;
+                _menuScroll = null;
+                _scrollPending = false;
+                _countRefreshTimer = 0f;
                 _stateManager = null;
 
                 _ownerCampaign = null;

@@ -24,6 +24,7 @@ namespace CrownCheatV2.UI.ViewModels
         private readonly Action<TabVM> _onSelect;
 
         private bool _isSelected;
+        private int _activeCount;
 
         // ==========================================
         // КОНСТРУКТОР
@@ -47,6 +48,22 @@ namespace CrownCheatV2.UI.ViewModels
 
         [DataSourceProperty]
         public string Name { get; }
+
+        [DataSourceProperty]
+        public string ActiveCountText => _activeCount.ToString();
+
+        [DataSourceProperty]
+        public bool HasActiveCount => _activeCount > 0;
+
+        internal void SetActiveCount(int count)
+        {
+            if (_activeCount == count)
+                return;
+
+            _activeCount = count;
+            OnPropertyChanged(nameof(ActiveCountText));
+            OnPropertyChanged(nameof(HasActiveCount));
+        }
 
         [DataSourceProperty]
         public bool IsSelected

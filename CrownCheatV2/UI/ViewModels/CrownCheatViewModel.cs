@@ -1,6 +1,8 @@
-﻿using System.Diagnostics;
+﻿using System;
+using System.Diagnostics;
 using System.Collections.Generic;
 using CrownCheatV2.Settings;
+using CrownCheatV2.Logic.Behaviors;
 
 using CrownCheatV2.Core;
 using CrownCheatV2.UI.Components;
@@ -19,6 +21,10 @@ namespace CrownCheatV2.UI.ViewModels
         private readonly Campaign _campaign;
 
         private TabVM _selectedTab;
+
+        private readonly Dictionary<CheatTabId, int> _tabCounts =
+            new Dictionary<CheatTabId, int>();
+        private bool _countRefreshFailed;
 
         private readonly List<MBBindingList<ItemVM>> _activeLists =
             new List<MBBindingList<ItemVM>>();
@@ -194,6 +200,9 @@ namespace CrownCheatV2.UI.ViewModels
 
             long prepareMs = timer.ElapsedMilliseconds;
 
+            if (_selectedTab != null)
+                CrownCheatUI.CaptureMenuScroll(_selectedTab.Id);
+
             foreach (MBBindingList<ItemVM> oldList in _activeLists)
                 oldList.Clear();
             _activeLists.Clear();
@@ -215,11 +224,50 @@ namespace CrownCheatV2.UI.ViewModels
             }
 
             _lastSelectedTabId = tab.Id;
+            CrownCheatUI.QueueMenuScroll(tab.Id);
+            RefreshTabCounts();
             long totalMs = timer.ElapsedMilliseconds;
             CheatLogger.Info(
                 $"UI: tab={tab.Id}; rows={totalRows}; " +
                 $"prepare={prepareMs} ms; " +
                 $"publish={totalMs - prepareMs} ms; total={totalMs} ms.");
+        }
+
+        internal CheatTabId SelectedTabId => _selectedTab?.Id ?? CheatTabId.Player;
+
+        // Счётчики учитывают именно настройки, а не количество
+        // отображаемых строк, поэтому избранное не дублирует читы.
+        internal void RefreshTabCounts()
+        {
+            try
+            {
+                _tabCounts.Clear();
+                foreach (CheatDefinition definition in CheatRegistry.All)
+                {
+                    if (!definition.IsActive())
+                        continue;
+
+                    _tabCounts.TryGetValue(definition.Tab, out int current);
+                    _tabCounts[definition.Tab] = current + 1;
+                }
+
+                _tabCounts.TryGetValue(CheatTabId.Clan, out int clanCount);
+                _tabCounts[CheatTabId.Clan] = clanCount + ClanAgeProtection.ActiveCount;
+
+                foreach (TabVM tab in Tabs)
+                {
+                    _tabCounts.TryGetValue(tab.Id, out int activeCount);
+                    tab.SetActiveCount(activeCount);
+                }
+
+                _countRefreshFailed = false;
+            }
+            catch (Exception ex)
+            {
+                if (!_countRefreshFailed)
+                    CheatLogger.Error("Не удалось обновить счётчики вкладок.", ex);
+                _countRefreshFailed = true;
+            }
         }
 
         private static MBBindingList<ItemVM> CreateEmptyFavorites()
