@@ -41,9 +41,15 @@ namespace CrownCheatV2.UI.Components
 
         public void ExecuteToggleCollapse()
         {
-            if (_onCollapse == null)
+            SetCollapsed(!_isCollapsed);
+        }
+
+        internal void SetCollapsed(bool collapsed)
+        {
+            if (_onCollapse == null || _isCollapsed == collapsed)
                 return;
-            _isCollapsed = !_isCollapsed;
+
+            _isCollapsed = collapsed;
             OnPropertyChanged(nameof(CollapseText));
             _onCollapse(_isCollapsed);
         }

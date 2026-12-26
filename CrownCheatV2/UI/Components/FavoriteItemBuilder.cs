@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using CrownCheatV2.Settings;
+using CrownCheatV2.Logic.Behaviors;
 using CrownCheatV2.UI.ViewModels;
 using TaleWorlds.Library;
 
@@ -19,7 +20,8 @@ namespace CrownCheatV2.UI.Components
         private string _sectionName = "";
         private readonly string _tabName;
         private readonly string[] _searchWords;
-        private bool IsFiltered => _onlyFavorites || _searchWords != null;
+        private readonly bool _onlyActive;
+        private bool IsFiltered => _onlyFavorites || _searchWords != null || _onlyActive;
 
         // Синонимы и подписи составных функций, у которых нет
         // единственной записи в CheatRegistry. Фабрики не вызываются
@@ -58,11 +60,13 @@ namespace CrownCheatV2.UI.Components
 
         internal FavoriteItemBuilder(CheatTabId tab,
             MBBindingList<ItemVM> items, bool onlyFavorites,
-            Action<ItemVM> onUnfavorite, string search = null, string tabName = null)
+            Action<ItemVM> onUnfavorite, string search = null, string tabName = null,
+            bool onlyActive = false)
         {
             _items = items;
             _prefix = tab + ":";
             _onlyFavorites = onlyFavorites;
+            _onlyActive = onlyActive;
             _onUnfavorite = onUnfavorite;
             _tabName = tabName ?? "";
             if (search != null)
@@ -77,18 +81,59 @@ namespace CrownCheatV2.UI.Components
         private static string Normalize(string value) =>
             (value ?? "").ToLowerInvariant().Replace('ё', 'е');
 
+        // Используем тот же критерий, что и счётчики настроек.
+        // Составные блоки включаются, если активна хотя бы одна их настройка.
+        private static bool IsActive(string key)
+        {
+            if (CheatRegistry.TryGet(key, out CheatDefinition definition))
+                return definition.IsActive();
+
+            switch (key)
+            {
+                case "Block.AgeManager":
+                    return CheatRegistry.TryGet(CheatKeys.PlayerNoAging,
+                        out CheatDefinition age) && age.IsActive();
+
+                case "Block.SkillLearning":
+                    foreach (SkillLearningSettings.Entry entry in SkillLearningSettings.All)
+                        if (CheatRegistry.TryGet(entry.Key, out CheatDefinition skill) &&
+                            skill.IsActive())
+                            return true;
+                    return false;
+
+                case "Block.ClanHeroManager":
+                    return ClanAgeProtection.ActiveCount > 0;
+
+                default:
+                    return false;
+            }
+        }
+
         internal bool Wants(string key, string searchName = null)
         {
             if (_onlyFavorites)
                 return _remaining.Contains(_prefix + key);
-            if (_searchWords == null)
-                return true;
+            if (_onlyActive && !IsActive(key))
+                return false;
+            if (_searchWords == null || _searchWords.Length == 0)
+                return _searchWords == null || _onlyActive;
 
             string label = searchName;
             if (label == null && CheatRegistry.TryGet(key, out CheatDefinition definition))
                 label = definition.Name;
             if (label == null)
                 BlockSearchNames.TryGetValue(key, out label);
+
+            if (key == "Block.SkillLearning")
+            {
+                foreach (SkillLearningSettings.Entry entry in SkillLearningSettings.All)
+                {
+                    if (!_onlyActive ||
+                        (CheatRegistry.TryGet(entry.Key, out CheatDefinition skill) &&
+                         skill.IsActive()))
+                        label += " " + entry.Name;
+                }
+            }
 
             string aliases = key.IndexOf("OneHit", StringComparison.OrdinalIgnoreCase) >= 0
                 ? "ванхит ван хит один удар" : "";

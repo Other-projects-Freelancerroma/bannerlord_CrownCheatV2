@@ -26,6 +26,8 @@ namespace CrownCheatV2.UI.ViewModels
         private static readonly HashSet<string> CollapsedSections =
             new HashSet<string>(StringComparer.Ordinal);
         private static string _lastSearchQuery = "";
+        private static bool _lastOnlyActive;
+        private bool _onlyActiveCheats = _lastOnlyActive;
         private string _searchText = _lastSearchQuery;
         private string _appliedSearchText = _lastSearchQuery;
         private bool _resetSearchScroll;
@@ -124,7 +126,64 @@ namespace CrownCheatV2.UI.ViewModels
         public bool IsSearchSelected => _selectedTab?.Id == CheatTabId.Search;
 
         [DataSourceProperty]
-        public float ContentTopMargin => IsSearchSelected ? 58f : 0f;
+        public float ContentTopMargin => IsSearchSelected ? 100f :
+            ShowSectionTools ? 44f : 0f;
+
+        [DataSourceProperty]
+        public bool ShowSectionTools
+        {
+            get
+            {
+                if (_selectedTab == null || IsSearchSelected)
+                    return false;
+                foreach (MBBindingList<ItemVM> list in _activeLists)
+                    foreach (ItemVM row in list)
+                        if (row.CanCollapse)
+                            return true;
+                return false;
+            }
+        }
+
+        [DataSourceProperty]
+        public bool OnlyActiveCheats
+        {
+            get => _onlyActiveCheats;
+            set
+            {
+                if (_onlyActiveCheats == value)
+                    return;
+                _lastOnlyActive = _onlyActiveCheats = value;
+                OnPropertyChanged(nameof(OnlyActiveCheats));
+                if (IsSearchSelected)
+                    ExecuteSearchCheats();
+            }
+        }
+
+        public void ExecuteCollapseAll()
+        {
+            SetAllSectionsCollapsed(true);
+        }
+
+        public void ExecuteExpandAll()
+        {
+            SetAllSectionsCollapsed(false);
+        }
+
+        private void SetAllSectionsCollapsed(bool collapsed)
+        {
+            if (!ShowSectionTools)
+                return;
+
+            InformationManager.HideTooltip();
+            // Сохраняем позицию и восстанавливаем её с учётом
+            // нового диапазона прокрутки после перерасчёта Gauntlet.
+            CrownCheatUI.CaptureMenuScroll(_selectedTab.Id);
+            foreach (MBBindingList<ItemVM> list in _activeLists)
+                foreach (ItemVM row in list)
+                    if (row.CanCollapse)
+                        row.SetCollapsed(collapsed);
+            CrownCheatUI.QueueMenuScroll(_selectedTab.Id);
+        }
 
         [DataSourceProperty]
         public string CheatSearchText
@@ -203,13 +262,14 @@ namespace CrownCheatV2.UI.ViewModels
                         source.Id == CheatTabId.Search ||
                         source.Id == CheatTabId.Settings ||
                         (favorites && FavoritesStorage.GetKeys(source.Id + ":").Length == 0) ||
-                        (search && string.IsNullOrWhiteSpace(_appliedSearchText)))
+                        (search && !_onlyActiveCheats && string.IsNullOrWhiteSpace(_appliedSearchText)))
                         continue;
 
                     var rows = new MBBindingList<ItemVM>();
                     var builder = new FavoriteItemBuilder(source.Id, rows, favorites,
                         favorites ? (Action<ItemVM>)RemoveFromFavorites : null,
-                        search ? _appliedSearchText : null, source.Name);
+                        search ? _appliedSearchText : null, source.Name,
+                        search && _onlyActiveCheats);
                     BuildTab(source.Id, builder);
                     if (favorites)
                         builder.AddMissing();
@@ -268,7 +328,6 @@ namespace CrownCheatV2.UI.ViewModels
             _selectedTab = tab;
             _selectedTab.IsSelected = true;
             OnPropertyChanged(nameof(IsSearchSelected));
-            OnPropertyChanged(nameof(ContentTopMargin));
 
             int totalRows = 0;
             foreach (var group in prepared)
@@ -279,6 +338,9 @@ namespace CrownCheatV2.UI.ViewModels
                     target.Add(row);
                 totalRows += target.Count;
             }
+
+            OnPropertyChanged(nameof(ShowSectionTools));
+            OnPropertyChanged(nameof(ContentTopMargin));
 
             _lastSelectedTabId = tab.Id;
             CrownCheatUI.QueueMenuScroll(tab.Id, search && _resetSearchScroll);
@@ -331,9 +393,14 @@ namespace CrownCheatV2.UI.ViewModels
         private MBBindingList<ItemVM> CreateEmptySearch()
         {
             var rows = new MBBindingList<ItemVM>();
-            rows.Add(new HeaderVM(string.IsNullOrWhiteSpace(_appliedSearchText)
-                ? "Введите название чита и нажмите «Найти»"
-                : "Ничего не найдено"));
+            string message = _onlyActiveCheats
+                ? (string.IsNullOrWhiteSpace(_appliedSearchText)
+                    ? "Активные читы не найдены"
+                    : "По запросу нет активных читов")
+                : (string.IsNullOrWhiteSpace(_appliedSearchText)
+                    ? "Введите название чита и нажмите «Найти»"
+                    : "Ничего не найдено");
+            rows.Add(new HeaderVM(message));
             return rows;
         }
 
@@ -432,6 +499,9 @@ namespace CrownCheatV2.UI.ViewModels
                 foreach (ItemVM row in CreateEmptyFavorites())
                     PlayerItems.Add(row);
             }
+
+            OnPropertyChanged(nameof(ShowSectionTools));
+            OnPropertyChanged(nameof(ContentTopMargin));
         }
 
         // ==========================================
