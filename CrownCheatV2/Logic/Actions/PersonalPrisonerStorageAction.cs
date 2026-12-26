@@ -3,6 +3,7 @@ using System.Collections.Generic;
 
 using CrownCheatV2.Core;
 using CrownCheatV2.Logic.Behaviors;
+using CrownCheatV2.Logic.Patches.Party;
 using CrownCheatV2.UI;
 
 using Helpers;
@@ -46,6 +47,12 @@ namespace CrownCheatV2.Logic.Actions
                        PartyBase.MainParty, false);
         }
 
+        internal static bool CanOpen()
+        {
+            return PatchManager.IsPersonalPrisonerStorageAvailable &&
+                   CanAccess();
+        }
+
         internal static int GetTotal()
         {
             return PersonalPrisonerStorageBehavior.GetCurrent()
@@ -64,7 +71,7 @@ namespace CrownCheatV2.Logic.Actions
 
         internal static void Open()
         {
-            if (!CanAccess())
+            if (!CanOpen())
             {
                 ShowMessage("Сейчас хранилище пленников недоступно.");
                 return;
@@ -79,91 +86,192 @@ namespace CrownCheatV2.Logic.Actions
 
                 var oldStorage = Snapshot(behavior.Prisoners, false);
                 var oldParty = Snapshot(party, true);
-                EnsureCombinedSize(oldStorage, oldParty);
+                var oldHeroes = SnapshotHeroPrisoners(party);
 
-                // Ванильный экран гарнизона поддерживает перенос членов
-                // отрядов между копиями. Показываем обычных пленников как
-                // временные записи этого экрана, без опыта улучшения.
-                // Реальные ростеры бойцов/пленников сюда не передаются.
-                TroopRoster left = BuildRoster(oldStorage, true);
-                TroopRoster right = BuildRoster(oldParty, true);
+                // При расчёте места справа учитываем и лордов.
+                EnsureCombinedSize(oldStorage, oldParty,
+                    party.TotalManCount - party.TotalRegulars);
+
+                // Экран работает только с временными копиями.
+                // Согласие обычных пленников переносим отдельно,
+                // при подтверждении, через существующий Commit.
+                TroopRoster leftPrisoners = BuildRoster(oldStorage, true);
+                TroopRoster rightPrisoners = BuildRoster(oldParty, true);
+
+                foreach (var pair in oldHeroes)
+                {
+                    Stack stack = pair.Value;
+
+                    rightPrisoners.AddToCounts(
+                        pair.Key, stack.Number, false, stack.Wounded,
+                        stack.Conformity, true, -1);
+                }
+
+                TroopRoster leftMembers =
+                    TroopRoster.CreateDummyTroopRoster();
+
+                TroopRoster rightMembers =
+                    TroopRoster.CreateDummyTroopRoster();
 
                 CharacterObject mainHero = Hero.MainHero.CharacterObject;
 
-                // Неперемещаемый лидер для ванильного экрана.
-                right.AddToCounts(mainHero, 1, true, 0, 0, true, -1);
+                // Неперемещаемый лидер для штатного PartyScreenLogic.
+                // В режиме управления пленниками воины скрыты.
+                rightMembers.AddToCounts(mainHero, 1, true, 0, 0, true, -1);
 
+                if (rightPrisoners.TotalManCount != party.TotalManCount ||
+                    !Same(SnapshotHeroPrisoners(rightPrisoners), oldHeroes) ||
+                    !Same(Snapshot(leftPrisoners, false),
+                        WithoutConformity(oldStorage)) ||
+                    !Same(Snapshot(rightPrisoners, true),
+                        WithoutConformity(oldParty)))
+                {
+                    throw new InvalidOperationException(
+                        "Prisoner display roster verification failed.");
+                }
+
+                var logic = new PartyScreenLogic();
                 bool closed = false;
 
                 InformationManager.HideTooltip();
 
                 CrownCheatUI.OpenCatalog(() =>
-                    PartyScreenHelper.OpenScreenWithDummyRoster(
-                        left,
-                        TroopRoster.CreateDummyTroopRoster(),
-                        right,
-                        TroopRoster.CreateDummyTroopRoster(),
-                        new TextObject("Хранилище пленников"),
-                        new TextObject("Пленники отряда"),
-                        int.MaxValue,
-                        int.MaxValue,
-                        null,
-                        (leftOwner, leftMembers, leftPrisoners,
-                         rightOwner, rightMembers, rightPrisoners,
-                         fromCancel) =>
-                        {
-                            if (closed)
-                                return;
+                {
+                    var gameStateManager = Game.Current.GameStateManager;
+                    PartyState state =
+                        gameStateManager.CreateState<PartyState>();
 
-                            closed = true;
+                    state.IsDonating = false;
+                    state.PartyScreenMode =
+                        PartyScreenHelper.PartyScreenMode.PrisonerManage;
 
-                            if (fromCancel ||
-                                !ReferenceEquals(Campaign.Current, campaign) ||
-                                !ReferenceEquals(PartyBase.MainParty, owner) ||
-                                !ReferenceEquals(owner.PrisonRoster, party) ||
-                                !ReferenceEquals(
-                                    PersonalPrisonerStorageBehavior.GetCurrent(),
-                                    behavior))
+                    var initialization = new PartyScreenLogicInitializationData
+                    {
+                        LeftOwnerParty = null,
+                        RightOwnerParty = owner,
+                        LeftMemberRoster = leftMembers,
+                        LeftPrisonerRoster = leftPrisoners,
+                        RightMemberRoster = rightMembers,
+                        RightPrisonerRoster = rightPrisoners,
+                        LeftLeaderHero = null,
+                        RightLeaderHero = Hero.MainHero,
+                        LeftPartyName = new TextObject("Хранилище пленников"),
+                        RightPartyName = new TextObject("Пленники отряда"),
+                        LeftPartyMembersSizeLimit = 0,
+                        RightPartyMembersSizeLimit = owner.PartySizeLimit,
+                        LeftPartyPrisonersSizeLimit = int.MaxValue,
+                        RightPartyPrisonersSizeLimit = owner.PrisonerSizeLimit,
+                        Header = new TextObject("Хранилище пленников"),
+                        MemberTransferState =
+                            PartyScreenLogic.TransferState.NotTransferable,
+                        PrisonerTransferState =
+                            PartyScreenLogic.TransferState.Transferable,
+                        AccompanyingTransferState =
+                            PartyScreenLogic.TransferState.NotTransferable,
+                        PartyScreenMode =
+                            PartyScreenHelper.PartyScreenMode.PrisonerManage,
+                        IsTroopUpgradesDisabled = true,
+                        IsDismissMode = false,
+                        TransferHealthiesGetWoundedsFirst = false,
+                        ShowProgressBar = false,
+                        DoNotApplyGoldTransactions = true,
+                        TroopTransferableDelegate =
+                            (character, type, side, partyOwner) =>
+                                character != null &&
+                                !character.IsHero &&
+                                type == PartyScreenLogic.TroopType.Prisoner,
+                        CanTalkToTroopDelegate = CannotTalk,
+
+                        // Игровой обработчик требует ненулевой delegate.
+                        // Подтверждение происходит в нашем закрытии экрана.
+                        PartyPresentationDoneButtonDelegate =
+                            (lm, lp, rm, rp, taken, released, forced,
+                             leftOwner, rightOwner) => true,
+
+                        PartyScreenClosedDelegate =
+                            (leftOwner, selectedLeftMembers, selectedLeftPrisoners,
+                             rightOwner, selectedRightMembers, selectedRightPrisoners,
+                             fromCancel) =>
                             {
-                                return;
-                            }
+                                if (closed)
+                                    return;
 
-                            try
-                            {
-                                if (leftPrisoners == null ||
-                                    rightPrisoners == null ||
-                                    leftPrisoners.TotalManCount != 0 ||
-                                    rightPrisoners.TotalManCount != 0)
+                                closed = true;
+
+                                bool confirmed =
+                                    PersonalPrisonerStoragePatch.IsConfirmed(logic);
+
+                                PersonalPrisonerStoragePatch.Unregister(logic);
+
+                                if (fromCancel || !confirmed ||
+                                    !ReferenceEquals(Campaign.Current, campaign) ||
+                                    !ReferenceEquals(PartyBase.MainParty, owner) ||
+                                    !ReferenceEquals(owner.PrisonRoster, party) ||
+                                    !ReferenceEquals(
+                                        PersonalPrisonerStorageBehavior.GetCurrent(),
+                                        behavior))
                                 {
-                                    throw new InvalidOperationException(
-                                        "Unexpected prisoner screen operation.");
+                                    return;
                                 }
 
-                                var selectedStorage =
-                                    SnapshotDisplay(leftMembers, null);
+                                try
+                                {
+                                    // Лидер, обычные бойцы и герои-пленники
+                                    // не должны измениться даже в копиях.
+                                    if (SnapshotDisplay(
+                                            selectedLeftMembers, null).Count != 0 ||
+                                        SnapshotDisplay(
+                                            selectedRightMembers, mainHero).Count != 0 ||
+                                        !Same(SnapshotHeroPrisoners(
+                                            selectedLeftPrisoners),
+                                            new Dictionary<CharacterObject, Stack>()) ||
+                                        !Same(SnapshotHeroPrisoners(
+                                            selectedRightPrisoners), oldHeroes) ||
+                                        !Same(SnapshotHeroPrisoners(party), oldHeroes))
+                                    {
+                                        throw new InvalidOperationException(
+                                            "Unexpected hero or member roster change.");
+                                    }
 
-                                var selectedParty =
-                                    SnapshotDisplay(rightMembers, mainHero);
+                                    var selectedStorage =
+                                        SnapshotPrisonerDisplay(
+                                            selectedLeftPrisoners);
 
-                                Commit(behavior, party, oldStorage, oldParty,
-                                    selectedStorage, selectedParty);
+                                    var selectedParty =
+                                        SnapshotPrisonerDisplay(
+                                            selectedRightPrisoners);
+
+                                    Commit(behavior, party, oldStorage, oldParty,
+                                        selectedStorage, selectedParty);
+                                }
+                                catch (Exception exception)
+                                {
+                                    CheatLogger.Error(
+                                        "Invalid prisoner storage selection.",
+                                        exception);
+
+                                    ShowMessage(
+                                        "Перенос отменён: некорректный состав.");
+                                }
                             }
-                            catch (Exception exception)
-                            {
-                                CheatLogger.Error(
-                                    "Invalid prisoner storage selection.",
-                                    exception);
+                    };
 
-                                ShowMessage(
-                                    "Перенос отменён: некорректный состав.");
-                            }
-                        },
-                        (character, type, side, partyOwner) =>
-                            character != null &&
-                            !character.IsHero &&
-                            type == PartyScreenLogic.TroopType.Member,
-                        CannotTalk,
-                        null));
+                    // Регистрируем конкретный экземпляр до Initialize,
+                    // чтобы временные ограничения действовали только здесь.
+                    PersonalPrisonerStoragePatch.Register(logic);
+
+                    try
+                    {
+                        logic.Initialize(initialization);
+                        state.PartyScreenLogic = logic;
+                        gameStateManager.PushState(state);
+                    }
+                    catch
+                    {
+                        PersonalPrisonerStoragePatch.Unregister(logic);
+                        throw;
+                    }
+                });
             }
             catch (Exception exception)
             {
@@ -172,6 +280,74 @@ namespace CrownCheatV2.Logic.Actions
 
                 ShowMessage("Не удалось открыть хранилище пленников.");
             }
+        }
+
+        private static Dictionary<CharacterObject, Stack> SnapshotHeroPrisoners(
+            TroopRoster roster)
+        {
+            if (roster == null)
+                throw new InvalidOperationException("Missing prisoner roster.");
+
+            var result = new Dictionary<CharacterObject, Stack>();
+
+            for (int i = 0; i < roster.Count; i++)
+            {
+                TroopRosterElement element = roster.GetElementCopyAtIndex(i);
+                CharacterObject character = element.Character;
+
+                if (character == null)
+                    throw new InvalidOperationException("Invalid prisoner character.");
+
+                if (!character.IsHero)
+                    continue;
+
+                if (element.Number == 0 &&
+                    element.WoundedNumber == 0 && element.Xp == 0)
+                    continue;
+
+                if (element.Number != 1 ||
+                    element.WoundedNumber < 0 ||
+                    element.WoundedNumber > element.Number ||
+                    element.Xp < 0)
+                {
+                    throw new InvalidOperationException(
+                        "Invalid hero prisoner: " + character.StringId);
+                }
+
+                result.Add(character, new Stack(
+                    element.Number, element.WoundedNumber, element.Xp));
+            }
+
+            return result;
+        }
+
+        private static Dictionary<CharacterObject, Stack> WithoutConformity(
+            Dictionary<CharacterObject, Stack> source)
+        {
+            var result = new Dictionary<CharacterObject, Stack>();
+
+            foreach (var pair in source)
+            {
+                result.Add(pair.Key, new Stack(
+                    pair.Value.Number, pair.Value.Wounded, 0));
+            }
+
+            return result;
+        }
+
+        private static Dictionary<CharacterObject, Stack> SnapshotPrisonerDisplay(
+            TroopRoster roster)
+        {
+            var result = Snapshot(roster, true);
+
+            foreach (Stack stack in result.Values)
+            {
+                if (stack.Conformity != 0)
+                    throw new InvalidOperationException(
+                        "Unexpected conformity in temporary prisoner roster.");
+            }
+
+            return result;
         }
 
         private static bool CannotTalk(
@@ -287,7 +463,7 @@ namespace CrownCheatV2.Logic.Actions
                             character.StringId);
                     }
 
-                    // Временный экран не переносит согласие как опыт бойца.
+                    // Временный экран не изменяет реальное согласие пленников.
                     // Рассчитываем его отдельно по чистому перемещению.
                     int delta = c.Number - a.Number;
                     long moved = 0;
@@ -590,9 +766,10 @@ namespace CrownCheatV2.Logic.Actions
 
         private static void EnsureCombinedSize(
             Dictionary<CharacterObject, Stack> a,
-            Dictionary<CharacterObject, Stack> b)
+            Dictionary<CharacterObject, Stack> b,
+            int reserved = 0)
         {
-            long sum = 0;
+            long sum = reserved;
 
             foreach (Stack stack in a.Values)
                 sum += stack.Number;
@@ -600,7 +777,7 @@ namespace CrownCheatV2.Logic.Actions
             foreach (Stack stack in b.Values)
                 sum += stack.Number;
 
-            // Оставляем запас для неподвижного лидера в окне.
+            // Оставляем запас для служебных записей в окне.
             if (sum >= int.MaxValue)
                 throw new OverflowException("Prisoner count overflow.");
         }

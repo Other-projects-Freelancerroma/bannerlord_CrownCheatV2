@@ -23,11 +23,11 @@ namespace CrownCheatV2.UI.Components
 
         [DataSourceProperty]
         public bool CanOpenPrisonerStorage =>
-            PersonalPrisonerStorageAction.CanAccess();
+            PersonalPrisonerStorageAction.CanOpen();
 
         [DataSourceProperty]
         public bool CanTakeAllFromPrisonerStorage =>
-            CanOpenPrisonerStorage &&
+            PersonalPrisonerStorageAction.CanAccess() &&
             PersonalPrisonerStorageAction.GetTotal() > 0;
 
         public void ExecuteOpenPrisonerStorage()
