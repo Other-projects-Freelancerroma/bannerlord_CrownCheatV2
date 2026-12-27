@@ -237,6 +237,7 @@
     <Compile Include="Settings\CheatRegistry.cs" />
     <Compile Include="Settings\CheatSettings.cs" />
     <Compile Include="Settings\FavoritesStorage.cs" />
+    <Compile Include="Settings\NotesStorage.cs" />
     <Compile Include="Settings\SettingsStorage.cs" />
     <Compile Include="Settings\SkillLearningSettings.cs" />
     <Compile Include="UI\Components\AgeManagerVM.cs" />
@@ -294,7 +295,9 @@
     <Compile Include="UI\Tabs\SmithingTabVM.cs" />
     <Compile Include="UI\Tabs\WorldTabVM.cs" />
     <Compile Include="UI\ViewModels\CrownCheatViewModel.cs" />
+    <Compile Include="UI\ViewModels\NotesTabVM.cs" />
     <Compile Include="UI\ViewModels\TabVM.cs" />
+    <Compile Include="UI\Widgets\NotesEditorWidget.cs" />
   </ItemGroup>
   <ItemGroup>
     <Folder Include="Logic\Models\" />

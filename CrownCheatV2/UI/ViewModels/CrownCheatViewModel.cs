@@ -42,6 +42,7 @@ namespace CrownCheatV2.UI.ViewModels
         public CrownCheatViewModel()
         {
             _campaign = Campaign.Current;
+            Notes = new NotesTabVM(_campaign);
 
             Tabs = new MBBindingList<TabVM>();
 
@@ -56,6 +57,7 @@ namespace CrownCheatV2.UI.ViewModels
             AddTab(CheatTabId.Naval, "Флот");
             AddTab(CheatTabId.Smithing, "Кузница");
             AddTab(CheatTabId.Catalog, "Предметы");
+            AddTab(CheatTabId.Notes, "Заметки");
             AddTab(CheatTabId.Settings, "Настройки");
 
             if (Tabs.Count > 0)
@@ -123,6 +125,15 @@ namespace CrownCheatV2.UI.ViewModels
             new MBBindingList<ItemVM>();
 
         [DataSourceProperty]
+        public NotesTabVM Notes { get; }
+
+        [DataSourceProperty]
+        public bool IsNotesSelected => _selectedTab?.Id == CheatTabId.Notes;
+
+        [DataSourceProperty]
+        public bool IsCheatContentVisible => !IsNotesSelected;
+
+        [DataSourceProperty]
         public bool IsSearchSelected => _selectedTab?.Id == CheatTabId.Search;
 
         [DataSourceProperty]
@@ -134,7 +145,7 @@ namespace CrownCheatV2.UI.ViewModels
         {
             get
             {
-                if (_selectedTab == null || IsSearchSelected)
+                if (_selectedTab == null || IsSearchSelected || IsNotesSelected)
                     return false;
                 foreach (MBBindingList<ItemVM> list in _activeLists)
                     foreach (ItemVM row in list)
@@ -246,6 +257,9 @@ namespace CrownCheatV2.UI.ViewModels
             if (tab == null)
                 return;
 
+            if (IsNotesSelected)
+                Notes.Flush();
+
             Stopwatch timer = Stopwatch.StartNew();
             SaveCatalogSelections();
             InformationManager.HideTooltip();
@@ -261,6 +275,7 @@ namespace CrownCheatV2.UI.ViewModels
                     if (source.Id == CheatTabId.Favorites ||
                         source.Id == CheatTabId.Search ||
                         source.Id == CheatTabId.Settings ||
+                        source.Id == CheatTabId.Notes ||
                         (favorites && FavoritesStorage.GetKeys(source.Id + ":").Length == 0) ||
                         (search && !_onlyActiveCheats && string.IsNullOrWhiteSpace(_appliedSearchText)))
                         continue;
@@ -292,6 +307,10 @@ namespace CrownCheatV2.UI.ViewModels
                         ? CreateEmptySearch()
                         : CreateEmptyFavorites());
             }
+            else if (tab.Id == CheatTabId.Notes)
+            {
+                Notes.EnsureLoaded();
+            }
             else
             {
                 if (GetTabItems(tab.Id) == null)
@@ -315,7 +334,7 @@ namespace CrownCheatV2.UI.ViewModels
 
             long prepareMs = timer.ElapsedMilliseconds;
 
-            if (_selectedTab != null)
+            if (_selectedTab != null && !IsNotesSelected)
                 CrownCheatUI.CaptureMenuScroll(_selectedTab.Id);
 
             foreach (MBBindingList<ItemVM> oldList in _activeLists)
@@ -328,6 +347,8 @@ namespace CrownCheatV2.UI.ViewModels
             _selectedTab = tab;
             _selectedTab.IsSelected = true;
             OnPropertyChanged(nameof(IsSearchSelected));
+            OnPropertyChanged(nameof(IsNotesSelected));
+            OnPropertyChanged(nameof(IsCheatContentVisible));
 
             int totalRows = 0;
             foreach (var group in prepared)
@@ -343,7 +364,8 @@ namespace CrownCheatV2.UI.ViewModels
             OnPropertyChanged(nameof(ContentTopMargin));
 
             _lastSelectedTabId = tab.Id;
-            CrownCheatUI.QueueMenuScroll(tab.Id, search && _resetSearchScroll);
+            if (!IsNotesSelected)
+                CrownCheatUI.QueueMenuScroll(tab.Id, search && _resetSearchScroll);
             _resetSearchScroll = false;
             RefreshTabCounts();
             long totalMs = timer.ElapsedMilliseconds;

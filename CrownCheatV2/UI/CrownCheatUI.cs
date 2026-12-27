@@ -7,6 +7,7 @@ using Stopwatch = System.Diagnostics.Stopwatch;
 using CrownCheatV2.Settings;
 using CrownCheatV2.Core;
 using CrownCheatV2.UI.ViewModels;
+using CrownCheatV2.UI.Widgets;
 
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.GameState;
@@ -39,6 +40,8 @@ namespace CrownCheatV2.UI
                 new ConditionalWeakTable<Campaign, Dictionary<CheatTabId, float>>();
 
         private static ScrollablePanel _menuScroll;
+        private static NotesEditorWidget _notesEditor;
+        private static bool _notesEditorAttempted;
         private static bool _scrollPending;
         private static int _scrollWaitFrames;
         private static int _scrollAttempts;
@@ -278,6 +281,53 @@ namespace CrownCheatV2.UI
                     campaign => new Dictionary<CheatTabId, float>());
         }
 
+        private static Widget FindWidget(Widget widget, string id)
+        {
+            if (widget == null)
+                return null;
+            if (widget.Id == id)
+                return widget;
+
+            for (int i = 0; i < widget.ChildCount; i++)
+            {
+                Widget found = FindWidget(widget.GetChild(i), id);
+                if (found != null)
+                    return found;
+            }
+
+            return null;
+        }
+
+        private static void EnsureNotesEditor()
+        {
+            if (_notesEditorAttempted || _viewModel == null ||
+                !_viewModel.IsNotesSelected || !_viewModel.Notes.HasNote ||
+                _movie?.Movie?.RootWidget == null)
+                return;
+
+            _notesEditorAttempted = true;
+            try
+            {
+                Widget host = FindWidget(_movie.Movie.RootWidget, "NotesEditorHost");
+                var style = FindWidget(host, "NotesEditorStyle") as TextWidget;
+                if (host == null || style == null)
+                    throw new InvalidOperationException("Не найден шаблон редактора заметок.");
+
+                // Создаём только свой виджет, без глобальной регистрации
+                // типов и без изменения фабрики Gauntlet.
+                NotesEditorWidget.EnsureKnownToGauntlet();
+                var editor = new NotesEditorWidget(host.Context, _viewModel.Notes,
+                    style.ReadOnlyBrush);
+                host.AddChild(editor);
+                _notesEditor = editor;
+            }
+            catch (Exception ex)
+            {
+                _viewModel.Notes.ReportEditorError(
+                    "Не удалось открыть редактор заметок. Текст не изменён.", ex);
+            }
+        }
+
         private static ScrollablePanel FindMenuScroll(Widget widget)
         {
             if (widget == null)
@@ -339,6 +389,15 @@ namespace CrownCheatV2.UI
         {
             if (_viewModel == null)
                 return;
+
+            _viewModel.Notes.Tick(dt);
+            if (_viewModel.IsNotesSelected)
+            {
+                _scrollPending = false;
+                EnsureNotesEditor();
+            }
+            else
+                _notesEditor?.ReleaseFocus();
 
             _countRefreshTimer -= Math.Max(0f, dt);
             if (_countRefreshTimer <= 0f)
@@ -683,9 +742,11 @@ namespace CrownCheatV2.UI
                     "Сохранение выбора каталогов",
                     () => _viewModel?.SaveCatalogSelections());
 
+                TryCleanup("Сохранение заметок", () => _viewModel?.Notes.Flush());
+
                 TryCleanup("Сохранение прокрутки", () =>
                 {
-                    if (_viewModel != null)
+                    if (_viewModel != null && !_viewModel.IsNotesSelected)
                         CaptureMenuScroll(_viewModel.SelectedTabId);
                 });
 
@@ -717,6 +778,8 @@ namespace CrownCheatV2.UI
                 _movie = null;
                 _viewModel = null;
                 _menuScroll = null;
+                _notesEditor = null;
+                _notesEditorAttempted = false;
                 _scrollPending = false;
                 _countRefreshTimer = 0f;
                 _stateManager = null;
