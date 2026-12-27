@@ -9,7 +9,6 @@ using CrownCheatV2.Settings;
 using static CrownCheatV2.Core.HarmonyPatchHelper;
 
 using TaleWorlds.CampaignSystem;
-using TaleWorlds.CampaignSystem.Party;
 using TaleWorlds.Core;
 using TaleWorlds.Engine;
 using TaleWorlds.MountAndBlade;
@@ -102,41 +101,24 @@ namespace CrownCheatV2.Logic.Patches.Battle
                 return false;
             }
 
-            // Вьючное животное может не иметь признака
-            // IsMount, если на него нельзя сесть.
-            // Для таких животных ванхит ГГ допустим только
-            // при подтверждённой принадлежности к противнику.
+            // Неверховые животные всегда получают ванильный урон.
             if (!victim.IsHuman && !victim.IsMount)
-            {
-                return BattlePartyProtectionBehavior
-                           .IsPlayerHero(attacker) &&
-                       IsPackAnimal(victim) &&
-                       victim.RiderAgent == null &&
-                       IsFreeMountTarget(attacker, victim);
-            }
+                return false;
 
             Agent target = victim;
 
-            // Принадлежность верхового животного
-            // определяем по его всаднику.
+            // Ванхит применяется только к верховым животным
+            // с текущим вражеским всадником.
+            // Любая лошадь без всадника получает ванильный урон.
 
             if (victim.IsMount)
             {
                 Agent rider = victim.RiderAgent;
 
-                if (rider != null)
-                {
-                    target = rider;
-                }
-                else if (BattlePartyProtectionBehavior
-                    .IsPlayerHero(attacker))
-                {
-                    // Исключение исключительно для личного
-                    // ванхита ГГ: свободные вражеские животные.
-                    // Для бойцов отряда оставляем прежнюю
-                    // проверку вражеской команды.
-                    return IsFreeMountTarget(attacker, victim);
-                }
+                if (rider == null)
+                    return false;
+
+                target = rider;
             }
 
             Team attackerTeam = attacker.Team;
@@ -153,130 +135,6 @@ namespace CrownCheatV2.Logic.Patches.Battle
 
             return attackerTeam.IsEnemyOf(
                 victimTeam);
-        }
-
-        // ==========================================
-        // ПРОВЕРКА ВЬЮЧНОГО ЖИВОТНОГО
-        // ==========================================
-
-        private static bool IsPackAnimal(Agent agent)
-        {
-            if (agent == null || agent.IsHuman ||
-                agent.SpawnEquipment == null)
-            {
-                return false;
-            }
-
-            ItemObject animalItem = agent.SpawnEquipment[
-                EquipmentIndex.Horse].Item;
-
-            return animalItem != null &&
-                   animalItem.HorseComponent != null &&
-                   animalItem.HorseComponent.IsPackAnimal;
-        }
-
-        // ==========================================
-        // ЖИВОТНОЕ БЕЗ ВСАДНИКА — ТОЛЬКО ГГ
-        // ==========================================
-
-        private static bool IsFreeMountTarget(
-            Agent attacker,
-            Agent mount)
-        {
-            // Собственный скакун и известные животные
-            // личного отряда не получают усиленный урон.
-            if (mount == attacker.MountAgent ||
-                BattlePartyProtectionBehavior.IsPartyMember(mount))
-            {
-                return false;
-            }
-
-            PartyBase playerParty = PartyBase.MainParty;
-
-            if (playerParty != null &&
-                mount.Origin != null &&
-                mount.Origin.BattleCombatant == playerParty)
-            {
-                return false;
-            }
-
-            Team attackerTeam = attacker.Team;
-
-            if (attackerTeam == null ||
-                !attackerTeam.IsValid ||
-                attackerTeam.Side == BattleSideEnum.None)
-            {
-                return false;
-            }
-
-            bool wasEnemyMount = false;
-
-            // Если после спешивания команда животного
-            // исчезла, используем память о последнем всаднике.
-            if (BattlePartyProtectionBehavior.TryGetLastMountRider(
-                    mount,
-                    out Team riderTeam,
-                    out bool wasPlayerHeroMount))
-            {
-                if (wasPlayerHeroMount ||
-                    IsKnownFriendlyCombatTeam(attackerTeam, riderTeam))
-                {
-                    return false;
-                }
-
-                wasEnemyMount =
-                    IsKnownEnemyCombatTeam(attackerTeam, riderTeam);
-            }
-
-            // Сохраняем ванильный урон по известным
-            // дружественным боевым командам.
-            if (IsKnownFriendlyCombatTeam(attackerTeam, mount.Team))
-                return false;
-
-            // Ванхит только при наличии подтверждённой
-            // вражеской принадлежности. Нейтральные животные
-            // и животные без известной команды — ванильный урон.
-            return wasEnemyMount ||
-                   IsKnownEnemyCombatTeam(attackerTeam, mount.Team);
-        }
-
-        private static bool IsKnownEnemyCombatTeam(
-            Team attackerTeam,
-            Team targetTeam)
-        {
-            return attackerTeam != null &&
-                   attackerTeam.IsValid &&
-                   attackerTeam.Side != BattleSideEnum.None &&
-                   targetTeam != null &&
-                   targetTeam.IsValid &&
-                   targetTeam.Side != BattleSideEnum.None &&
-                   attackerTeam != targetTeam &&
-                   attackerTeam.IsEnemyOf(targetTeam);
-        }
-
-        private static bool IsKnownFriendlyCombatTeam(
-            Team attackerTeam,
-            Team targetTeam)
-        {
-            // Отсутствие команды или нейтральная сторона
-            // не подтверждают ни дружбу, ни враждебность.
-            if (targetTeam == null ||
-                !targetTeam.IsValid ||
-                targetTeam.Side == BattleSideEnum.None)
-            {
-                return false;
-            }
-
-            // Если команда ГГ неизвестна, не усиливаем
-            // урон по животному известной боевой команды.
-            if (attackerTeam == null ||
-                !attackerTeam.IsValid)
-            {
-                return true;
-            }
-
-            return attackerTeam == targetTeam ||
-                   !attackerTeam.IsEnemyOf(targetTeam);
         }
 
         // ==========================================
