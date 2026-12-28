@@ -53,8 +53,19 @@ namespace CrownCheatV2.Logic.Actions
             SkillObject skill,
             int experience)
         {
+            return AddExperience(
+                Campaign.Current == null ? null : Hero.MainHero,
+                skill,
+                experience);
+        }
+
+        internal static string AddExperience(
+            Hero hero,
+            SkillObject skill,
+            int experience)
+        {
             if (Campaign.Current == null ||
-                Hero.MainHero == null ||
+                hero == null ||
                 skill == null)
             {
                 return "Навык недоступен.";
@@ -65,7 +76,11 @@ namespace CrownCheatV2.Logic.Actions
                 return "Введите положительное количество опыта.";
             }
 
-            Hero hero = Hero.MainHero;
+            if (hero != Hero.MainHero &&
+                !HeroDevelopmentAction.CanDevelop(hero))
+            {
+                return "Развитие персонажа недоступно.";
+            }
 
             var developer = hero.HeroDeveloper;
 
@@ -127,6 +142,7 @@ namespace CrownCheatV2.Logic.Actions
             }
 
             // Защита от погрешности округления float.
+
             if (currentXp + rawExperience * multiplier >
                 maximumXp)
             {

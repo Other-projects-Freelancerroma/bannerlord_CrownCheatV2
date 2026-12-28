@@ -56,6 +56,10 @@ namespace CrownCheatV2.UI.Components
             DevelopmentItems.Add(new ClanSkillLevelVM(
                 () => SelectedHero, _skillHint.ExecuteEndHint));
 
+            DevelopmentItems.Add(new SkillExperienceVM(
+                () => CanDevelopSelectedHero ? SelectedHero : null,
+                _skillHint.ExecuteEndHint));
+
             DevelopmentItems.Add(new SkillPerkResetVM(() => SelectedHero));
             DevelopmentItems.Add(new PairedPerksVM(() => SelectedHero));
 

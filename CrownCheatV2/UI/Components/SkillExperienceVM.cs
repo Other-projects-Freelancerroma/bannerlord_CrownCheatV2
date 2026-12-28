@@ -1,5 +1,8 @@
-﻿using CrownCheatV2.Logic.Actions;
+﻿using System;
 
+using CrownCheatV2.Logic.Actions;
+
+using TaleWorlds.CampaignSystem;
 using TaleWorlds.Core;
 using TaleWorlds.Library;
 
@@ -7,9 +10,23 @@ namespace CrownCheatV2.UI.Components
 {
     public sealed class SkillExperienceVM : SkillActionVM
     {
+        private readonly Func<Hero> _getHero;
+        private readonly Action _refresh;
+
         public SkillExperienceVM()
             : base("Опыт навыка")
         {
+        }
+
+        internal SkillExperienceVM(
+            Func<Hero> getHero,
+            Action refresh)
+            : this()
+        {
+            _getHero = getHero ??
+                throw new ArgumentNullException(nameof(getHero));
+
+            _refresh = refresh;
         }
 
         [DataSourceProperty]
@@ -38,10 +55,34 @@ namespace CrownCheatV2.UI.Components
                 return;
             }
 
-            string result =
-                SkillExperienceAction.AddExperience(
+            string result;
+
+            if (_getHero == null)
+            {
+                result = SkillExperienceAction.AddExperience(
                     skill,
                     experience);
+            }
+            else
+            {
+                Hero hero = _getHero();
+
+                if (!HeroDevelopmentAction.CanDevelop(hero))
+                {
+                    InformationManager.DisplayMessage(
+                        new InformationMessage(
+                            "Развитие персонажа недоступно."));
+
+                    return;
+                }
+
+                result = SkillExperienceAction.AddExperience(
+                    hero,
+                    skill,
+                    experience);
+
+                _refresh?.Invoke();
+            }
 
             InformationManager.DisplayMessage(
                 new InformationMessage(result));
