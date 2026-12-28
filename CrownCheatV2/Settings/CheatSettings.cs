@@ -211,6 +211,16 @@ namespace CrownCheatV2.Settings
                     }
                 }
 
+                if (CheatRegistry.TryMigrateLegacyDailyGold(
+                        loadedSettings,
+                        out string migratedDailyGold))
+                {
+                    normalizedSettings[CheatKeys.CatalogDailyGoldPerDay] =
+                        migratedDailyGold;
+
+                    needsSave = true;
+                }
+
                 if (loadedSettings.Count !=
                     normalizedSettings.Count)
                 {
@@ -586,6 +596,14 @@ namespace CrownCheatV2.Settings
                         definition.Normalize(
                             pair.Value);
                 }
+            }
+
+            if (CheatRegistry.TryMigrateLegacyDailyGold(
+                    configuration,
+                    out string migratedDailyGold))
+            {
+                nextSettings[CheatKeys.CatalogDailyGoldPerDay] =
+                    migratedDailyGold;
             }
 
             SettingsSnapshot nextSnapshot =

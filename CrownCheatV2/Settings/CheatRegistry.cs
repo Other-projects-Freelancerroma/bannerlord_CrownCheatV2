@@ -16,17 +16,11 @@ namespace CrownCheatV2.Settings
                 {
                     // Catalog
 
-                    Toggle(CheatKeys.CatalogDailyGoldEnabled,
-                        "Ежедневный доход",
-                        CheatTabId.Catalog,
-                        () => PatchManager.IsDailyGoldAvailable),
-
-                    Slider(CheatKeys.CatalogDailyGoldAmount,
+                    Slider(CheatKeys.CatalogDailyGoldPerDay,
                         "Динаров в день",
                         CheatTabId.Catalog,
-                        1, 10000, 1000, 0,
-                        () => PatchManager.IsDailyGoldAvailable,
-                        isParameterOnly: true),
+                        0, 10000, 0, 0,
+                        () => PatchManager.IsDailyGoldAvailable),
 
                     // Player
 
@@ -428,6 +422,48 @@ namespace CrownCheatV2.Settings
             }
 
             return result;
+        }
+
+        // Старые версии: галочка + сумма. Новая версия: только сумма.
+        // Невключённый доход нельзя случайно активировать при обновлении.
+        internal static bool TryMigrateLegacyDailyGold(
+            IDictionary<string, string> source,
+            out string migratedAmount)
+        {
+            migratedAmount = null;
+
+            if (source == null ||
+                source.ContainsKey(CheatKeys.CatalogDailyGoldPerDay))
+            {
+                return false;
+            }
+
+            bool hasEnabled = source.TryGetValue(
+                CheatKeys.CatalogDailyGoldEnabled,
+                out string oldEnabled);
+
+            bool hasAmount = source.TryGetValue(
+                CheatKeys.CatalogDailyGoldAmount,
+                out string oldAmount);
+
+            if (!hasEnabled && !hasAmount)
+                return false;
+
+            migratedAmount = "0";
+
+            if (hasEnabled &&
+                bool.TryParse(oldEnabled, out bool enabled) &&
+                enabled &&
+                TryGet(CheatKeys.CatalogDailyGoldPerDay,
+                    out CheatDefinition definition))
+            {
+                // Сохраняем заданную сумму включённого дохода.
+                // Если сумма отсутствовала, используем прежний default.
+                migratedAmount = definition.Normalize(
+                    hasAmount ? oldAmount : "1000");
+            }
+
+            return true;
         }
 
         private static CheatDefinition Toggle(

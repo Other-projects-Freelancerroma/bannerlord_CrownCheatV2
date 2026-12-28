@@ -7,10 +7,10 @@ using TaleWorlds.Library;
 
 namespace CrownCheatV2.UI.Components
 {
-    // Один элемент списка и одна звёздочка
-    // для обеих настроек.
     public sealed class DailyGoldVM : ItemVM
     {
+        private const string SettingKey = CheatKeys.CatalogDailyGoldPerDay;
+
         private readonly int _minAmount;
         private readonly int _maxAmount;
         private string _inputText;
@@ -20,7 +20,7 @@ namespace CrownCheatV2.UI.Components
             _name = "Динаров в день";
 
             if (!CheatRegistry.TryGet(
-                    CheatKeys.CatalogDailyGoldAmount,
+                    SettingKey,
                     out CheatDefinition definition))
             {
                 throw new InvalidOperationException(
@@ -31,56 +31,16 @@ namespace CrownCheatV2.UI.Components
             _maxAmount = definition.MaxValue;
 
             _inputText = CheatSettings.GetInt(
-                CheatKeys.CatalogDailyGoldAmount,
+                SettingKey,
                 definition.DefaultValue
             ).ToString(CultureInfo.InvariantCulture);
         }
 
-        // ==========================================
-        // ТИП ЭЛЕМЕНТА
-        // ==========================================
-
         [DataSourceProperty]
         public override bool IsDailyGoldBlock => true;
 
-        // ==========================================
-        // ГАЛОЧКА
-        // ==========================================
-
-        [DataSourceProperty]
-        public bool IsOn
-        {
-            get => CheatSettings.Get(
-                CheatKeys.CatalogDailyGoldEnabled);
-
-            set
-            {
-                if (IsOn == value)
-                    return;
-
-                CheatSettings.Set(
-                    CheatKeys.CatalogDailyGoldEnabled,
-                    value);
-
-                OnPropertyChanged(nameof(IsOn));
-                OnPropertyChanged(nameof(CanEditAmount));
-            }
-        }
-
-        [DataSourceProperty]
-        public bool CanEditAmount => IsOn;
-
-        // ==========================================
-        // ВВОД СУММЫ
-        // ==========================================
-
-        // Текст поля и сохранённая сумма —
-        // разные значения.
-        //
-        // Пустой текст допустим во время
-        // редактирования. Предыдущая корректная
-        // сумма при этом сохраняется.
-
+        // Текст редактора не должен зависеть от сохранённой суммы:
+        // пустое поле — допустимое промежуточное состояние.
         [DataSourceProperty]
         public string InputText
         {
@@ -106,41 +66,34 @@ namespace CrownCheatV2.UI.Components
                             CultureInfo.InvariantCulture);
                     }
 
-                    if (CheatSettings.GetInt(
-                            CheatKeys.CatalogDailyGoldAmount)
-                        != amount)
+                    if (CheatSettings.GetInt(SettingKey) != amount)
                     {
-                        CheatSettings.SetInt(
-                            CheatKeys.CatalogDailyGoldAmount,
-                            amount);
+                        CheatSettings.SetInt(SettingKey, amount);
                     }
                 }
 
-                bool changed = _inputText != displayed;
-
                 _inputText = displayed;
 
-                if (changed || displayed != incoming)
+                // Не возвращаем введённый текст в редактор на каждом
+                // символе: это сбрасывает позицию курсора и может
+                // мешать полному удалению числа.
+                // Обновление нужно только при нормализации суммы.
+                if (displayed != incoming)
                 {
-                    OnPropertyChanged(
-                        nameof(InputText));
+                    OnPropertyChanged(nameof(InputText));
                 }
             }
         }
-
-        // ==========================================
-        // ПОДСКАЗКА
-        // ==========================================
 
         public override void ExecuteBeginHint()
         {
             InformationManager.ShowTooltip(
                 typeof(string),
                 "Дополнительный ежедневный доход главного героя. " +
-                "Учитывается в штатном расчёте финансов клана. " +
-                "Введите сумму от " + _minAmount + " до " +
-                _maxAmount + " динаров. Пустое поле при редактировании " +
-                "не изменяет последнюю сохранённую сумму.");
+                "Допустимый диапазон: " + _minAmount + "–" +
+                _maxAmount + ". При 0 бонус отключён. " +
+                "При удалении всего текста сохраняется последняя " +
+                "корректная сумма до ввода нового значения.");
         }
 
         public override void ExecuteEndHint()

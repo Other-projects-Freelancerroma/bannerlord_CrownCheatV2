@@ -29,12 +29,16 @@ namespace CrownCheatV2.Settings
                     .Select(line => line.Trim())
                     .Where(line => line.Length > 0), StringComparer.Ordinal);
 
-                // Старый ползунок и галочка теперь один блок.
-                string oldAmount = CheatTabId.Catalog + ":" +
-                    CheatKeys.CatalogDailyGoldAmount;
-                if (_keys.Remove(oldAmount))
-                    _keys.Add(CheatTabId.Catalog + ":" +
-                        CheatKeys.CatalogDailyGoldEnabled);
+                // Переносим обе прежние звёздочки на единственный
+                // действующий ключ суммы дохода.
+                string prefix = CheatTabId.Catalog + ":";
+                bool oldEnabled = _keys.Remove(
+                    prefix + CheatKeys.CatalogDailyGoldEnabled);
+                bool oldAmount = _keys.Remove(
+                    prefix + CheatKeys.CatalogDailyGoldAmount);
+
+                if (oldEnabled || oldAmount)
+                    _keys.Add(prefix + CheatKeys.CatalogDailyGoldPerDay);
 
                 return true;
             }

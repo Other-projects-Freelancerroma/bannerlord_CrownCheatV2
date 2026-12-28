@@ -130,6 +130,9 @@ namespace CrownCheatV2.Settings
                     new HashSet<string>(
                         StringComparer.Ordinal);
 
+                var dailyGoldSettings = new Dictionary<string, string>(
+                    StringComparer.Ordinal);
+
                 foreach (XElement setting in profile.Elements())
                 {
                     if (setting.Name != "Setting")
@@ -152,6 +155,15 @@ namespace CrownCheatV2.Settings
                             "Некорректная настройка конфигурации.");
                     }
 
+                    // Сначала запоминаем исходные параметры дохода:
+                    // старая галочка не входит в новый реестр.
+                    if (key == CheatKeys.CatalogDailyGoldEnabled ||
+                        key == CheatKeys.CatalogDailyGoldAmount ||
+                        key == CheatKeys.CatalogDailyGoldPerDay)
+                    {
+                        dailyGoldSettings[key] = value;
+                    }
+
                     // Устаревшие параметры игнорируем.
 
                     if (!CheatRegistry.TryGet(
@@ -163,6 +175,14 @@ namespace CrownCheatV2.Settings
 
                     configuration[key] =
                         definition.Normalize(value);
+                }
+
+                if (CheatRegistry.TryMigrateLegacyDailyGold(
+                        dailyGoldSettings,
+                        out string migratedDailyGold))
+                {
+                    configuration[CheatKeys.CatalogDailyGoldPerDay] =
+                        migratedDailyGold;
                 }
 
                 result.Add(

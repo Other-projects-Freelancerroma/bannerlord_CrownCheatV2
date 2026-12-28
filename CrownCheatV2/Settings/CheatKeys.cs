@@ -12,6 +12,11 @@
         public const string CatalogDailyGoldAmount =
             "Catalog_DailyGoldAmount";
 
+        // Единственная действующая настройка дохода.
+        // Старые два ключа оставлены только для переноса настроек.
+        public const string CatalogDailyGoldPerDay =
+            "Catalog_DailyGoldPerDay";
+
         // ==========================================
         // ПЕРСОНАЖ
         // ==========================================

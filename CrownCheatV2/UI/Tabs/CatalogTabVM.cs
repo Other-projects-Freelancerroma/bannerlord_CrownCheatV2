@@ -17,9 +17,9 @@ namespace CrownCheatV2.UI.Tabs
             items.Add(new HeaderVM("Доход"));
 
             items.AddControl(
-                CheatKeys.CatalogDailyGoldEnabled,
+                CheatKeys.CatalogDailyGoldPerDay,
                 () => CheatControlBuilder.IsAvailable(
-                    CheatKeys.CatalogDailyGoldEnabled)
+                    CheatKeys.CatalogDailyGoldPerDay)
                     ? (ItemVM)new DailyGoldVM()
                     : new HeaderVM("Ежедневный доход — недоступно"),
                 "Ежедневный доход другие доходы динаров в день деньги золото");

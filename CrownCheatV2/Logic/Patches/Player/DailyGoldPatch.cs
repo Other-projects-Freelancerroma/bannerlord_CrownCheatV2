@@ -47,8 +47,7 @@ namespace CrownCheatV2.Logic.Patches.Player
 
         private static void Postfix(Clan __0, ref ExplainedNumber __result)
         {
-            if (Campaign.Current == null ||
-                !CheatSettings.Get(CheatKeys.CatalogDailyGoldEnabled))
+            if (Campaign.Current == null)
                 return;
 
             Hero hero = Hero.MainHero;
@@ -57,7 +56,10 @@ namespace CrownCheatV2.Logic.Patches.Player
                 return;
 
             int amount = CheatSettings.GetInt(
-                CheatKeys.CatalogDailyGoldAmount, 1000);
+                CheatKeys.CatalogDailyGoldPerDay);
+
+            if (amount <= 0)
+                return;
 
             // Ограничиваем бонус доступным местом в кошельке.
             long room = (long)int.MaxValue - hero.Gold;
