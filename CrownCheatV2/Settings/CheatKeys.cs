@@ -58,9 +58,6 @@
         public const string PartyNoFoodConsumption =
             "Party_NoFoodConsumption";
 
-        public const string PartyNoWages =
-            "Party_NoWages";
-
         public const string PartyNoMoraleLoss =
             "Party_NoMoraleLoss";
 
@@ -94,15 +91,6 @@
 
         public const string ClanVillagesSafe =
             "Clan_VillagesSafe";
-
-        public const string ClanNoPartyWages =
-            "Clan_NoPartyWages";
-
-        public const string ClanNoCaravanWages =
-            "Clan_NoCaravanWages";
-
-        public const string ClanNoGarrisonWages =
-            "Clan_NoGarrisonWages";
 
         public const string ClanConstructionSlider =
             "Clan_ConstructionSlider";

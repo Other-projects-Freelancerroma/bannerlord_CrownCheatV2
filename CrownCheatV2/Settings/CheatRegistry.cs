@@ -90,11 +90,6 @@ namespace CrownCheatV2.Settings
                         CheatTabId.Party,
                         () => PatchManager.IsPartyFoodConsumptionAvailable),
 
-                    Toggle(CheatKeys.PartyNoWages,
-                        "Без жалования бойцам",
-                        CheatTabId.Party,
-                        () => PatchManager.IsPartyWageAvailable),
-
                     Toggle(CheatKeys.PartyNoMoraleLoss,
                         "Без снижения морали",
                         CheatTabId.Party,
@@ -146,21 +141,6 @@ namespace CrownCheatV2.Settings
                         "Безопасные деревни",
                         CheatTabId.Clan,
                         () => PatchManager.IsClanVillageProtectionAvailable),
-
-                    Toggle(CheatKeys.ClanNoPartyWages,
-                        "Без содержания отрядов клана",
-                        CheatTabId.Clan,
-                        () => PatchManager.IsPartyWageAvailable),
-
-                    Toggle(CheatKeys.ClanNoCaravanWages,
-                        "Без содержания караванов",
-                        CheatTabId.Clan,
-                        () => PatchManager.IsPartyWageAvailable),
-
-                    Toggle(CheatKeys.ClanNoGarrisonWages,
-                        "Без содержания гарнизонов",
-                        CheatTabId.Clan,
-                        () => PatchManager.IsPartyWageAvailable),
 
                     Slider(CheatKeys.ClanConstructionSlider,
                         "Скорость строительства",
