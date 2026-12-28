@@ -163,6 +163,9 @@ namespace CrownCheatV2.UI.Components
         [DataSourceProperty]
         public virtual bool IsWandererRecruiter => false;
 
+        [DataSourceProperty]
+        public virtual bool IsWandererRefresh => false;
+
         // ==========================================
         // КЛАН
         // ==========================================

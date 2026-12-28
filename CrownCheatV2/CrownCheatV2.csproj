@@ -168,6 +168,7 @@
     <Compile Include="Logic\Actions\SmithingUnlockAction.cs" />
     <Compile Include="Logic\Actions\TroopRecruitAction.cs" />
     <Compile Include="Logic\Actions\TroopUpgradeExperienceAction.cs" />
+    <Compile Include="Logic\Actions\WandererRefreshAction.cs" />
     <Compile Include="Logic\Behaviors\BattleLootBehavior.cs" />
     <Compile Include="Logic\Behaviors\BattleLootMissionBehavior.cs" />
     <Compile Include="Logic\Behaviors\BattlePartyProtectionBehavior.cs" />
@@ -286,6 +287,7 @@
     <Compile Include="UI\Components\TroopRecruiterVM.cs" />
     <Compile Include="UI\Components\TroopUpgradeExperienceVM.cs" />
     <Compile Include="UI\Components\WandererRecruiterVM.cs" />
+    <Compile Include="UI\Components\WandererRefreshVM.cs" />
     <Compile Include="UI\CrownCheatGlobalLayer.cs" />
     <Compile Include="UI\CrownCheatUI.cs" />
     <Compile Include="UI\Patches\CatalogDiscardWarningPatch.cs" />
