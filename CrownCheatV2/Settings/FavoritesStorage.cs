@@ -40,6 +40,11 @@ namespace CrownCheatV2.Settings
                 if (oldEnabled || oldAmount)
                     _keys.Add(prefix + CheatKeys.CatalogDailyGoldPerDay);
 
+                // Переносим звёздочку старой кнопки на обратимую галочку.
+                string smithingPrefix = CheatTabId.Smithing + ":";
+                if (_keys.Remove(smithingPrefix + "Block.SmithingUnlock"))
+                    _keys.Add(smithingPrefix + CheatKeys.SmithingAllPartsAvailable);
+
                 return true;
             }
             catch (FileNotFoundException)

@@ -44,6 +44,11 @@ namespace CrownCheatV2.Settings
                         CheatTabId.Smithing,
                         () => PatchManager.IsSmithingMaterialsAvailable),
 
+                    Toggle(CheatKeys.SmithingAllPartsAvailable,
+                        "Открыть все детали оружия",
+                        CheatTabId.Smithing,
+                        () => PatchManager.IsSmithingPartsAvailable),
+
                     Slider(CheatKeys.SmithingSwingSpeed,
                         "Скорость взмаха (%)",
                         CheatTabId.Smithing,

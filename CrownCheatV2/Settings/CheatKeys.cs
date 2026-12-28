@@ -33,6 +33,9 @@
         public const string SmithingNoMaterialCost =
             "Smithing_NoMaterialCost";
 
+        public const string SmithingAllPartsAvailable =
+            "Smithing_AllPartsAvailable";
+
         public const string SmithingSwingSpeed =
             "Smithing_SwingSpeed";
 

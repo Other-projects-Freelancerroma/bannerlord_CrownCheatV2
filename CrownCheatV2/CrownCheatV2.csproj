@@ -165,7 +165,6 @@
     <Compile Include="Logic\Actions\ShipRepairAction.cs" />
     <Compile Include="Logic\Actions\SkillExperienceAction.cs" />
     <Compile Include="Logic\Actions\SkillPerkResetAction.cs" />
-    <Compile Include="Logic\Actions\SmithingUnlockAction.cs" />
     <Compile Include="Logic\Actions\TroopRecruitAction.cs" />
     <Compile Include="Logic\Actions\TroopUpgradeExperienceAction.cs" />
     <Compile Include="Logic\Actions\WandererRefreshAction.cs" />
@@ -223,6 +222,7 @@
     <Compile Include="Logic\Patches\Settlements\SettlementEconomyPatch.cs" />
     <Compile Include="Logic\Patches\Settlements\SettlementGrowthPatch.cs" />
     <Compile Include="Logic\Patches\Smithing\SmithingMaterialsPatch.cs" />
+    <Compile Include="Logic\Patches\Smithing\SmithingPartsPatch.cs" />
     <Compile Include="Logic\Patches\Smithing\SmithingStaminaPatch.cs" />
     <Compile Include="Logic\Patches\Smithing\SmithingWeaponStatsPatch.cs" />
     <Compile Include="Logic\Patches\World\AlwaysAcceptBarterPatch.cs" />
@@ -283,7 +283,6 @@
     <Compile Include="UI\Components\SkillLearningVM.cs" />
     <Compile Include="UI\Components\SkillPerkResetVM.cs" />
     <Compile Include="UI\Components\SliderVM.cs" />
-    <Compile Include="UI\Components\SmithingUnlockVM.cs" />
     <Compile Include="UI\Components\TroopRecruiterVM.cs" />
     <Compile Include="UI\Components\TroopUpgradeExperienceVM.cs" />
     <Compile Include="UI\Components\WandererRecruiterVM.cs" />
