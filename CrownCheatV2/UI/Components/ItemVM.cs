@@ -181,6 +181,12 @@ namespace CrownCheatV2.UI.Components
         [DataSourceProperty]
         public virtual bool IsSettlementTransfer => false;
 
+        [DataSourceProperty]
+        public virtual bool IsKingdomDiplomacy => false;
+
+        [DataSourceProperty]
+        public virtual bool IsDailyInfluenceInput => false;
+
         // ==========================================
         // ОКРУЖЕНИЕ
         // ==========================================

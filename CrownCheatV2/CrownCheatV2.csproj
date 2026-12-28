@@ -149,6 +149,7 @@
     <Compile Include="Logic\Actions\FigureheadUnlockAction.cs" />
     <Compile Include="Logic\Actions\HeroDevelopmentAction.cs" />
     <Compile Include="Logic\Actions\ItemCatalogAction.cs" />
+    <Compile Include="Logic\Actions\KingdomDiplomacyAction.cs" />
     <Compile Include="Logic\Actions\LordRelationAction.cs" />
     <Compile Include="Logic\Actions\NotableRelationAction.cs" />
     <Compile Include="Logic\Actions\PairedPerksAction.cs" />
@@ -251,6 +252,7 @@
     <Compile Include="UI\Components\ClanSkillLevelVM.cs" />
     <Compile Include="UI\Components\CrimeManagerVM.cs" />
     <Compile Include="UI\Components\DailyGoldVM.cs" />
+    <Compile Include="UI\Components\DailyInfluenceVM.cs" />
     <Compile Include="UI\Components\DropdownLayout.cs" />
     <Compile Include="UI\Components\DropdownVM.cs" />
     <Compile Include="UI\Components\FavoriteItemBuilder.cs" />
@@ -258,6 +260,7 @@
     <Compile Include="UI\Components\HeaderVM.cs" />
     <Compile Include="UI\Components\ItemCatalogVM.cs" />
     <Compile Include="UI\Components\ItemVM.cs" />
+    <Compile Include="UI\Components\KingdomDiplomacyVM.cs" />
     <Compile Include="UI\Components\LordRelationManagerVM.cs" />
     <Compile Include="UI\Components\NotableRelationManagerVM.cs" />
     <Compile Include="UI\Components\OptionVM.cs" />
