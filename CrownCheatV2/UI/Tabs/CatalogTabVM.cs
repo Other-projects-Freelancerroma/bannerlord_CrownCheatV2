@@ -1,4 +1,5 @@
-﻿using CrownCheatV2.UI.Components;
+﻿using CrownCheatV2.Settings;
+using CrownCheatV2.UI.Components;
 
 using TaleWorlds.Library;
 
@@ -9,6 +10,20 @@ namespace CrownCheatV2.UI.Tabs
         public static void Build(
             FavoriteItemBuilder items)
         {
+            // ======================================
+            // ЕЖЕДНЕВНЫЙ ДОХОД
+            // ======================================
+
+            items.Add(new HeaderVM("Доход"));
+
+            items.AddControl(
+                CheatKeys.CatalogDailyGoldEnabled,
+                () => CheatControlBuilder.IsAvailable(
+                    CheatKeys.CatalogDailyGoldEnabled)
+                    ? (ItemVM)new DailyGoldVM()
+                    : new HeaderVM("Ежедневный доход — недоступно"),
+                "Ежедневный доход другие доходы динаров в день деньги золото");
+
             // ======================================
             // ЛИЧНАЯ КАЗНА
             // ======================================

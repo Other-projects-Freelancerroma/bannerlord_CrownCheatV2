@@ -214,6 +214,7 @@
     <Compile Include="Logic\Patches\Party\PartyRecruitmentPatch.cs" />
     <Compile Include="Logic\Patches\Party\PartySiegeConstructionPatch.cs" />
     <Compile Include="Logic\Patches\Party\PersonalPrisonerStoragePatch.cs" />
+    <Compile Include="Logic\Patches\Player\DailyGoldPatch.cs" />
     <Compile Include="Logic\Patches\Player\PlayerIllnessPatch.cs" />
     <Compile Include="Logic\Patches\Player\SkillExperienceMultiplierPatch.cs" />
     <Compile Include="Logic\Patches\Settlements\SettlementEconomyPatch.cs" />
@@ -248,6 +249,7 @@
     <Compile Include="UI\Components\ClanHeroManagerVM.cs" />
     <Compile Include="UI\Components\ClanSkillLevelVM.cs" />
     <Compile Include="UI\Components\CrimeManagerVM.cs" />
+    <Compile Include="UI\Components\DailyGoldVM.cs" />
     <Compile Include="UI\Components\DropdownLayout.cs" />
     <Compile Include="UI\Components\DropdownVM.cs" />
     <Compile Include="UI\Components\FavoriteItemBuilder.cs" />

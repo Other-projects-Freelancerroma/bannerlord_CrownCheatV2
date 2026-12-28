@@ -60,6 +60,9 @@ namespace CrownCheatV2.Core
         private const string KingdomAffordabilityHarmonyId =
             "CrownCheatV2.Kingdom.Affordability";
 
+        private const string DailyGoldHarmonyId =
+            "CrownCheatV2.Player.DailyGold";
+
         private const string DailyInfluenceHarmonyId =
             "CrownCheatV2.Kingdom.DailyInfluence";
 
@@ -205,6 +208,8 @@ namespace CrownCheatV2.Core
             IsKingdomAffordabilityAvailable;
 
         public static bool IsDailyInfluenceAvailable { get; private set; }
+
+        public static bool IsDailyGoldAvailable { get; private set; }
 
         // Settlements
 
@@ -430,6 +435,10 @@ namespace CrownCheatV2.Core
 
         private static void InstallPlayerPatches()
         {
+            IsDailyGoldAvailable = InstallGroup(
+                DailyGoldHarmonyId,
+                DailyGoldPatch.Install);
+
             IsPlayerIllnessAvailable = InstallGroup(
                 PlayerIllnessHarmonyId,
                 PlayerIllnessPatch.Install);
@@ -624,6 +633,7 @@ namespace CrownCheatV2.Core
                    IsInfiniteInfluenceAvailable &&
                    IsAbsoluteSupportAvailable &&
                    IsDailyInfluenceAvailable &&
+                   IsDailyGoldAvailable &&
                    IsSettlementFoodAvailable &&
                    IsSettlementLoyaltyAvailable &&
                    IsSettlementSecurityAvailable &&
@@ -820,6 +830,7 @@ namespace CrownCheatV2.Core
             IsArmyInfluenceAvailable = false;
             IsKingdomAffordabilityAvailable = false;
             IsDailyInfluenceAvailable = false;
+            IsDailyGoldAvailable = false;
 
             IsSettlementFoodAvailable = false;
             IsSettlementLoyaltyAvailable = false;

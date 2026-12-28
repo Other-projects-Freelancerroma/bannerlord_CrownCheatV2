@@ -4,6 +4,7 @@ using System.IO;
 using System.Linq;
 using System.Text;
 using CrownCheatV2.Core;
+using CrownCheatV2.UI.ViewModels;
 using TaleWorlds.Library;
 
 namespace CrownCheatV2.Settings
@@ -26,7 +27,15 @@ namespace CrownCheatV2.Settings
             {
                 _keys = new HashSet<string>(File.ReadAllLines(PathName)
                     .Select(line => line.Trim())
-                    .Where(line => line.Length > 0 && !IsRemovedFavorite(line)), StringComparer.Ordinal);
+                    .Where(line => line.Length > 0), StringComparer.Ordinal);
+
+                // Старый ползунок и галочка теперь один блок.
+                string oldAmount = CheatTabId.Catalog + ":" +
+                    CheatKeys.CatalogDailyGoldAmount;
+                if (_keys.Remove(oldAmount))
+                    _keys.Add(CheatTabId.Catalog + ":" +
+                        CheatKeys.CatalogDailyGoldEnabled);
+
                 return true;
             }
             catch (FileNotFoundException)
@@ -45,13 +54,6 @@ namespace CrownCheatV2.Settings
                 return false;
             }
         }
-
-        // Удалённые читы на жалование не показываем как недоступные.
-        private static bool IsRemovedFavorite(string key) =>
-            key == "Party:Party_NoWages" ||
-            key == "Clan:Clan_NoPartyWages" ||
-            key == "Clan:Clan_NoCaravanWages" ||
-            key == "Clan:Clan_NoGarrisonWages";
 
         internal static bool Contains(string key) =>
             key != null && EnsureLoaded() && _keys.Contains(key);

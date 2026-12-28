@@ -218,6 +218,9 @@ namespace CrownCheatV2.UI.Components
         public virtual bool IsPersonalTreasury => false;
 
         [DataSourceProperty]
+        public virtual bool IsDailyGoldBlock => false;
+
+        [DataSourceProperty]
         public virtual bool IsItemCatalog => false;
 
         // ==========================================

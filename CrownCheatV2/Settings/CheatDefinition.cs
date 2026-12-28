@@ -22,6 +22,9 @@ namespace CrownCheatV2.Settings
 
         public int InactiveMaxValue { get; }
 
+        // Параметр другого чита, а не самостоятельный активный чит.
+        public bool IsParameterOnly { get; }
+
         private readonly Func<bool> _availability;
 
         public bool IsAvailable =>
@@ -64,7 +67,8 @@ namespace CrownCheatV2.Settings
             int maxValue,
             int defaultValue,
             int inactiveMaxValue,
-            Func<bool> availability)
+            Func<bool> availability,
+            bool isParameterOnly = false)
         {
             Key = key;
             Name = name;
@@ -76,6 +80,7 @@ namespace CrownCheatV2.Settings
             MaxValue = maxValue;
             DefaultValue = defaultValue;
             InactiveMaxValue = inactiveMaxValue;
+            IsParameterOnly = isParameterOnly;
 
             _availability = availability;
         }
@@ -138,6 +143,9 @@ namespace CrownCheatV2.Settings
 
         public bool IsActive()
         {
+            if (IsParameterOnly)
+                return false;
+
             if (!IsSlider)
             {
                 return CheatSettings.Get(Key);

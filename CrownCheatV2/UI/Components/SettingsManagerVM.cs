@@ -112,6 +112,11 @@ namespace CrownCheatV2.UI.Components
                     CheatTabId.Smithing,
                     "Кузница"));
 
+            CheatCounts.Add(
+                new SettingsCountVM(
+                    CheatTabId.Catalog,
+                    "Предметы"));
+
             RefreshCounts();
         }
 
@@ -164,7 +169,9 @@ namespace CrownCheatV2.UI.Components
         internal void RefreshCounts()
         {
             var definitions =
-                CheatRegistry.All;
+                CheatRegistry.All
+                    .Where(definition => !definition.IsParameterOnly)
+                    .ToList();
 
             var active = definitions
                 .Where(

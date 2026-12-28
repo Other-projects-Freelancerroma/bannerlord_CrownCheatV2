@@ -14,6 +14,20 @@ namespace CrownCheatV2.Settings
             Array.AsReadOnly(
                 new CheatDefinition[]
                 {
+                    // Catalog
+
+                    Toggle(CheatKeys.CatalogDailyGoldEnabled,
+                        "Ежедневный доход",
+                        CheatTabId.Catalog,
+                        () => PatchManager.IsDailyGoldAvailable),
+
+                    Slider(CheatKeys.CatalogDailyGoldAmount,
+                        "Динаров в день",
+                        CheatTabId.Catalog,
+                        1, 10000, 1000, 0,
+                        () => PatchManager.IsDailyGoldAvailable,
+                        isParameterOnly: true),
+
                     // Player
 
                     Toggle(CheatKeys.PlayerNoAging,
@@ -437,7 +451,8 @@ namespace CrownCheatV2.Settings
             int maxValue,
             int defaultValue,
             int inactiveMaxValue,
-            Func<bool> availability)
+            Func<bool> availability,
+            bool isParameterOnly = false)
         {
             return new CheatDefinition(
                 key,
@@ -447,7 +462,8 @@ namespace CrownCheatV2.Settings
                 maxValue,
                 defaultValue,
                 inactiveMaxValue,
-                availability);
+                availability,
+                isParameterOnly);
         }
     }
 }

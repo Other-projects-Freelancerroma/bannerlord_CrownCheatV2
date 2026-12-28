@@ -3,6 +3,16 @@
     internal static class CheatKeys
     {
         // ==========================================
+        // ПРЕДМЕТЫ
+        // ==========================================
+
+        public const string CatalogDailyGoldEnabled =
+            "Catalog_DailyGoldEnabled";
+
+        public const string CatalogDailyGoldAmount =
+            "Catalog_DailyGoldAmount";
+
+        // ==========================================
         // ПЕРСОНАЖ
         // ==========================================
 
