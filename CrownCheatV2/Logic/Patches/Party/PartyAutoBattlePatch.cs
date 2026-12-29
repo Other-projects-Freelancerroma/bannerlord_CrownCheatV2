@@ -28,9 +28,6 @@ namespace CrownCheatV2.Logic.Patches.Party
         private static MethodInfo _replacementTroopHit;
         private static MethodInfo _replacementShipHit;
 
-        private static MethodInfo _setRetreatingSide;
-        private static MethodInfo _setPursuitRoundNumber;
-
         // ==========================================
         // РЕГИСТРАЦИЯ
         // ==========================================
@@ -42,18 +39,6 @@ namespace CrownCheatV2.Logic.Patches.Party
 
             Type mapEventType =
                 typeof(MapEvent);
-
-            // Эти сеттеры нужны только для отмены уже начатого
-            // автоматического бегства стороны отрядов клана.
-            _setRetreatingSide = RequireMethod(
-                mapEventType,
-                "set_RetreatingSide",
-                typeof(BattleSideEnum));
-
-            _setPursuitRoundNumber = RequireMethod(
-                mapEventType,
-                "set_PursuitRoundNumber",
-                typeof(int));
 
             // ======================================
             // РАСЧЁТ УРОНА БОЙЦАМ
@@ -205,14 +190,25 @@ namespace CrownCheatV2.Logic.Patches.Party
         // ПРОВЕРКА АКТИВНОЙ АВТОБИТВЫ ИГРОКА
         // ==========================================
 
-        private static bool IsActivePlayerSimulation(MapEvent battle)
+        private static bool IsEnabled(MapEvent battle)
         {
             if (Campaign.Current == null ||
                 battle == null ||
-                PartyBase.MainParty == null ||
-                !battle.IsPlayerSimulation ||
-                battle != MapEvent.PlayerMapEvent ||
-                battle.HasWinner ||
+                !CheatSettings.Get(SettingKey))
+            {
+                return false;
+            }
+
+            if (PartyBase.MainParty == null)
+                return false;
+
+            if (!battle.IsPlayerSimulation)
+                return false;
+
+            if (battle != MapEvent.PlayerMapEvent)
+                return false;
+
+            if (battle.HasWinner ||
                 battle.IsInvulnerable)
             {
                 return false;
@@ -221,223 +217,25 @@ namespace CrownCheatV2.Logic.Patches.Party
             BattleSimulation simulation =
                 PlayerEncounter.CurrentBattleSimulation;
 
-            return simulation != null &&
-                   simulation.MapEvent == battle &&
-                   !simulation.IsPlayerRetreated &&
-                   !simulation.IsSimulationFinished;
+            if (simulation == null ||
+                simulation.MapEvent != battle ||
+                simulation.IsPlayerRetreated ||
+                simulation.IsSimulationFinished)
+            {
+                return false;
+            }
+
+            return true;
         }
 
         // ==========================================
-        // ПРИОРИТЕТЫ ТРЁХ НЕЗАВИСИМЫХ НАСТРОЕК
+        // ПРОВЕРКА ПРИНАДЛЕЖНОСТИ ОТРЯДУ ИГРОКА
         // ==========================================
 
-        private struct Protection
+        private static bool IsMainParty(PartyBase party)
         {
-            internal readonly BattleSideEnum PlayerSide;
-            internal readonly BattleSideEnum ClanSide;
-            internal readonly bool ClanPartiesEnabled;
-            internal readonly bool ClanCaravansEnabled;
-
-            internal Protection(
-                BattleSideEnum playerSide,
-                BattleSideEnum clanSide,
-                bool clanPartiesEnabled,
-                bool clanCaravansEnabled)
-            {
-                PlayerSide = playerSide;
-                ClanSide = clanSide;
-                ClanPartiesEnabled = clanPartiesEnabled;
-                ClanCaravansEnabled = clanCaravansEnabled;
-            }
-
-            internal BattleSideEnum Side
-            {
-                get
-                {
-                    return PlayerSide != BattleSideEnum.None
-                        ? PlayerSide
-                        : ClanSide;
-                }
-            }
-        }
-
-        private static readonly Protection NoProtection =
-            new Protection(
-                BattleSideEnum.None,
-                BattleSideEnum.None,
-                false,
-                false);
-
-        private static bool IsPlayerBattle(MapEvent battle)
-        {
-            return battle.IsPlayerSimulation ||
-                   battle == MapEvent.PlayerMapEvent ||
-                   (PartyBase.MainParty != null &&
-                    PartyBase.MainParty.MapEvent == battle);
-        }
-
-        private static bool IsClanParty(
-            PartyBase party,
-            bool clanPartiesEnabled,
-            bool clanCaravansEnabled)
-        {
-            MobileParty mobile = party?.MobileParty;
-            Clan clan = Clan.PlayerClan;
-
-            if (clan == null ||
-                mobile == null ||
-                !mobile.IsActive ||
-                mobile == MobileParty.MainParty ||
-                mobile.IsMilitia ||
-                mobile.IsGarrison ||
-                mobile.IsVillager)
-            {
-                return false;
-            }
-
-            // Принадлежность каравана определяется владельцем,
-            // а не культурой или фракцией поселения.
-            if (mobile.IsCaravan)
-                return clanCaravansEnabled &&
-                       mobile.Owner?.Clan == clan;
-
-            // Армия и AttachedTo намеренно не проверяются:
-            // обычные отряды клана защищены и в армии.
-            return clanPartiesEnabled &&
-                   mobile.ActualClan == clan;
-        }
-
-        private static bool HasClanParty(
-            MapEventSide side,
-            bool clanPartiesEnabled,
-            bool clanCaravansEnabled)
-        {
-            if (side == null)
-                return false;
-
-            foreach (var member in side.Parties)
-            {
-                PartyBase party = member.Party;
-
-                if (IsClanParty(
-                        party,
-                        clanPartiesEnabled,
-                        clanCaravansEnabled) &&
-                    party.NumberOfHealthyMembers > 0)
-                {
-                    return true;
-                }
-            }
-
-            return false;
-        }
-
-        private static Protection GetProtection(MapEvent battle)
-        {
-            bool playerEnabled = CheatSettings.Get(SettingKey);
-            bool clanPartiesEnabled = CheatSettings.Get(
-                CheatKeys.ClanAlwaysWinAutoBattle);
-
-            bool clanCaravansEnabled = CheatSettings.Get(
-                CheatKeys.ClanCaravansAlwaysWinAutoBattle);
-
-            bool clanEnabled =
-                clanPartiesEnabled || clanCaravansEnabled;
-
-            if ((!playerEnabled && !clanEnabled) ||
-                Campaign.Current == null ||
-                battle == null ||
-                battle.HasWinner ||
-                battle.IsInvulnerable)
-            {
-                return NoProtection;
-            }
-
-            bool playerBattle = IsPlayerBattle(battle);
-
-            // Не затрагиваем настоящую боевую миссию ГГ.
-            if (playerBattle && !IsActivePlayerSimulation(battle))
-                return NoProtection;
-
-            BattleSideEnum playerSide =
-                playerBattle && playerEnabled
-                    ? battle.PlayerSide
-                    : BattleSideEnum.None;
-
-            BattleSideEnum clanSide = BattleSideEnum.None;
-
-            // Набеги и отдельную механику деревень пока
-            // вообще не изменяем новым читом.
-            if (clanEnabled && !battle.IsRaid && !battle.IsFinalized)
-            {
-                if (playerBattle)
-                {
-                    // В автобитве с ГГ учитываем только его сторону.
-                    if (battle.PlayerSide == BattleSideEnum.Attacker &&
-                        HasClanParty(
-                            battle.AttackerSide,
-                            clanPartiesEnabled,
-                            clanCaravansEnabled))
-                    {
-                        clanSide = BattleSideEnum.Attacker;
-                    }
-                    else if (battle.PlayerSide == BattleSideEnum.Defender &&
-                             HasClanParty(
-                            battle.DefenderSide,
-                            clanPartiesEnabled,
-                            clanCaravansEnabled))
-                    {
-                        clanSide = BattleSideEnum.Defender;
-                    }
-                }
-                else
-                {
-                    bool attacker = HasClanParty(
-                            battle.AttackerSide,
-                            clanPartiesEnabled,
-                            clanCaravansEnabled);
-                    bool defender = HasClanParty(
-                            battle.DefenderSide,
-                            clanPartiesEnabled,
-                            clanCaravansEnabled);
-
-                    // Защита обеих враждующих сторон одновременно
-                    // привела бы к бесконечной автобитве.
-                    if (attacker != defender)
-                    {
-                        clanSide = attacker
-                            ? BattleSideEnum.Attacker
-                            : BattleSideEnum.Defender;
-                    }
-                }
-            }
-
-            return new Protection(
-                playerSide,
-                clanSide,
-                clanPartiesEnabled,
-                clanCaravansEnabled);
-        }
-
-        private static bool IsProtectedParty(
-            MapEvent battle,
-            PartyBase party,
-            Protection protection)
-        {
-            if (party == null)
-                return false;
-
-            // Чит отрядов клана не распространяется на отряд ГГ.
-            if (party == PartyBase.MainParty)
-                return protection.PlayerSide != BattleSideEnum.None;
-
-            return protection.ClanSide != BattleSideEnum.None &&
-                   party.MapEvent == battle &&
-                   party.Side == protection.ClanSide &&
-                   IsClanParty(
-                       party,
-                       protection.ClanPartiesEnabled,
-                       protection.ClanCaravansEnabled);
+            return party != null &&
+                   party == PartyBase.MainParty;
         }
 
         // ==========================================
@@ -456,11 +254,12 @@ namespace CrownCheatV2.Logic.Patches.Party
             float strikerSideMorale,
             float struckSideMorale)
         {
-            Protection protection = GetProtection(battle);
+            bool enabled = IsEnabled(battle);
 
-            // Только бойцы защищённых отрядов бессмертны.
+            // Бойцы непосредственно отряда игрока
+            // не получают никакого урона.
 
-            if (IsProtectedParty(battle, struckParty, protection))
+            if (enabled && IsMainParty(struckParty))
             {
                 return new ExplainedNumber(
                     0f,
@@ -482,9 +281,13 @@ namespace CrownCheatV2.Logic.Patches.Party
                 strikerSideMorale,
                 struckSideMorale);
 
-            // Не усиливаем урон остальных союзников.
+            if (!enabled)
+                return result;
 
-            if (!IsProtectedParty(battle, strikerParty, protection) ||
+            // Усиливаем только бойцов личного отряда.
+            // Урон союзников остаётся ванильным.
+
+            if (!IsMainParty(strikerParty) ||
                 struckTroop == null)
             {
                 return result;
@@ -539,11 +342,10 @@ namespace CrownCheatV2.Logic.Patches.Party
                 battle,
                 out troopCasualties);
 
-            Protection protection = GetProtection(battle);
-
-            if (IsProtectedParty(battle, struckParty, protection))
+            if (IsEnabled(battle) &&
+                IsMainParty(struckParty))
             {
-                // Не повреждаем корабли защищённых отрядов.
+                // Не повреждаем корабли игрока.
                 // Сохраняем штатный расчёт попаданий
                 // по бойцам: их принадлежность будет
                 // проверяться отдельно.
@@ -575,15 +377,11 @@ namespace CrownCheatV2.Logic.Patches.Party
                 return true;
             }
 
-            MapEvent battle = __instance.MapEvent;
-
-            if (!IsProtectedParty(
-                    battle,
-                    __1.Owner,
-                    GetProtection(battle)))
-            {
+            if (!IsEnabled(__instance.MapEvent))
                 return true;
-            }
+
+            if (!IsMainParty(__1.Owner))
+                return true;
 
             // Не запускаем обработку попадания,
             // повреждения или затопления корабля.
@@ -602,28 +400,23 @@ namespace CrownCheatV2.Logic.Patches.Party
             ref int __0,
             ref int __1)
         {
-            Protection protection = GetProtection(__instance);
-            BattleSideEnum protectedSide = protection.Side;
-
-            if (protectedSide == BattleSideEnum.None)
+            if (!IsEnabled(__instance))
                 return;
 
-            // Сохраняем исходную проверку боеспособности ГГ,
-            // если нет самостоятельной защиты отрядов клана.
-            if (protection.ClanSide == BattleSideEnum.None &&
-                PartyBase.MainParty.NumberOfHealthyMembers <= 0)
-            {
+            if (PartyBase.MainParty.NumberOfHealthyMembers <= 0)
                 return;
-            }
 
-            if (__instance.RetreatingSide == protectedSide)
+            BattleSideEnum playerSide =
+                __instance.PlayerSide;
+
+            if (__instance.RetreatingSide == playerSide)
                 return;
 
             // Не изменяем обычное количество атак.
             // Только предотвращаем ситуацию,
             // когда игрок вообще не может атаковать.
 
-            if (protectedSide == BattleSideEnum.Defender)
+            if (playerSide == BattleSideEnum.Defender)
             {
                 if (__instance.DefenderSide
                     .NumRemainingSimulationTroops > 0)
@@ -631,7 +424,7 @@ namespace CrownCheatV2.Logic.Patches.Party
                     __0 = Math.Max(1, __0);
                 }
             }
-            else if (protectedSide == BattleSideEnum.Attacker)
+            else if (playerSide == BattleSideEnum.Attacker)
             {
                 if (__instance.AttackerSide
                     .NumRemainingSimulationTroops > 0)
@@ -649,32 +442,17 @@ namespace CrownCheatV2.Logic.Patches.Party
             MapEvent __instance,
             MapEventSide __0)
         {
-            if (__0 == null)
-                return true;
-
-            Protection protection = GetProtection(__instance);
-            BattleSideEnum protectedSide = protection.Side;
-
-            if (protectedSide == BattleSideEnum.None)
-                return true;
-
-            // Если отряд клана вступил в уже отступающую
-            // сторону NPC, возвращаем её к обычному бою.
-            // Не отменяем отступление, выбранное игроком.
-            if (protection.ClanSide == protectedSide &&
-                !IsPlayerBattle(__instance) &&
-                __instance.RetreatingSide == protectedSide)
+            if (!IsEnabled(__instance) ||
+                __0 == null)
             {
-                _setRetreatingSide.Invoke(
-                    __instance,
-                    new object[] { BattleSideEnum.None });
-
-                _setPursuitRoundNumber.Invoke(
-                    __instance,
-                    new object[] { 0 });
+                return true;
             }
 
-            return __0.MissionSide != protectedSide;
+            // Противник сохраняет возможность бежать.
+            // Сторона игрока не сдаётся автоматически.
+
+            return __0.MissionSide !=
+                   __instance.PlayerSide;
         }
 
         // ==========================================
@@ -686,21 +464,20 @@ namespace CrownCheatV2.Logic.Patches.Party
             ref float __1,
             ref float __2)
         {
-            BattleSideEnum protectedSide =
-                GetProtection(__instance).Side;
-
-            if (protectedSide == BattleSideEnum.None)
+            if (!IsEnabled(__instance))
                 return;
 
             // Изменяем только временное значение
             // морали при проверке победителя.
             // Реальную мораль отрядов не изменяем.
 
-            if (protectedSide == BattleSideEnum.Attacker)
+            if (__instance.PlayerSide ==
+                BattleSideEnum.Attacker)
             {
                 __1 = Math.Max(1f, __1);
             }
-            else if (protectedSide == BattleSideEnum.Defender)
+            else if (__instance.PlayerSide ==
+                     BattleSideEnum.Defender)
             {
                 __2 = Math.Max(1f, __2);
             }

@@ -155,16 +155,6 @@ namespace CrownCheatV2.Settings
                         CheatTabId.Clan,
                         () => PatchManager.IsClanVillageProtectionAvailable),
 
-                    Toggle(CheatKeys.ClanAlwaysWinAutoBattle,
-                        "Всегда побеждать отрядам клана",
-                        CheatTabId.Clan,
-                        () => PatchManager.IsPartyAutoBattleAvailable),
-
-                    Toggle(CheatKeys.ClanCaravansAlwaysWinAutoBattle,
-                        "Всегда побеждать караванам клана",
-                        CheatTabId.Clan,
-                        () => PatchManager.IsPartyAutoBattleAvailable),
-
                     Slider(CheatKeys.ClanConstructionSlider,
                         "Скорость строительства",
                         CheatTabId.Clan,
