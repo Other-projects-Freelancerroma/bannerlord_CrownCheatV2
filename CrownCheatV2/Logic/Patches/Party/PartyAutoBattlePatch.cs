@@ -228,20 +228,26 @@ namespace CrownCheatV2.Logic.Patches.Party
         }
 
         // ==========================================
-        // ПРИОРИТЕТЫ ДВУХ НЕЗАВИСИМЫХ НАСТРОЕК
+        // ПРИОРИТЕТЫ ТРЁХ НЕЗАВИСИМЫХ НАСТРОЕК
         // ==========================================
 
         private struct Protection
         {
             internal readonly BattleSideEnum PlayerSide;
             internal readonly BattleSideEnum ClanSide;
+            internal readonly bool ClanPartiesEnabled;
+            internal readonly bool ClanCaravansEnabled;
 
             internal Protection(
                 BattleSideEnum playerSide,
-                BattleSideEnum clanSide)
+                BattleSideEnum clanSide,
+                bool clanPartiesEnabled,
+                bool clanCaravansEnabled)
             {
                 PlayerSide = playerSide;
                 ClanSide = clanSide;
+                ClanPartiesEnabled = clanPartiesEnabled;
+                ClanCaravansEnabled = clanCaravansEnabled;
             }
 
             internal BattleSideEnum Side
@@ -258,7 +264,9 @@ namespace CrownCheatV2.Logic.Patches.Party
         private static readonly Protection NoProtection =
             new Protection(
                 BattleSideEnum.None,
-                BattleSideEnum.None);
+                BattleSideEnum.None,
+                false,
+                false);
 
         private static bool IsPlayerBattle(MapEvent battle)
         {
@@ -268,7 +276,10 @@ namespace CrownCheatV2.Logic.Patches.Party
                     PartyBase.MainParty.MapEvent == battle);
         }
 
-        private static bool IsClanParty(PartyBase party)
+        private static bool IsClanParty(
+            PartyBase party,
+            bool clanPartiesEnabled,
+            bool clanCaravansEnabled)
         {
             MobileParty mobile = party?.MobileParty;
             Clan clan = Clan.PlayerClan;
@@ -287,14 +298,19 @@ namespace CrownCheatV2.Logic.Patches.Party
             // Принадлежность каравана определяется владельцем,
             // а не культурой или фракцией поселения.
             if (mobile.IsCaravan)
-                return mobile.Owner?.Clan == clan;
+                return clanCaravansEnabled &&
+                       mobile.Owner?.Clan == clan;
 
             // Армия и AttachedTo намеренно не проверяются:
             // обычные отряды клана защищены и в армии.
-            return mobile.ActualClan == clan;
+            return clanPartiesEnabled &&
+                   mobile.ActualClan == clan;
         }
 
-        private static bool HasClanParty(MapEventSide side)
+        private static bool HasClanParty(
+            MapEventSide side,
+            bool clanPartiesEnabled,
+            bool clanCaravansEnabled)
         {
             if (side == null)
                 return false;
@@ -303,7 +319,10 @@ namespace CrownCheatV2.Logic.Patches.Party
             {
                 PartyBase party = member.Party;
 
-                if (IsClanParty(party) &&
+                if (IsClanParty(
+                        party,
+                        clanPartiesEnabled,
+                        clanCaravansEnabled) &&
                     party.NumberOfHealthyMembers > 0)
                 {
                     return true;
@@ -316,8 +335,14 @@ namespace CrownCheatV2.Logic.Patches.Party
         private static Protection GetProtection(MapEvent battle)
         {
             bool playerEnabled = CheatSettings.Get(SettingKey);
-            bool clanEnabled = CheatSettings.Get(
+            bool clanPartiesEnabled = CheatSettings.Get(
                 CheatKeys.ClanAlwaysWinAutoBattle);
+
+            bool clanCaravansEnabled = CheatSettings.Get(
+                CheatKeys.ClanCaravansAlwaysWinAutoBattle);
+
+            bool clanEnabled =
+                clanPartiesEnabled || clanCaravansEnabled;
 
             if ((!playerEnabled && !clanEnabled) ||
                 Campaign.Current == null ||
@@ -349,20 +374,32 @@ namespace CrownCheatV2.Logic.Patches.Party
                 {
                     // В автобитве с ГГ учитываем только его сторону.
                     if (battle.PlayerSide == BattleSideEnum.Attacker &&
-                        HasClanParty(battle.AttackerSide))
+                        HasClanParty(
+                            battle.AttackerSide,
+                            clanPartiesEnabled,
+                            clanCaravansEnabled))
                     {
                         clanSide = BattleSideEnum.Attacker;
                     }
                     else if (battle.PlayerSide == BattleSideEnum.Defender &&
-                             HasClanParty(battle.DefenderSide))
+                             HasClanParty(
+                            battle.DefenderSide,
+                            clanPartiesEnabled,
+                            clanCaravansEnabled))
                     {
                         clanSide = BattleSideEnum.Defender;
                     }
                 }
                 else
                 {
-                    bool attacker = HasClanParty(battle.AttackerSide);
-                    bool defender = HasClanParty(battle.DefenderSide);
+                    bool attacker = HasClanParty(
+                            battle.AttackerSide,
+                            clanPartiesEnabled,
+                            clanCaravansEnabled);
+                    bool defender = HasClanParty(
+                            battle.DefenderSide,
+                            clanPartiesEnabled,
+                            clanCaravansEnabled);
 
                     // Защита обеих враждующих сторон одновременно
                     // привела бы к бесконечной автобитве.
@@ -375,7 +412,11 @@ namespace CrownCheatV2.Logic.Patches.Party
                 }
             }
 
-            return new Protection(playerSide, clanSide);
+            return new Protection(
+                playerSide,
+                clanSide,
+                clanPartiesEnabled,
+                clanCaravansEnabled);
         }
 
         private static bool IsProtectedParty(
@@ -393,7 +434,10 @@ namespace CrownCheatV2.Logic.Patches.Party
             return protection.ClanSide != BattleSideEnum.None &&
                    party.MapEvent == battle &&
                    party.Side == protection.ClanSide &&
-                   IsClanParty(party);
+                   IsClanParty(
+                       party,
+                       protection.ClanPartiesEnabled,
+                       protection.ClanCaravansEnabled);
         }
 
         // ==========================================

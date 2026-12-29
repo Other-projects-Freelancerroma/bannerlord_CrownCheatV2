@@ -104,6 +104,9 @@
         public const string ClanAlwaysWinAutoBattle =
             "Clan_AlwaysWinAutoBattle";
 
+        public const string ClanCaravansAlwaysWinAutoBattle =
+            "Clan_CaravansAlwaysWinAutoBattle";
+
         public const string ClanPartiesSafe =
             "Clan_PartiesSafe";
 
