@@ -101,6 +101,9 @@
         // КЛАН
         // ==========================================
 
+        public const string ClanAlwaysWinAutoBattle =
+            "Clan_AlwaysWinAutoBattle";
+
         public const string ClanPartiesSafe =
             "Clan_PartiesSafe";
 
