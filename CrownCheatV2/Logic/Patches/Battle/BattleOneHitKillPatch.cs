@@ -101,40 +101,15 @@ namespace CrownCheatV2.Logic.Patches.Battle
                 return false;
             }
 
-            // Неверховые животные всегда получают ванильный урон.
-            if (!victim.IsHuman && !victim.IsMount)
-                return false;
-
-            Agent target = victim;
-
-            // Ванхит применяется только к верховым животным
-            // с текущим вражеским всадником.
-            // Любая лошадь без всадника получает ванильный урон.
-
-            if (victim.IsMount)
-            {
-                Agent rider = victim.RiderAgent;
-
-                if (rider == null)
-                    return false;
-
-                target = rider;
-            }
-
-            Team attackerTeam = attacker.Team;
-            Team victimTeam = target.Team;
-
-            if (attackerTeam == null ||
-                victimTeam == null)
-            {
-                return false;
-            }
-
-            if (attackerTeam == victimTeam)
-                return false;
-
-            return attackerTeam.IsEnemyOf(
-                victimTeam);
+            // Любой активный смертный Agent допустим:
+            // человек или животное, в том числе без всадника
+            // и без признака IsMount.
+            //
+            // Принадлежность к команде не проверяем.
+            // Разрешённость попадания определяет сама игра.
+            // Неживые объекты исключены проверкой IsColliderAgent
+            // в IsValidWeaponHit.
+            return true;
         }
 
         // ==========================================
@@ -455,7 +430,7 @@ namespace CrownCheatV2.Logic.Patches.Battle
             }
 
             // Урон соответствует оставшемуся
-            // здоровью противника.
+            // здоровью цели.
 
             int requiredDamage =
                 (int)Math.Ceiling(health);
@@ -475,7 +450,7 @@ namespace CrownCheatV2.Logic.Patches.Battle
 
             // Тип атаки и тип урона не меняем.
             // Игра самостоятельно определяет
-            // смерть или оглушение противника.
+            // смерть или оглушение цели.
         }
     }
 }

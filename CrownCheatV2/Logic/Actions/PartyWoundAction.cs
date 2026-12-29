@@ -82,11 +82,35 @@ namespace CrownCheatV2.Logic.Actions
                 if (character == null)
                     continue;
 
-                // Исключаем главного героя,
-                // спутников и членов семьи.
+                // Герои имеют индивидуальное здоровье.
+                // Не изменяем их WoundedNumber напрямую.
 
                 if (character.IsHero)
+                {
+                    Hero hero = character.HeroObject;
+
+                    if (hero == null ||
+                        hero == Hero.MainHero ||
+                        !hero.IsAlive ||
+                        hero.IsPrisoner ||
+                        hero.PartyBelongedTo != party ||
+                        hero.IsWounded ||
+                        element.Number <= 0)
+                    {
+                        continue;
+                    }
+
+                    // Штатный setter здоровья обновляет
+                    // состояние героя и ростер автоматически.
+                    // Не устанавливаем отметки о смерти.
+
+                    hero.HitPoints = 1;
+
+                    if (hero.IsWounded)
+                        woundedCount++;
+
                     continue;
+                }
 
                 int healthyCount =
                     element.Number -
@@ -120,7 +144,7 @@ namespace CrownCheatV2.Logic.Actions
             if (woundedCount <= 0)
             {
                 ShowMessage(
-                    "В отряде нет здоровых обычных бойцов.",
+                    "В отряде нет здоровых бойцов для оглушения.",
                     Colors.Yellow);
 
                 return;
@@ -129,7 +153,7 @@ namespace CrownCheatV2.Logic.Actions
             ShowMessage(
                 "Переведено в раненые: " +
                 woundedCount +
-                ". Главный герой и спутники не затронуты.",
+                ". Главный герой и пленные не затронуты.",
                 Colors.Green);
         }
 
