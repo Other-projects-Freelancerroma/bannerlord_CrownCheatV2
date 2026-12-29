@@ -27,6 +27,13 @@ namespace CrownCheatV2.UI.Components
         [DataSourceProperty]
         public string CollapseText => _isCollapsed ? "+" : "−";
 
+        // Состояния используются только для игровых иконок раздела.
+        [DataSourceProperty]
+        public bool IsSectionCollapsed => _isCollapsed;
+
+        [DataSourceProperty]
+        public bool IsSectionExpanded => !_isCollapsed;
+
         internal void SetRowVisible(bool visible)
         {
             if (_isRowVisible == visible)
@@ -53,6 +60,8 @@ namespace CrownCheatV2.UI.Components
 
             _isCollapsed = collapsed;
             OnPropertyChanged(nameof(CollapseText));
+            OnPropertyChanged(nameof(IsSectionCollapsed));
+            OnPropertyChanged(nameof(IsSectionExpanded));
             _onCollapse(_isCollapsed);
         }
 
@@ -60,6 +69,15 @@ namespace CrownCheatV2.UI.Components
 
         [DataSourceProperty]
         public bool CanFavorite => HasFavoriteKey;
+
+        // Вид звёздочки определяется сохранённым состоянием, а не
+        // собственным переключателем ButtonWidget.
+        [DataSourceProperty]
+        public bool IsFavoriteSelected
+        {
+            get => HasFavoriteKey && FavoritesStorage.Contains(_favoriteKey);
+            set { } // Единственная команда записи — ExecuteToggleFavorite.
+        }
 
         [DataSourceProperty]
         public string FavoriteText =>
@@ -98,10 +116,16 @@ namespace CrownCheatV2.UI.Components
 
         public void ExecuteToggleFavorite()
         {
-            if (!HasFavoriteKey || !FavoritesStorage.TryToggle(_favoriteKey))
+            if (!HasFavoriteKey)
+                return;
+
+            bool changed = FavoritesStorage.TryToggle(_favoriteKey);
+            OnPropertyChanged(nameof(IsFavoriteSelected));
+            if (!changed)
                 return;
 
             OnPropertyChanged(nameof(FavoriteText));
+            OnPropertyChanged(nameof(CanMoveFavorite));
 
             if (!FavoritesStorage.Contains(_favoriteKey))
                 _onUnfavorite?.Invoke(this);
