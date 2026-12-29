@@ -40,6 +40,8 @@ namespace CrownCheatV2.UI
                 new ConditionalWeakTable<Campaign, Dictionary<CheatTabId, float>>();
 
         private static ScrollablePanel _menuScroll;
+        private static Widget _favoriteCollectionWheelArea;
+        private static bool _favoriteCollectionWheelFailed;
         private static NotesEditorWidget _notesEditor;
         private static bool _notesEditorAttempted;
         private static bool _scrollPending;
@@ -385,11 +387,69 @@ namespace CrownCheatV2.UI
             _scrollPending = true;
         }
 
+        // Считываем колесо только в своём открытом окне и только над
+        // верхней полосой избранного. Никаких глобальных обработчиков,
+        // синтетических событий или изменений ванильного скролла.
+        private static void UpdateFavoriteCollectionWheel()
+        {
+            if (_favoriteCollectionWheelFailed || _viewModel == null ||
+                !_viewModel.IsFavoritesSelected || !_viewModel.CanSelectCollection ||
+                !_viewModel.CanScrollFavoriteCollections ||
+                _globalLayer == null || ScreenManager.FocusedLayer != _globalLayer.GauntletLayer)
+                return;
+
+            try
+            {
+                var root = _movie?.Movie?.RootWidget;
+                if (root == null) return;
+
+                _favoriteCollectionWheelArea = _favoriteCollectionWheelArea ??
+                    FindWidget(root, "FavoriteCollectionWheelArea");
+                Widget area = _favoriteCollectionWheelArea;
+                if (area == null || !area.IsRecursivelyVisible() ||
+                    area.Size.X <= 0f || area.Size.Y <= 0f)
+                    return;
+
+                var events = area.EventManager;
+                if (events == null) return;
+
+                float delta = events.DeltaMouseScroll;
+                if (float.IsNaN(delta) || float.IsInfinity(delta) || Math.Abs(delta) < 0.001f)
+                    return;
+
+                var mouse = events.MousePosition;
+                var position = area.GlobalPosition;
+                if (mouse.X < position.X || mouse.X >= position.X + area.Size.X ||
+                    mouse.Y < position.Y || mouse.Y >= position.Y + area.Size.Y)
+                    return;
+
+                // Не прокручиваем коллекции, если эту область перекрыл
+                // другой элемент интерфейса (например, раскрытый список).
+                Widget hovered = events.HoveredWidget;
+                if (hovered != null)
+                {
+                    while (hovered != null && !ReferenceEquals(hovered, area))
+                        hovered = hovered.ParentWidget;
+                    if (hovered == null) return;
+                }
+
+                _viewModel.ScrollFavoriteCollections(delta < 0f ? 1 : -1);
+            }
+            catch (Exception ex)
+            {
+                // Горизонтальный ползунок остаётся работоспособным, даже
+                // если обработка колеса недоступна на этой версии игры.
+                _favoriteCollectionWheelFailed = true;
+                CheatLogger.Error("Не удалось прокрутить коллекции избранного колесом мыши.", ex);
+            }
+        }
+
         internal static void UpdateMenuPresentation(float dt)
         {
             if (_viewModel == null)
                 return;
 
+            UpdateFavoriteCollectionWheel();
             _viewModel.Notes.Tick(dt);
             if (_viewModel.IsNotesSelected)
             {
@@ -778,6 +838,8 @@ namespace CrownCheatV2.UI
                 _movie = null;
                 _viewModel = null;
                 _menuScroll = null;
+                _favoriteCollectionWheelArea = null;
+                _favoriteCollectionWheelFailed = false;
                 _notesEditor = null;
                 _notesEditorAttempted = false;
                 _scrollPending = false;

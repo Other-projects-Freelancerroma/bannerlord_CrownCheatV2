@@ -15,6 +15,8 @@ namespace CrownCheatV2.UI.Components
         private readonly string _prefix;
         private readonly bool _onlyFavorites;
         private readonly Action<ItemVM> _onUnfavorite;
+        private readonly Action<ItemVM> _onMoveFavorite;
+        private readonly string _collectionId;
         private readonly HashSet<string> _remaining;
         private HeaderVM _pendingHeader;
         private string _sectionName = "";
@@ -61,13 +63,16 @@ namespace CrownCheatV2.UI.Components
         internal FavoriteItemBuilder(CheatTabId tab,
             MBBindingList<ItemVM> items, bool onlyFavorites,
             Action<ItemVM> onUnfavorite, string search = null, string tabName = null,
-            bool onlyActive = false)
+            bool onlyActive = false, string collectionId = null,
+            Action<ItemVM> onMoveFavorite = null)
         {
             _items = items;
             _prefix = tab + ":";
             _onlyFavorites = onlyFavorites;
             _onlyActive = onlyActive;
             _onUnfavorite = onUnfavorite;
+            _collectionId = collectionId;
+            _onMoveFavorite = onMoveFavorite;
             _tabName = tabName ?? "";
             if (search != null)
                 _searchWords = Normalize(search).Split(
@@ -75,7 +80,7 @@ namespace CrownCheatV2.UI.Components
                     StringSplitOptions.RemoveEmptyEntries);
             if (onlyFavorites)
                 _remaining = new HashSet<string>(
-                    FavoritesStorage.GetKeys(_prefix), StringComparer.Ordinal);
+                    FavoritesStorage.GetKeys(_prefix, _collectionId), StringComparer.Ordinal);
         }
 
         private static string Normalize(string value) =>
@@ -179,7 +184,7 @@ namespace CrownCheatV2.UI.Components
             }
 
             string fullKey = _prefix + key;
-            item.BindFavorite(fullKey, _onUnfavorite);
+            item.BindFavorite(fullKey, _onUnfavorite, _onMoveFavorite);
             _remaining?.Remove(fullKey);
             _items.Add(item);
         }
@@ -200,7 +205,7 @@ namespace CrownCheatV2.UI.Components
                 return;
 
             _pendingHeader = new HeaderVM("Недоступные функции") { IsSectionHeader = true };
-            foreach (string fullKey in FavoritesStorage.GetKeys(_prefix))
+            foreach (string fullKey in FavoritesStorage.GetKeys(_prefix, _collectionId))
             {
                 if (!_remaining.Contains(fullKey))
                     continue;

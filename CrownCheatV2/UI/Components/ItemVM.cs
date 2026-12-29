@@ -10,6 +10,8 @@ namespace CrownCheatV2.UI.Components
 
         private string _favoriteKey;
         private Action<ItemVM> _onUnfavorite;
+        private Action<ItemVM> _onMoveFavorite;
+        internal string FavoriteKey => _favoriteKey;
 
         internal bool IsSectionHeader { get; set; }
         private bool _isRowVisible = true;
@@ -63,11 +65,36 @@ namespace CrownCheatV2.UI.Components
         public string FavoriteText =>
             FavoritesStorage.Contains(_favoriteKey) ? "★" : "☆";
 
-        internal void BindFavorite(string key, Action<ItemVM> onUnfavorite)
+        internal void BindFavorite(string key, Action<ItemVM> onUnfavorite,
+            Action<ItemVM> onMoveFavorite = null)
         {
             _favoriteKey = key;
             _onUnfavorite = onUnfavorite;
+            _onMoveFavorite = onMoveFavorite;
         }
+
+        [DataSourceProperty]
+        public bool CanMoveFavorite => _onMoveFavorite != null &&
+            FavoritesStorage.Contains(_favoriteKey);
+
+        public void ExecuteMoveFavorite()
+        {
+            if (CanMoveFavorite)
+                _onMoveFavorite(this);
+        }
+
+        public void ExecuteBeginMoveFavoriteHint()
+        {
+            if (!CanMoveFavorite) return;
+            string id = FavoritesStorage.GetCollectionId(_favoriteKey);
+            string name = "Все";
+            foreach (var group in FavoritesStorage.GetCollections())
+                if (group.Id == id) { name = group.Name; break; }
+            InformationManager.ShowTooltip(typeof(string),
+                "Перенести в коллекцию. Сейчас: " + name);
+        }
+
+        public void ExecuteEndMoveFavoriteHint() => InformationManager.HideTooltip();
 
         public void ExecuteToggleFavorite()
         {

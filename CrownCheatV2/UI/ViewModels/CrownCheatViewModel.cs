@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Diagnostics;
+using System.Linq;
 using System.Collections.Generic;
 using CrownCheatV2.Settings;
 using CrownCheatV2.Logic.Behaviors;
@@ -31,6 +32,18 @@ namespace CrownCheatV2.UI.ViewModels
         private string _searchText = _lastSearchQuery;
         private string _appliedSearchText = _lastSearchQuery;
         private bool _resetSearchScroll;
+
+        private const int CollectionsPerPage = 3;
+        private static string _lastCollectionId;
+        private string _collectionId = _lastCollectionId;
+        private int _collectionOffset;
+        private int _collectionCount;
+        private bool _updatingCollectionSlots;
+        private bool _resetFavoritesScroll;
+        private string _collectionName = "";
+        private string _movingFavoriteKey;
+        private enum CollectionOperation { None, Create, Rename, Delete }
+        private CollectionOperation _collectionOperation;
 
         private readonly Dictionary<CheatTabId, int> _tabCounts =
             new Dictionary<CheatTabId, int>();
@@ -138,7 +151,335 @@ namespace CrownCheatV2.UI.ViewModels
 
         [DataSourceProperty]
         public float ContentTopMargin => IsSearchSelected ? 100f :
-            ShowSectionTools ? 44f : 0f;
+            IsFavoritesSelected ? FavoriteCollectionToolbarHeight : ShowSectionTools ? 44f : 0f;
+
+        [DataSourceProperty]
+        public bool IsFavoritesSelected => _selectedTab?.Id == CheatTabId.Favorites;
+
+        [DataSourceProperty]
+        public bool ShowRegularSectionTools => !IsFavoritesSelected && ShowSectionTools;
+
+        // Четыре постоянные кнопки, каждая с собственной командой.
+        // Прокрутка изменяет данные слотов, а не создаёт новые ItemTemplate.
+        private readonly FavoritesStorage.Collection[] _collectionSlots =
+            new FavoritesStorage.Collection[CollectionsPerPage];
+
+        [DataSourceProperty]
+        public bool CanSelectCollection => _collectionOperation == CollectionOperation.None;
+
+        [DataSourceProperty]
+        public bool FavoriteAllSelected
+        {
+            get => _movingFavoriteKey == null && _collectionId == null;
+            set { } // Выбор меняется исключительно через Command.Click.
+        }
+
+        public void ExecuteSelectFavoriteAll() => SelectFavoriteCollection(null);
+
+        private string CollectionSlotName(int index)
+        {
+            string name = _collectionSlots[index]?.Name ?? "";
+            return name.Length > 14 ? name.Substring(0, 13) + "…" : name;
+        }
+
+        private bool CollectionSlotSelected(int index) =>
+            _movingFavoriteKey == null &&
+            _collectionSlots[index] != null &&
+            _collectionSlots[index].Id == _collectionId;
+
+        private void SelectCollectionSlot(int index)
+        {
+            var group = _collectionSlots[index];
+            if (group != null)
+                SelectFavoriteCollection(group.Id);
+        }
+
+        [DataSourceProperty]
+        public bool HasFavoriteCollection1 => _collectionSlots[0] != null;
+        [DataSourceProperty]
+        public bool HasFavoriteCollection2 => _collectionSlots[1] != null;
+        [DataSourceProperty]
+        public bool HasFavoriteCollection3 => _collectionSlots[2] != null;
+
+        [DataSourceProperty]
+        public string FavoriteCollection1Name => CollectionSlotName(0);
+        [DataSourceProperty]
+        public string FavoriteCollection2Name => CollectionSlotName(1);
+        [DataSourceProperty]
+        public string FavoriteCollection3Name => CollectionSlotName(2);
+
+        [DataSourceProperty]
+        public bool FavoriteCollection1Selected { get => CollectionSlotSelected(0); set { } }
+        [DataSourceProperty]
+        public bool FavoriteCollection2Selected { get => CollectionSlotSelected(1); set { } }
+        [DataSourceProperty]
+        public bool FavoriteCollection3Selected { get => CollectionSlotSelected(2); set { } }
+
+        public void ExecuteSelectFavoriteCollection1() => SelectCollectionSlot(0);
+        public void ExecuteSelectFavoriteCollection2() => SelectCollectionSlot(1);
+        public void ExecuteSelectFavoriteCollection3() => SelectCollectionSlot(2);
+
+        private void NotifyCollectionSelection()
+        {
+            OnPropertyChanged(nameof(FavoriteAllSelected));
+            OnPropertyChanged(nameof(FavoriteCollection1Selected));
+            OnPropertyChanged(nameof(FavoriteCollection2Selected));
+            OnPropertyChanged(nameof(FavoriteCollection3Selected));
+        }
+
+        private int MaxCollectionOffset => Math.Max(0, _collectionCount - CollectionsPerPage);
+
+        [DataSourceProperty]
+        public bool CanScrollFavoriteCollections => MaxCollectionOffset > 0;
+
+        [DataSourceProperty]
+        public float FavoriteCollectionToolbarHeight => CanScrollFavoriteCollections ? 116f : 98f;
+
+        [DataSourceProperty]
+        public float FavoriteCollectionWheelHeight => CanScrollFavoriteCollections ? 62f : 44f;
+
+        [DataSourceProperty]
+        public float FavoriteCollectionActionTop => CanScrollFavoriteCollections ? 66f : 49f;
+
+        // ScrollbarWidget использует float. При этом позиция всегда целая
+        // и соответствует индексу первой видимой пользовательской коллекции.
+        [DataSourceProperty]
+        public float FavoriteCollectionScrollMax => Math.Max(1, MaxCollectionOffset);
+
+        [DataSourceProperty]
+        public float FavoriteCollectionThumbWidth => Math.Max(28f,
+            Math.Min(533f, 533f * CollectionsPerPage / Math.Max(CollectionsPerPage, _collectionCount)));
+
+        [DataSourceProperty]
+        public float FavoriteCollectionScrollPosition
+        {
+            get => _collectionOffset;
+            set
+            {
+                if (_updatingCollectionSlots || !IsFavoritesSelected || !CanSelectCollection ||
+                    float.IsNaN(value) || float.IsInfinity(value))
+                    return;
+
+                int offset = (int)Math.Round(Math.Max(0f,
+                    Math.Min((float)MaxCollectionOffset, value)));
+
+                SetFavoriteCollectionOffset(offset);
+            }
+        }
+
+        internal void ScrollFavoriteCollections(int direction)
+        {
+            if (!IsFavoritesSelected || !CanSelectCollection ||
+                !CanScrollFavoriteCollections || direction == 0)
+                return;
+
+            SetFavoriteCollectionOffset(_collectionOffset + (direction > 0 ? 1 : -1));
+        }
+
+        private void SetFavoriteCollectionOffset(int offset)
+        {
+            offset = Math.Max(0, Math.Min(MaxCollectionOffset, offset));
+            if (offset == _collectionOffset) return;
+
+            _collectionOffset = offset;
+            // Не меняем выбранную коллекцию, не пересоздаём список читов,
+            // не сохраняем настройки: обновляются только три имени кнопок.
+            RefreshCollectionTabs(false, false);
+        }
+
+        [DataSourceProperty]
+        public bool ShowCollectionActions => _collectionOperation == CollectionOperation.None &&
+            _movingFavoriteKey == null;
+        [DataSourceProperty]
+        public bool ShowFavoriteSectionTools => ShowCollectionActions && ShowSectionTools;
+        [DataSourceProperty]
+        public bool ShowCustomCollectionActions => ShowCollectionActions && _collectionId != null;
+        [DataSourceProperty]
+        public bool ShowCollectionNameEditor => _collectionOperation == CollectionOperation.Create ||
+            _collectionOperation == CollectionOperation.Rename;
+        [DataSourceProperty]
+        public bool ShowCollectionDelete => _collectionOperation == CollectionOperation.Delete;
+        [DataSourceProperty]
+        public bool ShowFavoriteMove => _movingFavoriteKey != null;
+        [DataSourceProperty]
+        public string CollectionNameText
+        {
+            get => _collectionName;
+            set
+            {
+                value = value ?? "";
+                if (_collectionName == value) return;
+                _collectionName = value;
+                OnPropertyChanged(nameof(CollectionNameText));
+            }
+        }
+
+        [DataSourceProperty]
+        public string CollectionDeleteText => "Удалить «" +
+            (FavoritesStorage.GetCollections().FirstOrDefault(c => c.Id == _collectionId)?.Name ?? "") +
+            "»? Читы останутся во всех.";
+
+        private void NotifyCollectionControls()
+        {
+            OnPropertyChanged(nameof(ShowCollectionActions));
+            OnPropertyChanged(nameof(ShowFavoriteSectionTools));
+            OnPropertyChanged(nameof(ShowCustomCollectionActions));
+            OnPropertyChanged(nameof(ShowCollectionNameEditor));
+            OnPropertyChanged(nameof(ShowCollectionDelete));
+            OnPropertyChanged(nameof(ShowFavoriteMove));
+            OnPropertyChanged(nameof(CollectionDeleteText));
+            OnPropertyChanged(nameof(CanSelectCollection));
+            NotifyCollectionSelection();
+        }
+
+        private void RefreshCollectionTabs(bool revealSelected, bool refreshControls = true)
+        {
+            var groups = FavoritesStorage.GetCollections();
+            if (_collectionId != null && !groups.Any(c => c.Id == _collectionId))
+                _lastCollectionId = _collectionId = null;
+
+            bool countChanged = _collectionCount != groups.Length;
+            _collectionCount = groups.Length;
+            _collectionOffset = Math.Max(0, Math.Min(MaxCollectionOffset, _collectionOffset));
+            if (revealSelected && _collectionId != null)
+            {
+                int selectedIndex = Array.FindIndex(groups, c => c.Id == _collectionId);
+                if (selectedIndex < _collectionOffset)
+                    _collectionOffset = selectedIndex;
+                else if (selectedIndex >= _collectionOffset + CollectionsPerPage)
+                    _collectionOffset = selectedIndex - CollectionsPerPage + 1;
+                _collectionOffset = Math.Max(0, Math.Min(MaxCollectionOffset, _collectionOffset));
+            }
+
+            _updatingCollectionSlots = true;
+            try
+            {
+                for (int i = 0; i < CollectionsPerPage; i++)
+                {
+                    int index = _collectionOffset + i;
+                    _collectionSlots[i] = index < groups.Length ? groups[index] : null;
+                }
+                OnPropertyChanged(nameof(HasFavoriteCollection1));
+                OnPropertyChanged(nameof(HasFavoriteCollection2));
+                OnPropertyChanged(nameof(HasFavoriteCollection3));
+                OnPropertyChanged(nameof(FavoriteCollection1Name));
+                OnPropertyChanged(nameof(FavoriteCollection2Name));
+                OnPropertyChanged(nameof(FavoriteCollection3Name));
+                if (countChanged || refreshControls)
+                {
+                    // Сначала диапазон и размер ручки, затем позиция.
+                    OnPropertyChanged(nameof(FavoriteCollectionScrollMax));
+                    OnPropertyChanged(nameof(FavoriteCollectionThumbWidth));
+                    OnPropertyChanged(nameof(CanScrollFavoriteCollections));
+                    OnPropertyChanged(nameof(FavoriteCollectionToolbarHeight));
+                    OnPropertyChanged(nameof(FavoriteCollectionWheelHeight));
+                    OnPropertyChanged(nameof(FavoriteCollectionActionTop));
+                    OnPropertyChanged(nameof(ContentTopMargin));
+                }
+                OnPropertyChanged(nameof(FavoriteCollectionScrollPosition));
+                if (refreshControls || countChanged)
+                    NotifyCollectionControls();
+                else
+                    NotifyCollectionSelection();
+            }
+            finally
+            {
+                _updatingCollectionSlots = false;
+            }
+        }
+
+        private void SelectFavoriteCollection(string id)
+        {
+            if (!IsFavoritesSelected || !CanSelectCollection) return;
+            InformationManager.HideTooltip();
+            if (_movingFavoriteKey != null)
+            {
+                if (!FavoritesStorage.TryMove(_movingFavoriteKey, id))
+                {
+                    RefreshCollectionTabs(false);
+                    return;
+                }
+                ExecuteCancelCollectionOperation();
+                // Остаёмся в исходной коллекции, чтобы удобно переносить и другие читы.
+                SelectTab(_selectedTab);
+                return;
+            }
+            if (_collectionId == id)
+            {
+                NotifyCollectionSelection();
+                return;
+            }
+            _lastCollectionId = _collectionId = id;
+            _resetFavoritesScroll = true;
+            SelectTab(_selectedTab);
+        }
+
+        public void ExecuteCreateCollection()
+        {
+            if (!IsFavoritesSelected || !ShowCollectionActions) return;
+            _collectionOperation = CollectionOperation.Create;
+            CollectionNameText = "";
+            NotifyCollectionControls();
+        }
+
+        public void ExecuteRenameCollection()
+        {
+            if (!IsFavoritesSelected || !ShowCustomCollectionActions) return;
+            var group = FavoritesStorage.GetCollections().FirstOrDefault(c => c.Id == _collectionId);
+            if (group == null) return;
+            _collectionOperation = CollectionOperation.Rename;
+            CollectionNameText = group.Name;
+            NotifyCollectionControls();
+        }
+
+        public void ExecuteDeleteCollection()
+        {
+            if (!IsFavoritesSelected || !ShowCustomCollectionActions) return;
+            _collectionOperation = CollectionOperation.Delete;
+            NotifyCollectionControls();
+        }
+
+        public void ExecuteConfirmCollectionName()
+        {
+            if (!IsFavoritesSelected || !ShowCollectionNameEditor) return;
+            if (_collectionOperation == CollectionOperation.Create)
+            {
+                if (!FavoritesStorage.TryCreate(CollectionNameText, out string id)) return;
+                _lastCollectionId = _collectionId = id;
+                _resetFavoritesScroll = true;
+            }
+            else if (!FavoritesStorage.TryRename(_collectionId, CollectionNameText))
+                return;
+            ExecuteCancelCollectionOperation();
+            SelectTab(_selectedTab);
+        }
+
+        public void ExecuteConfirmCollectionDelete()
+        {
+            if (!IsFavoritesSelected || !ShowCollectionDelete) return;
+            if (!FavoritesStorage.TryDelete(_collectionId)) return;
+            _lastCollectionId = _collectionId = null;
+            _resetFavoritesScroll = true;
+            ExecuteCancelCollectionOperation();
+            SelectTab(_selectedTab);
+        }
+
+        public void ExecuteCancelCollectionOperation()
+        {
+            _collectionOperation = CollectionOperation.None;
+            _movingFavoriteKey = null;
+            CollectionNameText = "";
+            NotifyCollectionControls();
+        }
+
+        private void BeginMoveFavorite(ItemVM item)
+        {
+            if (!IsFavoritesSelected || item == null || !FavoritesStorage.Contains(item.FavoriteKey) ||
+                _collectionOperation != CollectionOperation.None) return;
+            InformationManager.HideTooltip();
+            _movingFavoriteKey = item.FavoriteKey;
+            NotifyCollectionControls();
+        }
 
         [DataSourceProperty]
         public bool ShowSectionTools
@@ -266,6 +607,15 @@ namespace CrownCheatV2.UI.ViewModels
 
             bool favorites = tab.Id == CheatTabId.Favorites;
             bool search = tab.Id == CheatTabId.Search;
+            if (!favorites || !IsFavoritesSelected)
+                ExecuteCancelCollectionOperation();
+            if (favorites)
+            {
+                // Проверяем существование последней выбранной коллекции до фильтрации.
+                if (_collectionId != null &&
+                    !FavoritesStorage.GetCollections().Any(c => c.Id == _collectionId))
+                    _lastCollectionId = _collectionId = null;
+            }
             var prepared = new Dictionary<CheatTabId, MBBindingList<ItemVM>>();
 
             if (favorites || search)
@@ -276,7 +626,7 @@ namespace CrownCheatV2.UI.ViewModels
                         source.Id == CheatTabId.Search ||
                         source.Id == CheatTabId.Settings ||
                         source.Id == CheatTabId.Notes ||
-                        (favorites && FavoritesStorage.GetKeys(source.Id + ":").Length == 0) ||
+                        (favorites && FavoritesStorage.GetKeys(source.Id + ":", _collectionId).Length == 0) ||
                         (search && !_onlyActiveCheats && string.IsNullOrWhiteSpace(_appliedSearchText)))
                         continue;
 
@@ -284,7 +634,9 @@ namespace CrownCheatV2.UI.ViewModels
                     var builder = new FavoriteItemBuilder(source.Id, rows, favorites,
                         favorites ? (Action<ItemVM>)RemoveFromFavorites : null,
                         search ? _appliedSearchText : null, source.Name,
-                        search && _onlyActiveCheats);
+                        search && _onlyActiveCheats, favorites ? _collectionId : null,
+                        favorites && FavoritesStorage.GetCollections().Length > 0
+                            ? (Action<ItemVM>)BeginMoveFavorite : null);
                     BuildTab(source.Id, builder);
                     if (favorites)
                         builder.AddMissing();
@@ -329,7 +681,7 @@ namespace CrownCheatV2.UI.ViewModels
             {
                 CatalogSelectionMemory.Restore(_campaign, group.Value);
                 if (!search)
-                    ConfigureSections(tab.Id, group.Key, group.Value);
+                    ConfigureSections(tab.Id, group.Key, group.Value, favorites ? _collectionId : null);
             }
 
             long prepareMs = timer.ElapsedMilliseconds;
@@ -347,6 +699,7 @@ namespace CrownCheatV2.UI.ViewModels
             _selectedTab = tab;
             _selectedTab.IsSelected = true;
             OnPropertyChanged(nameof(IsSearchSelected));
+            OnPropertyChanged(nameof(IsFavoritesSelected));
             OnPropertyChanged(nameof(IsNotesSelected));
             OnPropertyChanged(nameof(IsCheatContentVisible));
 
@@ -361,11 +714,16 @@ namespace CrownCheatV2.UI.ViewModels
             }
 
             OnPropertyChanged(nameof(ShowSectionTools));
+            OnPropertyChanged(nameof(ShowRegularSectionTools));
             OnPropertyChanged(nameof(ContentTopMargin));
+            if (favorites)
+                RefreshCollectionTabs(true);
 
             _lastSelectedTabId = tab.Id;
             if (!IsNotesSelected)
-                CrownCheatUI.QueueMenuScroll(tab.Id, search && _resetSearchScroll);
+                CrownCheatUI.QueueMenuScroll(tab.Id, (search && _resetSearchScroll) ||
+                    (favorites && _resetFavoritesScroll));
+            _resetFavoritesScroll = false;
             _resetSearchScroll = false;
             RefreshTabCounts();
             long totalMs = timer.ElapsedMilliseconds;
@@ -429,7 +787,7 @@ namespace CrownCheatV2.UI.ViewModels
         // Настройки разделов независимы для обычной вкладки и избранного.
         // В поиске все результаты открыты независимо от свёрнутых секций.
         private static void ConfigureSections(CheatTabId scope, CheatTabId source,
-            MBBindingList<ItemVM> rows)
+            MBBindingList<ItemVM> rows, string collectionId = null)
         {
             for (int i = 0; i < rows.Count; i++)
             {
@@ -451,7 +809,8 @@ namespace CrownCheatV2.UI.ViewModels
                 if (children.Count == 0)
                     continue;
 
-                string key = scope + ":" + source + ":" + header.Name;
+                string key = scope + ":" + (collectionId == null ? "" : collectionId + ":") +
+                    source + ":" + header.Name;
                 bool collapsed = CollapsedSections.Contains(key);
                 foreach (ItemVM row in children)
                     row.SetRowVisible(!collapsed);
@@ -469,61 +828,25 @@ namespace CrownCheatV2.UI.ViewModels
             }
         }
 
-        private static MBBindingList<ItemVM> CreateEmptyFavorites()
+        private MBBindingList<ItemVM> CreateEmptyFavorites()
         {
             var rows = new MBBindingList<ItemVM>();
-            rows.Add(new HeaderVM("Избранное пока пусто",
-                "Нажмите звёздочку рядом с нужной функцией в любой вкладке читов."));
+            if (_collectionId == null)
+                rows.Add(new HeaderVM("Избранное пока пусто",
+                    "Нажмите звёздочку рядом с нужной функцией в любой вкладке читов."));
+            else
+                rows.Add(new HeaderVM("Коллекция пока пуста",
+                    "Откройте «Все», нажмите стрелку рядом с нужным читом и выберите эту коллекцию."));
             return rows;
         }
 
         private void RemoveFromFavorites(ItemVM item)
         {
-            if (_selectedTab?.Id != CheatTabId.Favorites)
-                return;
-
-            // Запоминаем фильтры до удаления компонента.
-            SaveCatalogSelections();
-            InformationManager.HideTooltip();
-
-            MBBindingList<ItemVM> found = null;
-            foreach (MBBindingList<ItemVM> list in _activeLists)
-            {
-                if (list.Contains(item))
-                {
-                    found = list;
-                    break;
-                }
-            }
-            if (found == null)
-                return;
-
-            found.Remove(item);
-
-            // Убираем заголовки подразделов, оставшихся без читов.
-            // Первый заголовок — название исходной вкладки.
-            for (int i = found.Count - 1; i >= 1; i--)
-            {
-                if (!found[i].HasFavoriteKey &&
-                    (i == found.Count - 1 || !found[i + 1].HasFavoriteKey))
-                    found.RemoveAt(i);
-            }
-
-            if (found.Count <= 1)
-            {
-                found.Clear();
-                _activeLists.Remove(found);
-            }
-
-            if (_activeLists.Count == 0)
-            {
-                _activeLists.Add(PlayerItems);
-                foreach (ItemVM row in CreateEmptyFavorites())
-                    PlayerItems.Add(row);
-            }
-
-            OnPropertyChanged(nameof(ShowSectionTools));
-            OnPropertyChanged(nameof(ContentTopMargin));
+            if (!IsFavoritesSelected) return;
+            // Перестраиваем только избранное, чтобы не оставить пустые разделы
+            // или ссылки на уже удалённые строки.
+            ExecuteCancelCollectionOperation();
+            SelectTab(_selectedTab);
         }
 
         // ==========================================
