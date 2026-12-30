@@ -4,35 +4,84 @@ using System.Linq;
 
 using CrownCheatV2.Core;
 
+using SandBox.View.Map;
+
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.Actions;
-using TaleWorlds.CampaignSystem.GameState;
 using TaleWorlds.CampaignSystem.Party;
-using TaleWorlds.Core;
 using TaleWorlds.Library;
 using TaleWorlds.MountAndBlade;
+using TaleWorlds.ScreenSystem;
 
 namespace CrownCheatV2.Logic.Actions
 {
     internal static class ClanPrisonerReleaseAction
     {
-        internal static bool CanExecute()
+        // ==========================================
+        // ПРОВЕРКА ИГРОВОГО СОСТОЯНИЯ
+        // ==========================================
+
+        private static string GetExecutionBlockReason()
         {
-            if (Campaign.Current == null || Clan.PlayerClan == null)
-                return false;
+            if (Campaign.Current == null ||
+                Clan.PlayerClan == null)
+            {
+                return "Кампания недоступна.";
+            }
 
             Hero mainHero = Hero.MainHero;
+
+            if (mainHero == null ||
+                !mainHero.IsAlive)
+            {
+                return "Главный герой недоступен.";
+            }
+
+            if (mainHero.IsPrisoner)
+            {
+                return "Главный герой находится в плену.";
+            }
+
+            if (GameNetwork.IsSessionActive)
+            {
+                return "Сетевой режим не поддерживается.";
+            }
+
+            if (Mission.Current != null ||
+                !(ScreenManager.TopScreen is MapScreen))
+            {
+                return "Освобождение доступно только на глобальной карте.";
+            }
+
             MobileParty mainParty = MobileParty.MainParty;
 
-            return mainHero != null && mainHero.IsAlive &&
-                   !mainHero.IsPrisoner &&
-                   mainParty != null && mainParty.IsActive &&
-                   mainParty.MapEvent == null &&
-                   mainParty.SiegeEvent == null &&
-                   !GameNetwork.IsSessionActive &&
-                   Mission.Current == null &&
-                   GameStateManager.Current?.ActiveState is MapState;
+            if (mainParty == null ||
+                !mainParty.IsActive)
+            {
+                return "Личный отряд недоступен.";
+            }
+
+            if (mainParty.MapEvent != null)
+            {
+                return "Сначала завершите текущее сражение.";
+            }
+
+            if (mainParty.SiegeEvent != null)
+            {
+                return "Сначала завершите текущую осаду.";
+            }
+
+            return null;
         }
+
+        internal static bool CanExecute()
+        {
+            return GetExecutionBlockReason() == null;
+        }
+
+        // ==========================================
+        // ПРОВЕРКА ЧЛЕНА КЛАНА
+        // ==========================================
 
         private static bool IsClanPrisoner(Hero hero)
         {
@@ -41,65 +90,132 @@ namespace CrownCheatV2.Logic.Actions
 
             Clan clan = Clan.PlayerClan;
 
-            return clan != null && Hero.MainHero != null &&
-                   hero != null && hero != Hero.MainHero &&
-                   hero.IsAlive && !hero.IsDisabled &&
-                   hero.IsPrisoner && hero.Clan == clan;
+            return clan != null &&
+                   Hero.MainHero != null &&
+                   hero != null &&
+                   hero != Hero.MainHero &&
+                   hero.IsAlive &&
+                   !hero.IsDisabled &&
+                   hero.IsPrisoner &&
+                   hero.Clan == clan;
         }
+
+        // ==========================================
+        // СПИСОК ПЛЕННИКОВ
+        // ==========================================
 
         internal static List<Hero> GetPrisoners()
         {
-            if (Campaign.Current == null || Clan.PlayerClan == null ||
+            if (Campaign.Current == null ||
+                Clan.PlayerClan == null ||
                 Hero.MainHero == null)
             {
                 return new List<Hero>();
             }
 
-            // Снимок списка: игровые действия могут менять
-            // списки героев и пленных прямо во время выполнения.
             Clan clan = Clan.PlayerClan;
 
-            return clan.Heroes.Concat(clan.Companions)
+            return clan.Heroes
+                .Concat(clan.Companions)
                 .Where(IsClanPrisoner)
                 .Distinct()
                 .ToList();
         }
 
-        internal static bool CanRelease(Hero hero)
+        // ==========================================
+        // ПРОВЕРКА ВОЗМОЖНОСТИ ОСВОБОЖДЕНИЯ
+        // ==========================================
+
+        private static string GetReleaseBlockReason(
+            Hero hero)
         {
-            if (!IsClanPrisoner(hero) ||
-                hero.DeathMark != KillCharacterAction.KillCharacterActionDetail.None)
+            if (!IsClanPrisoner(hero))
             {
-                return false;
+                return "Персонаж больше не является пленником клана.";
             }
 
-            PartyBase captor = hero.PartyBelongedToAsPrisoner;
+            if (hero.DeathMark !=
+                KillCharacterAction.KillCharacterActionDetail.None)
+            {
+                return "Персонаж отмечен игрой для смерти.";
+            }
 
-            // Не меняем ростер участника активного боя или осады.
-            // Некорректные записи о пленении не исправляем вручную.
-            return captor != null && captor.IsActive &&
-                   captor.MapEvent == null &&
-                   captor.SiegeEvent == null &&
-                   captor.PrisonRoster != null &&
-                   hero.CharacterObject != null &&
-                   captor.PrisonRoster.Contains(hero.CharacterObject) &&
-                   hero.PartyBelongedTo?.MapEvent == null &&
-                   hero.PartyBelongedTo?.SiegeEvent == null &&
-                   hero.CurrentSettlement?.SiegeEvent == null;
+            PartyBase captor =
+                hero.PartyBelongedToAsPrisoner;
+
+            if (captor == null)
+            {
+                return "Игра не определила захвативший персонажа отряд.";
+            }
+
+            if (!captor.IsActive)
+            {
+                return "Захвативший персонажа отряд неактивен.";
+            }
+
+            if (captor.MapEvent != null)
+            {
+                return "Захвативший персонажа отряд участвует в сражении.";
+            }
+
+            if (captor.SiegeEvent != null)
+            {
+                return "Захвативший персонажа отряд участвует в осаде.";
+            }
+
+            if (captor.IsMobile &&
+                captor.MobileParty != null &&
+                captor.MobileParty.CurrentSettlement?.SiegeEvent != null)
+            {
+                return "Пленник находится в осаждённом поселении.";
+            }
+
+            if (captor.PrisonRoster == null)
+            {
+                return "Список пленников недоступен.";
+            }
+
+            if (hero.CharacterObject == null)
+            {
+                return "Игровой персонаж недоступен.";
+            }
+
+            if (!captor.PrisonRoster.Contains(
+                    hero.CharacterObject))
+            {
+                return "Персонаж отсутствует в списке пленников захватившего отряда.";
+            }
+
+            return null;
         }
+
+        internal static bool CanRelease(Hero hero)
+        {
+            return GetReleaseBlockReason(hero) == null;
+        }
+
+        // ==========================================
+        // ОСВОБОЖДЕНИЕ
+        // ==========================================
 
         internal static void Execute()
         {
-            if (!CanExecute())
+            string executionBlockReason =
+                GetExecutionBlockReason();
+
+            if (executionBlockReason != null)
             {
-                ShowMessage("Освобождение доступно на глобальной карте вне боя и осады.");
+                ShowMessage(executionBlockReason);
                 return;
             }
 
             List<Hero> prisoners = GetPrisoners();
+
             if (prisoners.Count == 0)
             {
-                ShowMessage("Нет пленённых членов клана и спутников.");
+                ShowMessage(
+                    "Нет пленённых членов клана и спутников.");
+
                 return;
             }
 
@@ -108,53 +224,91 @@ namespace CrownCheatV2.Logic.Actions
 
             foreach (Hero hero in prisoners)
             {
-                if (!CanExecute())
+                executionBlockReason =
+                    GetExecutionBlockReason();
+
+                if (executionBlockReason != null)
                 {
-                    ShowMessage("Игровое состояние изменилось. Освобождение остановлено.");
+                    ShowMessage(executionBlockReason);
                     break;
                 }
 
                 try
                 {
-                    // Перепроверяем каждого героя после предыдущего
-                    // действия, поскольку ванильные события могут
-                    // изменить состав пленных, фракцию или состояние.
-                    if (!CanRelease(hero))
+                    string releaseBlockReason =
+                        GetReleaseBlockReason(hero);
+
+                    if (releaseBlockReason != null)
                     {
                         skipped++;
+
+                        ShowMessage(
+                            hero.Name + ": " +
+                            releaseBlockReason);
+
                         continue;
                     }
 
-                    // Тот же вызов, что и при естественном побеге.
-                    // Не назначаем место появления, не платим выкуп
-                    // и не редактируем ростеры самостоятельно.
-                    EndCaptivityAction.ApplyByEscape(hero, null, true);
+                    // Штатный игровой механизм
+                    // естественного побега из плена.
+
+                    EndCaptivityAction.ApplyByEscape(
+                        hero,
+                        null,
+                        true);
+
+                    // Проверяем фактический результат.
 
                     if (!hero.IsPrisoner)
+                    {
                         released++;
+                    }
                     else
+                    {
                         skipped++;
+
+                        ShowMessage(
+                            hero.Name +
+                            ": игра не завершила пленение.");
+                    }
                 }
                 catch (Exception exception)
                 {
                     CheatLogger.Error(
-                        "Не удалось завершить штатный побег пленника: " + hero.StringId,
+                        "Ошибка освобождения члена клана: " +
+                        hero.StringId,
                         exception);
-                    // Если игровой обработчик завершился исключением,
-                    // не продолжаем цепочку действий и не повторяем вызов.
-                    ShowMessage("Освобождение остановлено из-за ошибки. Проверьте журнал мода.");
+
+                    ShowMessage(
+                        "Освобождение остановлено из-за ошибки. " +
+                        "Проверьте журнал мода.");
+
                     break;
                 }
             }
 
-            ShowMessage("Освобождено членов клана: " + released +
-                        ". Осталось в плену: " + GetPrisoners().Count +
-                        (skipped > 0 ? ". Пропущено: " + skipped : "") + ".");
+            int remaining = GetPrisoners().Count;
+
+            string result =
+                "Освобождено членов клана: " + released +
+                ". Осталось в плену: " + remaining +
+                (skipped > 0
+                    ? ". Пропущено: " + skipped
+                    : "") +
+                ".";
+
+            ShowMessage(result);
         }
 
-        private static void ShowMessage(string text)
+        // ==========================================
+        // СООБЩЕНИЯ
+        // ==========================================
+
+        private static void ShowMessage(
+            string text)
         {
-            InformationManager.DisplayMessage(new InformationMessage(text));
+            InformationManager.DisplayMessage(
+                new InformationMessage(text));
         }
     }
 }
