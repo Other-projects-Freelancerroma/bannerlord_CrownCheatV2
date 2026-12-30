@@ -69,47 +69,44 @@ namespace CrownCheatV2.Logic.Actions
 
                     totalShips++;
 
-                    bool repaired = false;
-
                     // ======================================
-                    // РЕМОНТ КОРПУСА
+                    // ПРОВЕРКА ПОВРЕЖДЕНИЙ
                     // ======================================
 
-                    if (ship.HitPoints < ship.MaxHitPoints)
-                    {
-                        // Ванильный бесплатный ремонт.
-                        // Опыт боцмана начисляется игрой.
+                    bool hullDamaged =
+                        ship.HitPoints < ship.MaxHitPoints;
 
-                        RepairShipAction.ApplyForFree(ship);
+                    bool sailsDamaged =
+                        ship.SailHitPoints <
+                        ship.MaxSailHitPoints;
 
+                    if (!hullDamaged && !sailsDamaged)
+                        continue;
+
+                    // ======================================
+                    // ШТАТНЫЙ БЕСПЛАТНЫЙ РЕМОНТ
+                    // ======================================
+
+                    // Начиная с War Sails 1.3.8,
+                    // штатный ремонт восстанавливает
+                    // одновременно корпус и паруса.
+                    //
+                    // Опыт боцмана начисляется самой игрой.
+                    // Прочность вручную не изменяем.
+
+                    RepairShipAction.ApplyForFree(ship);
+
+                    // ======================================
+                    // ПОДСЧЁТ РЕЗУЛЬТАТОВ
+                    // ======================================
+
+                    if (hullDamaged)
                         repairedHulls++;
-                        repaired = true;
-                    }
 
-                    // ======================================
-                    // РЕМОНТ ПАРУСОВ
-                    // ======================================
-
-                    if (ship.SailHitPoints <
-                        ship.MaxSailHitPoints)
-                    {
-                        // Восстанавливаем отдельную
-                        // прочность парусов.
-                        //
-                        // Дополнительный опыт
-                        // искусственно не начисляем.
-
-                        ship.SailHitPoints =
-                            ship.MaxSailHitPoints;
-
+                    if (sailsDamaged)
                         repairedSails++;
-                        repaired = true;
-                    }
 
-                    if (repaired)
-                    {
-                        repairedShips++;
-                    }
+                    repairedShips++;
                 }
 
                 // ======================================
