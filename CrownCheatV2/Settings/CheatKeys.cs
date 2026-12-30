@@ -110,6 +110,9 @@
         public const string ClanVillagesSafe =
             "Clan_VillagesSafe";
 
+        public const string ClanNoBattleCaptivity =
+            "Clan_NoBattleCaptivity";
+
         public const string ClanConstructionSlider =
             "Clan_ConstructionSlider";
 

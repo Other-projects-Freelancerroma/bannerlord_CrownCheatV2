@@ -144,6 +144,7 @@
     <Compile Include="Logic\Actions\CharacterDeathAction.cs" />
     <Compile Include="Logic\Actions\CharacterPointsAction.cs" />
     <Compile Include="Logic\Actions\ClanHeroAction.cs" />
+    <Compile Include="Logic\Actions\ClanPrisonerReleaseAction.cs" />
     <Compile Include="Logic\Actions\CompanionRecruitAction.cs" />
     <Compile Include="Logic\Actions\CrimeRatingResetAction.cs" />
     <Compile Include="Logic\Actions\FigureheadUnlockAction.cs" />
@@ -188,6 +189,7 @@
     <Compile Include="Logic\Patches\Battle\BattleOneHitKillPatch.cs" />
     <Compile Include="Logic\Patches\Battle\BattleSiegeAmmoPatch.cs" />
     <Compile Include="Logic\Patches\Battle\BattleStealthPatch.cs" />
+    <Compile Include="Logic\Patches\ClanProtection\ClanBattleCaptivityPatch.cs" />
     <Compile Include="Logic\Patches\ClanProtection\ClanPartyProtectionPatch.cs" />
     <Compile Include="Logic\Patches\ClanProtection\ClanVillageProtectionPatch.cs" />
     <Compile Include="Logic\Patches\Kingdom\AbsoluteSupportPatch.cs" />
@@ -248,6 +250,7 @@
     <Compile Include="UI\Components\CheatControlBuilder.cs" />
     <Compile Include="UI\Components\CheatProfilesVM.cs" />
     <Compile Include="UI\Components\ClanHeroManagerVM.cs" />
+    <Compile Include="UI\Components\ClanPrisonerReleaseVM.cs" />
     <Compile Include="UI\Components\ClanSkillLevelVM.cs" />
     <Compile Include="UI\Components\CrimeManagerVM.cs" />
     <Compile Include="UI\Components\DailyGoldVM.cs" />

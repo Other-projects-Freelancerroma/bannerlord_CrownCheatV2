@@ -225,6 +225,9 @@ namespace CrownCheatV2.UI.Components
         public virtual bool IsCompanionAgeManager => false;
 
         [DataSourceProperty]
+        public virtual bool IsClanPrisonerRelease => false;
+
+        [DataSourceProperty]
         public virtual string SelectorLabel =>
             "Член клана";
 

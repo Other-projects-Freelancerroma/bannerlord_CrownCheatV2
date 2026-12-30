@@ -155,6 +155,11 @@ namespace CrownCheatV2.Settings
                         CheatTabId.Clan,
                         () => PatchManager.IsClanVillageProtectionAvailable),
 
+                    Toggle(CheatKeys.ClanNoBattleCaptivity,
+                        "Избегать плена после боя",
+                        CheatTabId.Clan,
+                        () => PatchManager.IsClanBattleCaptivityAvailable),
+
                     Slider(CheatKeys.ClanConstructionSlider,
                         "Скорость строительства",
                         CheatTabId.Clan,

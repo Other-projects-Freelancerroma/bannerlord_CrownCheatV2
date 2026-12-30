@@ -96,6 +96,9 @@ namespace CrownCheatV2.Core
         private const string ClanVillageProtectionHarmonyId =
             "CrownCheatV2.Clan.VillageProtection";
 
+        private const string ClanBattleCaptivityHarmonyId =
+            "CrownCheatV2.Clan.BattleCaptivity";
+
         private const string PartyMoraleProtectionHarmonyId =
             "CrownCheatV2.Party.MoraleProtection";
 
@@ -234,6 +237,8 @@ namespace CrownCheatV2.Core
         public static bool IsClanPartyProtectionAvailable { get; private set; }
 
         public static bool IsClanVillageProtectionAvailable { get; private set; }
+
+        public static bool IsClanBattleCaptivityAvailable { get; private set; }
 
         // Party
 
@@ -542,6 +547,10 @@ namespace CrownCheatV2.Core
             IsClanVillageProtectionAvailable = InstallGroup(
                 ClanVillageProtectionHarmonyId,
                 ClanVillageProtectionPatch.Install);
+
+            IsClanBattleCaptivityAvailable = InstallGroup(
+                ClanBattleCaptivityHarmonyId,
+                ClanBattleCaptivityPatch.Install);
         }
 
         // Party patches
@@ -645,6 +654,7 @@ namespace CrownCheatV2.Core
                    IsSettlementTaxAvailable &&
                    IsClanPartyProtectionAvailable &&
                    IsClanVillageProtectionAvailable &&
+                   IsClanBattleCaptivityAvailable &&
                    IsPartyFoodConsumptionAvailable &&
                    IsPartySiegeConstructionAvailable &&
                    IsPartyEscapeLossesAvailable &&
@@ -842,6 +852,7 @@ namespace CrownCheatV2.Core
 
             IsClanPartyProtectionAvailable = false;
             IsClanVillageProtectionAvailable = false;
+            IsClanBattleCaptivityAvailable = false;
 
             IsPartyFoodConsumptionAvailable = false;
             IsPartySiegeConstructionAvailable = false;
