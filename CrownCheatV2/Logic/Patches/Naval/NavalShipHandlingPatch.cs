@@ -31,9 +31,6 @@ namespace CrownCheatV2.Logic.Patches.Naval
         public const string ManeuverabilityKey =
             CheatKeys.NavalShipManeuverability;
 
-        public const string SailHandlingKey =
-            CheatKeys.NavalShipSailHandling;
-
         private const float MaxExtraAcceleration = 3f;
 
         private const float MaxExtraAngularAcceleration = 2f;
@@ -41,8 +38,6 @@ namespace CrownCheatV2.Logic.Patches.Naval
         private const float MaxAssistedAngularSpeed = 1.2f;
 
         private const float MaxAngularDragCompensation = 4f;
-
-        private const float MaxAnimationDeltaTime = 0.2f;
 
         private static volatile MissionShip _motionShip;
 
@@ -60,10 +55,6 @@ namespace CrownCheatV2.Logic.Patches.Naval
         private static readonly
             ConditionalWeakTable<MissionShip, ShipState> States =
                 new ConditionalWeakTable<MissionShip, ShipState>();
-
-        private static readonly
-            ConditionalWeakTable<SailVisual, MissionShip> SailOwners =
-                new ConditionalWeakTable<SailVisual, MissionShip>();
 
         // ==========================================
         // РЕГИСТРАЦИЯ ХОДОВЫХ ХАРАКТЕРИСТИК
@@ -141,54 +132,6 @@ namespace CrownCheatV2.Logic.Patches.Naval
                 postfix: CreatePatch(
                     typeof(NavalShipHandlingPatch),
                     nameof(ManeuverabilityPostfix)));
-        }
-
-        // ==========================================
-        // РЕГИСТРАЦИЯ УПРАВЛЕНИЯ ПАРУСАМИ
-        // ==========================================
-
-        internal static void InstallSailHandling(
-            Harmony harmony)
-        {
-            harmony.Patch(
-                RequireNamedMethod(
-                    typeof(MissionSail),
-                    "UpdateSailSetting"),
-                prefix: CreatePatch(
-                    typeof(NavalShipHandlingPatch),
-                    nameof(SailDeltaTimePrefix)));
-
-            harmony.Patch(
-                RequireNamedMethod(
-                    typeof(MissionSail),
-                    "UpdateSailRotationVisual"),
-                prefix: CreatePatch(
-                    typeof(NavalShipHandlingPatch),
-                    nameof(SailDeltaTimePrefix)));
-
-            harmony.Patch(
-                RequireNamedMethod(
-                    typeof(MissionSail),
-                    "FixedUpdateSailRotation"),
-                prefix: CreatePatch(
-                    typeof(NavalShipHandlingPatch),
-                    nameof(SailDeltaTimePrefix)));
-
-            harmony.Patch(
-                RequireNamedMethod(
-                    typeof(MissionSail),
-                    "UpdateSailVisuals"),
-                prefix: CreatePatch(
-                    typeof(NavalShipHandlingPatch),
-                    nameof(RegisterSailVisualPrefix)));
-
-            harmony.Patch(
-                RequireNamedMethod(
-                    typeof(SailVisual),
-                    "CheckFoldAnimationState"),
-                prefix: CreatePatch(
-                    typeof(NavalShipHandlingPatch),
-                    nameof(SailAnimationPrefix)));
         }
 
         // ==========================================
@@ -1061,89 +1004,5 @@ namespace CrownCheatV2.Logic.Patches.Naval
                 ForceMode.Force);
         }
 
-        // ==========================================
-        // ФИЗИЧЕСКОЕ УПРАВЛЕНИЕ ПАРУСАМИ
-        // ==========================================
-
-        private static void SailDeltaTimePrefix(
-            MissionShip ____ownerShip,
-            ref float __0)
-        {
-            float multiplier =
-                GetMultiplier(SailHandlingKey);
-
-            if (multiplier <= 1f ||
-                !IsControlledShip(____ownerShip))
-            {
-                return;
-            }
-
-            __0 = Math.Min(
-                __0 * multiplier,
-                MaxAnimationDeltaTime);
-        }
-
-        // ==========================================
-        // СВЯЗЬ ВИЗУАЛЬНОГО ПАРУСА С КОРАБЛЁМ
-        // ==========================================
-
-        private static void RegisterSailVisualPrefix(
-            MissionShip ____ownerShip,
-            SailVisual ____sailVisual)
-        {
-            if (____ownerShip == null ||
-                ____sailVisual == null)
-            {
-                return;
-            }
-
-            if (SailOwners.TryGetValue(
-                    ____sailVisual,
-                    out MissionShip existingOwner))
-            {
-                if (ReferenceEquals(
-                        existingOwner,
-                        ____ownerShip))
-                {
-                    return;
-                }
-
-                SailOwners.Remove(
-                    ____sailVisual);
-            }
-
-            SailOwners.GetValue(
-                ____sailVisual,
-                visual => ____ownerShip);
-        }
-
-        // ==========================================
-        // ВИЗУАЛЬНОЕ РАСКРЫТИЕ И СВОРАЧИВАНИЕ
-        // ==========================================
-
-        private static void SailAnimationPrefix(
-            SailVisual __instance,
-            ref float __0)
-        {
-            float multiplier =
-                GetMultiplier(SailHandlingKey);
-
-            if (multiplier <= 1f)
-                return;
-
-            if (!SailOwners.TryGetValue(
-                    __instance,
-                    out MissionShip ship))
-            {
-                return;
-            }
-
-            if (!IsControlledShip(ship))
-                return;
-
-            __0 = Math.Min(
-                __0 * multiplier,
-                MaxAnimationDeltaTime);
-        }
     }
 }

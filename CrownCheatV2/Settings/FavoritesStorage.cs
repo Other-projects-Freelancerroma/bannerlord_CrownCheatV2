@@ -89,6 +89,12 @@ namespace CrownCheatV2.Settings
                 MigrateKey(keys, memberships, smithing + "Block.SmithingUnlock",
                     smithing + CheatKeys.SmithingAllPartsAvailable);
 
+                // Удалённые читы не должны оставаться в избранном.
+                // Остальные ключи и пользовательские коллекции сохраняем.
+                keys.Remove(CheatTabId.Battle + ":Player_RangedReloadSpeed");
+                keys.Remove(CheatTabId.Naval + ":Naval_ShipWeaponReloadSpeed");
+                keys.Remove(CheatTabId.Naval + ":Naval_ShipSailHandling");
+
                 foreach (string key in memberships.Keys.ToArray())
                     if (!keys.Contains(key) || !collections.Any(c => c.Id == memberships[key]))
                         memberships.Remove(key);

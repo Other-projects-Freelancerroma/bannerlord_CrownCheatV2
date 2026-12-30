@@ -206,9 +206,6 @@
         public const string PartyCleave =
             "Party_Cleave";
 
-        public const string PlayerRangedReloadSpeed =
-            "Player_RangedReloadSpeed";
-
         public const string PlayerInfiniteAmmo =
             "Player_InfiniteAmmo";
 
@@ -240,17 +237,11 @@
         public const string NavalShipWeaponOneHit =
             "Naval_ShipWeaponOneHit";
 
-        public const string NavalShipWeaponReloadSpeed =
-            "Naval_ShipWeaponReloadSpeed";
-
         public const string NavalShipSpeed =
             "Naval_ShipSpeed";
 
         public const string NavalShipManeuverability =
             "Naval_ShipManeuverability";
-
-        public const string NavalShipSailHandling =
-            "Naval_ShipSailHandling";
 
         public const string NavalAllUpgradePieces =
             "Naval_AllUpgradePieces";

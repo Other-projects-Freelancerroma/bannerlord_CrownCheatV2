@@ -309,12 +309,6 @@ namespace CrownCheatV2.Settings
                         CheatTabId.Battle,
                         () => PatchManager.IsBattleCleaveAvailable),
 
-                    Slider(CheatKeys.PlayerRangedReloadSpeed,
-                        "Скорость перезарядки арбалета — ГГ",
-                        CheatTabId.Battle,
-                        0, 10, 0, 1,
-                        () => PatchManager.IsBattleRangedReloadAvailable),
-
                     Toggle(CheatKeys.PlayerInfiniteAmmo,
                         "Бесконечные боеприпасы — ГГ",
                         CheatTabId.Battle,
@@ -362,12 +356,6 @@ namespace CrownCheatV2.Settings
                         CheatTabId.Naval,
                         () => PatchManager.IsNavalShipWeaponOneHitAvailable),
 
-                    Slider(CheatKeys.NavalShipWeaponReloadSpeed,
-                        "Скорость перезарядки орудий — ГГ",
-                        CheatTabId.Naval,
-                        0, 10, 0, 1,
-                        () => PatchManager.IsNavalShipWeaponReloadAvailable),
-
                     Slider(CheatKeys.NavalShipSpeed,
                         "Ходовые характеристики корабля",
                         CheatTabId.Naval,
@@ -379,12 +367,6 @@ namespace CrownCheatV2.Settings
                         CheatTabId.Naval,
                         0, 10, 0, 1,
                         () => PatchManager.IsNavalShipManeuverabilityAvailable),
-
-                    Slider(CheatKeys.NavalShipSailHandling,
-                        "Управление парусами",
-                        CheatTabId.Naval,
-                        0, 10, 0, 1,
-                        () => PatchManager.IsNavalShipSailHandlingAvailable),
 
                     Toggle(CheatKeys.NavalAllUpgradePieces,
                         "Все детали в любом порту",

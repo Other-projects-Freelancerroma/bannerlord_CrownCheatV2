@@ -121,14 +121,21 @@ namespace CrownCheatV2.Logic.Patches.ClanProtection
                 return false;
             }
 
-            // Главный отряд.
-            // Отдельная настройка во вкладке "Отряд".
-            // Не вмешиваемся в уже начатое сражение.
+            // Единое правило для всех защищаемых отрядов:
+            // не вмешиваемся в уже начатые события карты
+            // (сражения, набеги и другие MapEvent).
+            // Это ограничение применяется и при выборе
+            // целей ИИ, и при проверке возможности атаки.
+
+            if (party.MapEvent != null)
+                return false;
+
+            // Главный отряд. Отдельная настройка
+            // во вкладке "Отряд".
 
             if (party == MobileParty.MainParty)
             {
-                return CheatSettings.Get(MainPartyKey) &&
-                       party.MapEvent == null;
+                return CheatSettings.Get(MainPartyKey);
             }
 
             Clan playerClan = Clan.PlayerClan;

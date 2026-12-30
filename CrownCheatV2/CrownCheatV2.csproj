@@ -186,7 +186,6 @@
     <Compile Include="Logic\Patches\Battle\BattleMassDefeatPatch.cs" />
     <Compile Include="Logic\Patches\Battle\BattleNoDeathPatch.cs" />
     <Compile Include="Logic\Patches\Battle\BattleOneHitKillPatch.cs" />
-    <Compile Include="Logic\Patches\Battle\BattleRangedReloadPatch.cs" />
     <Compile Include="Logic\Patches\Battle\BattleSiegeAmmoPatch.cs" />
     <Compile Include="Logic\Patches\Battle\BattleStealthPatch.cs" />
     <Compile Include="Logic\Patches\ClanProtection\ClanPartyProtectionPatch.cs" />
@@ -205,7 +204,6 @@
     <Compile Include="Logic\Patches\Naval\NavalShipInvulnerabilityPatch.cs" />
     <Compile Include="Logic\Patches\Naval\NavalShipRamOneHitPatch.cs" />
     <Compile Include="Logic\Patches\Naval\NavalShipWeaponOneHitPatch.cs" />
-    <Compile Include="Logic\Patches\Naval\NavalShipWeaponReloadPatch.cs" />
     <Compile Include="Logic\Patches\Party\PartyAutoBattlePatch.cs" />
     <Compile Include="Logic\Patches\Party\PartyEscapeAvailabilityPatch.cs" />
     <Compile Include="Logic\Patches\Party\PartyEscapeLossesPatch.cs" />
