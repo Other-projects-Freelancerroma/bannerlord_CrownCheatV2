@@ -297,14 +297,6 @@ namespace CrownCheatV2.Logic.Patches.Battle
             {
                 momentumRemaining = __state;
             }
-
-            if (b.InflictedDamage == 0)
-            {
-                BattleOneHitKillPatch.LogHitDiagnostic(
-                    Mission.Current, attacker, victim, in b, in collisionData,
-                    "Cleave", "momentum", b.InflictedDamage,
-                    "before=" + __state + " after=" + momentumRemaining);
-            }
         }
 
         // ==========================================
@@ -331,15 +323,7 @@ namespace CrownCheatV2.Logic.Patches.Battle
             }
 
             if (momentumRemaining <= 0f)
-            {
-                if (registeredBlow.InflictedDamage == 0)
-                {
-                    BattleOneHitKillPatch.LogHitDiagnostic(
-                        Mission.Current, attacker, defender, in registeredBlow,
-                        in collisionData, "Cleave", "no-momentum", 0);
-                }
                 return;
-            }
 
             // Если игра уже разрешила продолжение
             // проверки столкновений, не вмешиваемся.
@@ -349,13 +333,6 @@ namespace CrownCheatV2.Logic.Patches.Battle
                 colReaction ==
                     MeleeCollisionReaction.SlicedThrough)
             {
-                if (registeredBlow.InflictedDamage == 0)
-                {
-                    BattleOneHitKillPatch.LogHitDiagnostic(
-                        Mission.Current, attacker, defender, in registeredBlow,
-                        in collisionData, "Cleave", "already-continues", 0,
-                        "reaction=" + colReaction);
-                }
                 return;
             }
 
@@ -368,13 +345,6 @@ namespace CrownCheatV2.Logic.Patches.Battle
                 colReaction !=
                     MeleeCollisionReaction.Bounced)
             {
-                if (registeredBlow.InflictedDamage == 0)
-                {
-                    BattleOneHitKillPatch.LogHitDiagnostic(
-                        Mission.Current, attacker, defender, in registeredBlow,
-                        in collisionData, "Cleave", "reaction-unchanged", 0,
-                        "reaction=" + colReaction);
-                }
                 return;
             }
 
@@ -382,14 +352,6 @@ namespace CrownCheatV2.Logic.Patches.Battle
 
             colReaction =
                 MeleeCollisionReaction.SlicedThrough;
-
-            if (registeredBlow.InflictedDamage == 0)
-            {
-                BattleOneHitKillPatch.LogHitDiagnostic(
-                    Mission.Current, attacker, defender, in registeredBlow,
-                    in collisionData, "Cleave", "sliced-through", 0,
-                    "momentum=" + momentumRemaining);
-            }
         }
     }
 }

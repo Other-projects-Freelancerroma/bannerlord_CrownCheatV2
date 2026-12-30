@@ -1,11 +1,8 @@
 ﻿using System;
 using System.Reflection;
-using System.Runtime.CompilerServices;
-using System.Threading;
 
 using HarmonyLib;
 
-using CrownCheatV2.Core;
 using CrownCheatV2.Logic.Behaviors;
 using CrownCheatV2.Settings;
 
@@ -370,108 +367,6 @@ namespace CrownCheatV2.Logic.Patches.Battle
         }
 
         // ==========================================
-        // ВРЕМЕННАЯ ДИАГНОСТИКА
-        // ==========================================
-
-        private sealed class DiagnosticBudget
-        {
-            public int ZeroApplied;
-            public int ZeroRejected;
-            public int Ordinary;
-            public int Cleave;
-        }
-
-        private static readonly ConditionalWeakTable<Mission, DiagnosticBudget>
-            DiagnosticBudgets = new ConditionalWeakTable<Mission, DiagnosticBudget>();
-
-        internal static void LogHitDiagnostic(
-            Mission mission,
-            Agent attacker,
-            Agent victim,
-            in Blow blow,
-            in AttackCollisionData collisionData,
-            string source,
-            string outcome,
-            int resultingDamage,
-            string details = null)
-        {
-            // Диагностика не должна менять боевую логику
-            // даже при проблеме с журналом.
-            try
-            {
-                if (mission == null || attacker == null || victim == null)
-                    return;
-
-                bool zero = blow.InflictedDamage == 0;
-                bool cleave = source == "Cleave";
-
-                if (cleave && !zero)
-                    return;
-
-                DiagnosticBudget budget = DiagnosticBudgets.GetValue(
-                    mission, _ => new DiagnosticBudget());
-
-                // Отдельные лимиты, чтобы обычные удары не
-                // вытеснили редкие нулевые попадания.
-                if (cleave)
-                {
-                    if (Interlocked.Increment(ref budget.Cleave) > 40)
-                        return;
-                }
-                else if (zero)
-                {
-                    if (outcome == "apply")
-                    {
-                        if (Interlocked.Increment(ref budget.ZeroApplied) > 40)
-                            return;
-                    }
-                    else if (Interlocked.Increment(ref budget.ZeroRejected) > 40)
-                        return;
-                }
-                else if (Interlocked.Increment(ref budget.Ordinary) > 12)
-                {
-                    return;
-                }
-
-                string weapon = blow.WeaponRecord.HasWeapon()
-                    ? blow.WeaponRecord.WeaponClass.ToString()
-                    : "Unarmed";
-
-                CheatLogger.Info(
-                    "[BattleHitDiag] source=" + source +
-                    " result=" + outcome +
-                    " attacker=" + attacker.Index +
-                    " player=" + BattlePartyProtectionBehavior.IsPlayerHero(attacker) +
-                    " victim=" + victim.Index +
-                    " human=" + victim.IsHuman +
-                    " mount=" + victim.IsMount +
-                    " mortality=" + victim.CurrentMortalityState +
-                    " health=" + victim.Health +
-                    " weapon=" + weapon +
-                    " strike=" + blow.StrikeType +
-                    " damage=" + blow.InflictedDamage +
-                    " resultDamage=" + resultingDamage +
-                    " magnitude=" + blow.BaseMagnitude +
-                    " armor=" + blow.AbsorbedByArmor +
-                    " calculated=" + blow.DamageCalculated +
-                    " collision=" + collisionData.CollisionResult +
-                    " colliderAgent=" + collisionData.IsColliderAgent +
-                    " shield=" + collisionData.AttackBlockedWithShield +
-                    " backShield=" + collisionData.CollidedWithShieldOnBack +
-                    " weaponBlock=" + collisionData.MissileBlockedWithWeapon +
-                    " missile=" + collisionData.IsMissile +
-                    " alternative=" + collisionData.IsAlternativeAttack +
-                    " horseCharge=" + collisionData.IsHorseCharge +
-                    " fall=" + (collisionData.IsFallDamage || blow.IsFallDamage) +
-                    (details == null ? "" : " " + details));
-            }
-            catch
-            {
-                // Не вмешиваемся в игру при ошибке диагностики.
-            }
-        }
-
-        // ==========================================
         // ВАНХИТ
         // ==========================================
 
@@ -514,11 +409,7 @@ namespace CrownCheatV2.Logic.Patches.Battle
                 return;
 
             if (!IsValidTarget(attacker, victim))
-            {
-                LogHitDiagnostic(__instance, attacker, victim, in b,
-                    in collisionData, "OneHit", "target-rejected", b.InflictedDamage);
                 return;
-            }
 
             if (!IsValidWeaponHit(
                 __instance,
@@ -526,8 +417,6 @@ namespace CrownCheatV2.Logic.Patches.Battle
                 b,
                 collisionData))
             {
-                LogHitDiagnostic(__instance, attacker, victim, in b,
-                    in collisionData, "OneHit", "hit-rejected", b.InflictedDamage);
                 return;
             }
 
@@ -548,16 +437,7 @@ namespace CrownCheatV2.Logic.Patches.Battle
                 (int)Math.Ceiling(health);
 
             if (b.InflictedDamage >= requiredDamage)
-            {
-                LogHitDiagnostic(__instance, attacker, victim, in b,
-                    in collisionData, "OneHit", "already-lethal", b.InflictedDamage);
                 return;
-            }
-
-            // Временная диагностика: фиксируем исходные данные
-            // до изменения рассчитанного урона.
-            LogHitDiagnostic(__instance, attacker, victim, in b,
-                in collisionData, "OneHit", "apply", requiredDamage);
 
             int additionalDamage =
                 requiredDamage - b.InflictedDamage;
